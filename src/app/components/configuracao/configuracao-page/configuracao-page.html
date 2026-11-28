@@ -5,6 +5,7 @@
 
     <nav class="settings-tabs" aria-label="Seções de configurações">
       <button type="button" [class.active]="secao === 'categorias'" [attr.aria-current]="secao === 'categorias' ? 'page' : null" (click)="selecionarSecao('categorias')"><i class="bi bi-tags" aria-hidden="true"></i>Categorias</button>
+      <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'correspondencias'" [attr.aria-current]="secao === 'correspondencias' ? 'page' : null" (click)="selecionarSecao('correspondencias')"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Open Finance</button>
       <button type="button" [class.active]="secao === 'contas'" [attr.aria-current]="secao === 'contas' ? 'page' : null" (click)="selecionarSecao('contas')"><i class="bi bi-wallet2" aria-hidden="true"></i>Contas</button>
       <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'conexoes'" [attr.aria-current]="secao === 'conexoes' ? 'page' : null" (click)="selecionarSecao('conexoes')"><i class="bi bi-bank" aria-hidden="true"></i>Conexões</button>
       <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null" (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
@@ -33,6 +34,107 @@
                 </div>
               </article>
             }
+          </div>
+        }
+      </section>
+    }
+
+    @if (secao === 'correspondencias' && regraAtiva('openfinance.visivel')) {
+      <section class="ym-card ym-card-pad category-mapping-page" aria-labelledby="categoryMappingTitle">
+        <div class="ym-section-header category-mapping-intro">
+          <div>
+            <h2 id="categoryMappingTitle" class="ym-section-title">Correspondências de categorias</h2>
+            <p>Arraste uma categoria da Pluggy para uma categoria do YourMoney. As escolhas ficam salvas nesta conta e podem ser alteradas quando quiser.</p>
+          </div>
+          <button type="button" class="ym-button secondary" (click)="carregarCorrespondenciasPluggy(true)" [disabled]="carregandoCorrespondencias || salvandoCorrespondencia">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar lista
+          </button>
+        </div>
+
+        @if (erroCorrespondencias) { <p class="ym-chip ym-negative" role="alert">{{ erroCorrespondencias }}</p> }
+        @if (sucessoCorrespondencias) { <p class="ym-chip ym-positive" role="status">{{ sucessoCorrespondencias }}</p> }
+        @if (carregandoCorrespondencias) { <app-view-state state="loading" message="Carregando categorias da Pluggy..."></app-view-state> }
+        @else if (!erroCorrespondencias) {
+          <div class="category-mapping-callout">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <p><strong>Food delivery</strong> fica sem associação automática e pede confirmação no cadastro. A mesma transação pode ser essencial ou lazer, conforme o contexto.</p>
+          </div>
+          <div class="category-mapping-workspace" cdkDropListGroup>
+            <section class="category-mapping-source" aria-labelledby="pluggyCategoryTitle">
+              <div class="category-mapping-column-heading">
+                <div><h3 id="pluggyCategoryTitle">Categorias Open Finance</h3><p>{{ categoriasPluggyVisiveis.length }} categorias elegíveis</p></div>
+              </div>
+              <label class="visually-hidden" for="pluggyCategorySearch">Buscar categoria Open Finance</label>
+              <input id="pluggyCategorySearch" class="category-mapping-search" type="search" [(ngModel)]="buscaCategoriaPluggy" name="buscaCategoriaPluggy" placeholder="Buscar categoria..." />
+              @if (!categoriasPluggyVisiveis.length) {
+                <p class="category-mapping-empty">Nenhuma categoria corresponde à busca.</p>
+              } @else {
+                <div class="category-mapping-source-list" cdkDropList [cdkDropListData]="categoriasPluggyVisiveis" id="pluggy-category-source-list">
+                  @for (origem of categoriasPluggyVisiveis; track origem.id) {
+                    <article class="category-mapping-source-item" cdkDrag [cdkDragData]="origem" [class.is-mapped]="!!correspondenciaCategoria(origem.id)?.idCategoria" [class.is-review]="categoriaPrecisaConfirmacao(origem)">
+                      <div class="category-mapping-source-copy">
+                        <span class="category-mapping-source-path">{{ caminhoCategoriaPluggy(origem) }}</span>
+                        <span class="category-mapping-source-original">Pluggy: {{ origem.description }}</span>
+                        @if (correspondenciaCategoria(origem.id)?.idCategoria) {
+                          <span class="category-mapping-status"><i class="bi bi-link-45deg" aria-hidden="true"></i>Associada a {{ destinoDescricao(origem.id) }}</span>
+                        } @else if (categoriaPrecisaConfirmacao(origem)) {
+                          <span class="category-mapping-status review"><i class="bi bi-person-check" aria-hidden="true"></i>Confirmar em cada despesa</span>
+                        } @else if (destinoCategoriaSugerida(origem)) {
+                          <span class="category-mapping-status pending"><i class="bi bi-lightbulb" aria-hidden="true"></i>Sugestão: {{ destinoCategoriaSugerida(origem)?.descricao }}</span>
+                        } @else {
+                          <span class="category-mapping-status pending"><i class="bi bi-circle" aria-hidden="true"></i>Sem associação</span>
+                        }
+                      </div>
+                      <span class="category-mapping-drag-handle" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
+                      <div class="category-mapping-actions">
+                        <label class="visually-hidden" [for]="'destination-' + origem.id">Categoria de destino para {{ nomeCategoriaPluggy(origem) }}</label>
+                        <select [id]="'destination-' + origem.id" [name]="'destination-' + origem.id" [ngModel]="destinoCategoriaId(origem)" (ngModelChange)="destinoCategoriaPorOrigem[origem.id] = $event">
+                          <option value="">Escolher categoria do YourMoney</option>
+                          @for (destino of categoriasDestinoOpenFinance; track destino.id) {
+                            <option [value]="destino.id">{{ destino.descricao }} — {{ obterCaminhoCategoria(destino) }}</option>
+                          }
+                        </select>
+                        <button type="button" class="ym-button primary" (click)="salvarDestinoSelecionado(origem)" [disabled]="!destinoCategoriaId(origem) || salvandoCorrespondencia === origem.id">
+                          {{ salvandoCorrespondencia === origem.id ? 'Salvando...' : 'Associar' }}
+                        </button>
+                        <button type="button" class="ym-button secondary" (click)="exigirConfirmacaoManual(origem)" [disabled]="salvandoCorrespondencia === origem.id">Pedir confirmação</button>
+                        @if (correspondenciaCategoria(origem.id)) {
+                          <button type="button" class="ym-button subtle" (click)="removerCorrespondencia(origem)" [disabled]="salvandoCorrespondencia === origem.id">Remover associação</button>
+                        }
+                      </div>
+                      <ng-template cdkDragPreview><div class="category-mapping-drag-preview"><i class="bi bi-tags" aria-hidden="true"></i>{{ nomeCategoriaPluggy(origem) }}</div></ng-template>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="category-mapping-target" aria-labelledby="yourmoneyCategoryTitle">
+              <div class="category-mapping-column-heading">
+                <div><h3 id="yourmoneyCategoryTitle">Categorias do YourMoney</h3><p>Solte uma categoria aqui para associá-la</p></div>
+                <button type="button" class="ym-button secondary" (click)="abrirModalCategoria()" [disabled]="salvandoCategoria"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nova categoria</button>
+              </div>
+              @if (!categoriasDestinoOpenFinance.length) {
+                <app-view-state state="emptyPeriod" message="Cadastre uma categoria específica para começar a mapear."></app-view-state>
+              } @else {
+                <div class="category-mapping-target-list">
+                  @for (destino of categoriasDestinoOpenFinance; track destino.id) {
+                    <article class="category-mapping-target-item" cdkDropList [id]="'yourmoney-target-' + destino.id" [cdkDropListData]="destino.id" (cdkDropListDropped)="associarCategoriaArrastada($event, destino)">
+                      <div class="category-mapping-target-copy">
+                        <strong>{{ destino.descricao }}</strong>
+                        <span>{{ obterCaminhoCategoria(destino) }}</span>
+                        @for (origem of categoriasPluggy; track origem.id) {
+                          @if (correspondenciaCategoria(origem.id)?.idCategoria === destino.id) {
+                            <small><i class="bi bi-link-45deg" aria-hidden="true"></i>{{ nomeCategoriaPluggy(origem) }}</small>
+                          }
+                        }
+                      </div>
+                      <button type="button" class="ym-icon-button" [attr.aria-label]="'Editar ' + destino.descricao" (click)="editarCategoria(destino)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
           </div>
         }
       </section>

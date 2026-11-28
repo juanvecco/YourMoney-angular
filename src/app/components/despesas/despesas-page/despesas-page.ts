@@ -1108,6 +1108,26 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     private aplicarSugestoesCadastroOpenFinance(transaction: PluggyTransactionPreview): void {
         this.aplicarContaOpenFinance(transaction);
+
+        const mappedCategory = transaction.mappedCategoryId
+            ? this.despesaService.todasCategorias.find(category => category.id === transaction.mappedCategoryId)
+            : undefined;
+        if (mappedCategory) {
+            this.usarNovaCategoriaOpenFinance = false;
+            this.categoriaOpenFinanceNovaDescricao = '';
+            this.categoriaOpenFinanceNovaParentId = '';
+            this.carregarCascataCategoria(mappedCategory.id);
+            return;
+        }
+
+        if (transaction.requiresCategoryConfirmation) {
+            this.usarNovaCategoriaOpenFinance = false;
+            this.categoriaOpenFinanceNovaDescricao = '';
+            this.categoriaOpenFinanceNovaParentId = '';
+            this.limparCategoriaSelecionadaOpenFinance();
+            return;
+        }
+
         const sourceCategory = transaction.category?.trim();
         if (!sourceCategory) return;
 
@@ -1132,8 +1152,15 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const normalizedSource = this.normalizarCategoriaOpenFinance(sourceCategory);
         const aliases: Record<string, string[]> = {
             supermercado: ['supermercado', 'supermercados', 'mercado', 'supermarket', 'supermarkets', 'grocery', 'groceries'],
-            compras: ['compras', 'shopping', 'purchase', 'purchases'],
+            compras: ['compras', 'shopping', 'onlineshopping', 'purchase', 'purchases'],
             farmacia: ['farmacia', 'farmacias', 'drogaria', 'pharmacy', 'pharmacies', 'drugstore'],
+            dentista: ['dentista', 'dentist'],
+            otica: ['otica', 'optica', 'optometry'],
+            consultasexames: ['consultaseexames', 'hospitalclinicsandlabs'],
+            eletronicos: ['eletronicos', 'electronics'],
+            pet: ['pet', 'petsuppliesandvet', 'veterinario'],
+            livraria: ['livraria', 'bookstore', 'books'],
+            restaurante: ['restaurante', 'eatingout'],
             servicos: ['servicos', 'service', 'services'],
             vestuario: ['vestuario', 'vestuarios', 'roupa', 'roupas', 'clothing', 'clothes', 'apparel'],
             transporte: ['transporte', 'transportes', 'transport', 'transportation']

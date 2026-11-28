@@ -536,6 +536,9 @@
                                 Categoria informada pelo Open Finance:
                                 <strong>{{ transacaoOpenFinanceEmRevisao.category || 'Não informada' }}</strong>
                             </p>
+                            <p class="ym-form-hint mb-0" *ngIf="transacaoOpenFinanceEmRevisao.requiresCategoryConfirmation">
+                                Escolha uma categoria para esta despesa. Esta categoria Open Finance pede revisão manual e não será associada automaticamente.
+                            </p>
                         </div>
                         <ng-container *ngIf="!transacaoOpenFinanceEmRevisao || !usarNovaCategoriaOpenFinance">
                         <div class="col-md-6">

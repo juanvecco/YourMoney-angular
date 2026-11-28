@@ -93,6 +93,9 @@ export interface PluggyTransactionPreview {
   accountOriginalName?: string | null;
   linkedContaFinanceiraId?: string | null;
   category: string | null;
+  categoryId?: string | null;
+  mappedCategoryId?: string | null;
+  requiresCategoryConfirmation?: boolean;
   date: string;
   description: string;
   amount: number;
@@ -114,6 +117,21 @@ export interface PluggyTransactionPreview {
   importable: boolean;
   suggestedAmountBrl?: number | null;
   importUnavailableReason: string | null;
+}
+
+export interface PluggyProviderCategory {
+  id: string;
+  description: string;
+  descriptionTranslated: string | null;
+  parentId: string | null;
+  parentDescription: string | null;
+}
+
+export interface PluggyExpenseCategoryMapping {
+  providerCategoryId: string;
+  providerDescription: string;
+  idCategoria: string | null;
+  requiresConfirmation: boolean;
 }
 
 export type PluggyExpenseReconciliationAction = 'create' | 'link' | 'replace';

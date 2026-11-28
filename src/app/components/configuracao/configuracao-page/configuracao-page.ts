@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { CdkDrag, CdkDropList, CdkDropListGroup, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, Optional } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,13 +15,16 @@ import { RegraNegocio } from '../../../models/regra-negocio.model';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
 import { AuthService } from '../../../services/auth.service';
 import { ExternalAccountLinkStatus, PendingGoogleLink } from '../../../models/auth.model';
+import { PluggyExpenseCategoryMapping, PluggyProviderCategory } from '../../../models/pluggy.model';
+import { OpenFinanceService } from '../../../services/openfinance';
+import { forkJoin, of, switchMap } from 'rxjs';
 
-type SecaoConfiguracao = 'categorias' | 'contas' | 'conexoes' | 'regras' | 'seguranca';
+type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca';
 
 @Component({
   selector: 'app-configuracao-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CriarCategoriaComponent, PageHeaderComponent, ViewStateComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CdkDropListGroup, CdkDropList, CdkDrag, CriarCategoriaComponent, PageHeaderComponent, ViewStateComponent],
   templateUrl: './configuracao-page.html',
   styleUrl: './configuracao-page.css',
 })
@@ -56,6 +60,15 @@ export class ConfiguracaoPageComponent implements OnInit {
   senhaAtualGoogle = '';
   erroVinculoGoogle = '';
   sucessoVinculoGoogle = '';
+  categoriasPluggy: PluggyProviderCategory[] = [];
+  correspondenciasPluggy: PluggyExpenseCategoryMapping[] = [];
+  destinoCategoriaPorOrigem: Record<string, string> = {};
+  buscaCategoriaPluggy = '';
+  carregandoCorrespondencias = false;
+  salvandoCorrespondencia = '';
+  erroCorrespondencias = '';
+  sucessoCorrespondencias = '';
+  private correspondenciasCarregadas = false;
 
   constructor(
     private readonly categoriaService: CategoriaService,
@@ -65,11 +78,13 @@ export class ConfiguracaoPageComponent implements OnInit {
     private readonly authService: AuthService,
     @Optional() private readonly route: ActivatedRoute | null = null,
     @Optional() private readonly router: Router | null = null,
+    @Optional() private readonly openFinanceService: OpenFinanceService | null = null,
   ) {}
 
   ngOnInit(): void {
     const secaoSolicitada = this.route?.snapshot.queryParamMap.get('secao');
     if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca') this.secao = secaoSolicitada;
+    if (secaoSolicitada === 'correspondencias' && this.regraAtiva('openfinance.visivel')) this.secao = 'correspondencias';
     const resultadoGoogle = this.route?.snapshot.queryParamMap.get('google');
     if (resultadoGoogle === 'pendente') this.carregarGooglePendente();
     else if (resultadoGoogle === 'conectado') this.sucessoVinculoGoogle = 'Google conectado à sua conta YourMoney.';
@@ -82,6 +97,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     this.carregarContas();
     this.carregarInstituicoesBancarias();
     this.carregarRegras();
+    if (this.secao === 'correspondencias') this.carregarCorrespondenciasPluggy();
   }
 
   regraAtiva(codigo: string): boolean {
@@ -93,6 +109,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     this.limparMensagens();
     if (secao === 'regras') this.carregarRegras();
     if (secao === 'seguranca') this.carregarStatusVinculoGoogle();
+    if (secao === 'correspondencias') this.carregarCorrespondenciasPluggy();
   }
 
   carregarStatusVinculoGoogle(): void {
@@ -278,7 +295,10 @@ export class ConfiguracaoPageComponent implements OnInit {
     const revision = ++this.categoriaRevision;
     this.carregandoCategorias = true;
     this.mensagemErro = '';
-    this.categoriaService.listarCategorias().subscribe({
+    const provisionarCategorias = this.categoriaService.aplicarCategoriasOpenFinance?.() ?? of([] as Categoria[]);
+    provisionarCategorias.pipe(
+      switchMap(() => this.categoriaService.listarCategorias()),
+    ).subscribe({
       next: categorias => {
         if (revision !== this.categoriaRevision) return;
         this.categorias = categorias;
@@ -289,6 +309,209 @@ export class ConfiguracaoPageComponent implements OnInit {
         if (revision !== this.categoriaRevision) return;
         this.mensagemErro = 'Não foi possível carregar as categorias.';
         this.carregandoCategorias = false;
+      },
+    });
+  }
+
+  carregarCorrespondenciasPluggy(forcar = false): void {
+    if (!this.openFinanceService || this.carregandoCorrespondencias
+      || (this.correspondenciasCarregadas && !forcar)) return;
+    this.carregandoCorrespondencias = true;
+    this.erroCorrespondencias = '';
+    forkJoin({
+      categorias: this.openFinanceService.listarCategoriasPluggy(),
+      correspondencias: this.openFinanceService.listarCorrespondenciasCategorias(),
+    }).subscribe({
+      next: resultado => {
+        this.categoriasPluggy = resultado.categorias;
+        this.categoriasPluggy = this.categoriasPluggy.filter(categoria => this.eCategoriaPluggyDeDespesa(categoria));
+        this.correspondenciasPluggy = resultado.correspondencias;
+        this.destinoCategoriaPorOrigem = Object.fromEntries(
+          resultado.correspondencias
+            .filter(item => item.idCategoria)
+            .map(item => [item.providerCategoryId, item.idCategoria!]),
+        );
+        this.correspondenciasCarregadas = true;
+        this.carregandoCorrespondencias = false;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.carregandoCorrespondencias = false;
+        this.erroCorrespondencias = error.status === 503
+          ? 'Configure as credenciais Pluggy em Configurações → Conexões para carregar o catálogo.'
+          : error.status === 502
+            ? 'A Pluggy não respondeu. Tente carregar o catálogo novamente.'
+            : 'Não foi possível carregar as categorias e correspondências Open Finance.';
+      },
+    });
+  }
+
+  get categoriasPluggyVisiveis(): PluggyProviderCategory[] {
+    const busca = this.normalizarBusca(this.buscaCategoriaPluggy);
+    return this.categoriasPluggy.filter(categoria => {
+      if (!busca) return true;
+      return this.normalizarBusca(`${this.caminhoCategoriaPluggy(categoria)} ${categoria.descriptionTranslated ?? ''} ${categoria.description}`)
+        .includes(busca);
+    });
+  }
+
+  get categoriasDestinoOpenFinance(): Categoria[] {
+    return this.categorias
+      .filter(categoria => categoria.tipoTransacao === this.tipoTransacaoDespesa)
+      .sort((a, b) => this.obterCaminhoCategoria(a).localeCompare(this.obterCaminhoCategoria(b))
+        || a.descricao.localeCompare(b.descricao));
+  }
+
+  private eCategoriaPluggyDeDespesa(categoria: PluggyProviderCategory): boolean {
+    const excludedRoots = new Set(['income', 'loansandfinancing', 'investments', 'samepersontransfer', 'transfers']);
+    let current: PluggyProviderCategory | undefined = categoria;
+    let depth = 0;
+    while (current && depth++ <= this.categoriasPluggy.length + 1) {
+      if (excludedRoots.has(this.normalizarChaveCategoria(current.description))) return false;
+      current = current.parentId ? this.categoriasPluggy.find(item => item.id === current!.parentId) : undefined;
+    }
+    const category = this.categoriasPluggy.find(item => item.id === categoria.id);
+    const ownRoot = !categoria.parentId;
+    return !ownRoot || !excludedRoots.has(this.normalizarChaveCategoria(category?.description ?? ''));
+  }
+
+  nomeCategoriaPluggy(categoria: PluggyProviderCategory): string {
+    return categoria.descriptionTranslated?.trim() || categoria.description;
+  }
+
+  caminhoCategoriaPluggy(categoria: PluggyProviderCategory): string {
+    const parts = [this.nomeCategoriaPluggy(categoria)];
+    let parentId = categoria.parentId;
+    let depth = 0;
+    while (parentId && depth++ < 4) {
+      const parent = this.categoriasPluggy.find(item => item.id === parentId);
+      if (!parent) break;
+      parts.unshift(this.nomeCategoriaPluggy(parent));
+      parentId = parent.parentId;
+    }
+    return parts.join(' › ');
+  }
+
+  correspondenciaCategoria(providerCategoryId: string): PluggyExpenseCategoryMapping | undefined {
+    return this.correspondenciasPluggy.find(item => item.providerCategoryId === providerCategoryId);
+  }
+
+  destinoDescricao(providerCategoryId: string): string {
+    const targetId = this.correspondenciaCategoria(providerCategoryId)?.idCategoria;
+    return this.categorias.find(categoria => categoria.id === targetId)?.descricao ?? '';
+  }
+
+  destinoCategoriaId(origem: PluggyProviderCategory): string {
+    if (Object.prototype.hasOwnProperty.call(this.destinoCategoriaPorOrigem, origem.id))
+      return this.destinoCategoriaPorOrigem[origem.id] ?? '';
+    const mapped = this.correspondenciaCategoria(origem.id)?.idCategoria;
+    return mapped || this.sugerirDestinoCategoria(origem)?.id || '';
+  }
+
+  destinoCategoriaSugerida(origem: PluggyProviderCategory): Categoria | undefined {
+    const mapping = this.correspondenciaCategoria(origem.id);
+    if (mapping?.requiresConfirmation || mapping?.idCategoria) return undefined;
+    return this.sugerirDestinoCategoria(origem);
+  }
+
+  private sugerirDestinoCategoria(origem: PluggyProviderCategory): Categoria | undefined {
+    const provider = this.normalizarChaveCategoria(origem.description);
+    const groups: { providers: string[]; targets: string[] }[] = [
+      { providers: ['grocery', 'groceries', 'supermarket', 'supermarkets'], targets: ['mercado', 'supermercado'] },
+      { providers: ['shopping', 'onlineshopping', 'purchase', 'purchases'], targets: ['compras'] },
+      { providers: ['pharmacy', 'pharmacies', 'drugstore'], targets: ['farmacia', 'drogaria'] },
+      { providers: ['dentist'], targets: ['dentista'] },
+      { providers: ['optometry'], targets: ['otica', 'optica'] },
+      { providers: ['hospitalclinicsandlabs'], targets: ['consultaseexames'] },
+      { providers: ['clothing', 'clothes', 'apparel'], targets: ['vestuario', 'roupa', 'roupas'] },
+      { providers: ['electronics'], targets: ['eletronicos'] },
+      { providers: ['petsuppliesandvet'], targets: ['pet', 'animais'] },
+      { providers: ['bookstore'], targets: ['livraria', 'livros'] },
+      { providers: ['transportation'], targets: ['transporte'] },
+      { providers: ['eatingout'], targets: ['restaurante'] },
+      { providers: ['services'], targets: ['servicos'] },
+    ];
+    const group = groups.find(item => item.providers.includes(provider));
+    if (!group) return undefined;
+    const matches = this.categoriasDestinoOpenFinance.filter(category =>
+      group.targets.includes(this.normalizarChaveCategoria(category.descricao)));
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+
+  categoriaPrecisaConfirmacao(categoria: PluggyProviderCategory): boolean {
+    const mapping = this.correspondenciaCategoria(categoria.id);
+    return mapping?.requiresConfirmation === true
+      || (!mapping && this.normalizarChaveCategoria(categoria.description) === 'fooddelivery');
+  }
+
+  private normalizarChaveCategoria(value: string): string {
+    return this.normalizarBusca(value).replace(/[^a-z0-9]/g, '');
+  }
+
+  associarCategoriaArrastada(
+    event: CdkDragDrop<string, any, any>,
+    destino: Categoria,
+  ): void {
+    const origem = event.item.data as PluggyProviderCategory | undefined;
+    if (origem) this.salvarCorrespondenciaPluggy(origem, destino.id, false);
+  }
+
+  salvarDestinoSelecionado(origem: PluggyProviderCategory): void {
+    const targetId = this.destinoCategoriaId(origem);
+    if (targetId) this.salvarCorrespondenciaPluggy(origem, targetId, false);
+  }
+
+  exigirConfirmacaoManual(origem: PluggyProviderCategory): void {
+    this.salvarCorrespondenciaPluggy(origem, null, true);
+  }
+
+  private salvarCorrespondenciaPluggy(
+    origem: PluggyProviderCategory,
+    idCategoria: string | null,
+    requiresConfirmation: boolean,
+  ): void {
+    if (!this.openFinanceService || this.salvandoCorrespondencia) return;
+    this.salvandoCorrespondencia = origem.id;
+    this.erroCorrespondencias = '';
+    this.sucessoCorrespondencias = '';
+    const mapping: PluggyExpenseCategoryMapping = {
+      providerCategoryId: origem.id,
+      providerDescription: origem.descriptionTranslated?.trim() || origem.description,
+      idCategoria,
+      requiresConfirmation,
+    };
+    this.openFinanceService.salvarCorrespondenciaCategoria(mapping).subscribe({
+      next: saved => {
+        this.correspondenciasPluggy = [
+          ...this.correspondenciasPluggy.filter(item => item.providerCategoryId !== saved.providerCategoryId),
+          saved,
+        ];
+        if (saved.idCategoria) this.destinoCategoriaPorOrigem[saved.providerCategoryId] = saved.idCategoria;
+        else delete this.destinoCategoriaPorOrigem[saved.providerCategoryId];
+        this.sucessoCorrespondencias = saved.requiresConfirmation
+          ? `“${this.nomeCategoriaPluggy(origem)}” pedirá confirmação em cada despesa.`
+          : `“${this.nomeCategoriaPluggy(origem)}” foi associada a “${this.categorias.find(item => item.id === saved.idCategoria)?.descricao ?? 'categoria'}”.`;
+        this.salvandoCorrespondencia = '';
+      },
+      error: (error: HttpErrorResponse) => {
+        this.erroCorrespondencias = error.error?.message || 'Não foi possível salvar esta correspondência.';
+        this.salvandoCorrespondencia = '';
+      },
+    });
+  }
+
+  removerCorrespondencia(origem: PluggyProviderCategory): void {
+    if (!this.openFinanceService || this.salvandoCorrespondencia) return;
+    this.salvandoCorrespondencia = origem.id;
+    this.openFinanceService.removerCorrespondenciaCategoria(origem.id).subscribe({
+      next: () => {
+        this.correspondenciasPluggy = this.correspondenciasPluggy.filter(item => item.providerCategoryId !== origem.id);
+        delete this.destinoCategoriaPorOrigem[origem.id];
+        this.salvandoCorrespondencia = '';
+        this.sucessoCorrespondencias = `A correspondência de “${this.nomeCategoriaPluggy(origem)}” foi removida.`;
+      },
+      error: () => {
+        this.salvandoCorrespondencia = '';
+        this.erroCorrespondencias = 'Não foi possível remover a correspondência.';
       },
     });
   }

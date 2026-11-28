@@ -23,7 +23,9 @@ import {
   PluggyOverviewFilter,
   PluggyTransactionImportRequest,
   PluggyTransactionImportResult,
-  PluggyTransactionPreview
+  PluggyTransactionPreview,
+  PluggyProviderCategory,
+  PluggyExpenseCategoryMapping
 } from '../models/pluggy.model';
 
 @Injectable({ providedIn: 'root' })
@@ -116,6 +118,22 @@ export class OpenFinanceService {
 
   obterTransacoesPluggy(carteiraId?: string): Observable<PluggyTransactionPreview[]> {
     return this.http.get<PluggyTransactionPreview[]>(`${this.baseUrl}/OpenFinance/real-transactions/preview`, { params: this.walletParams(carteiraId) });
+  }
+
+  listarCategoriasPluggy(carteiraId?: string): Observable<PluggyProviderCategory[]> {
+    return this.http.get<PluggyProviderCategory[]>(`${this.baseUrl}/OpenFinance/category-catalog`, { params: this.walletParams(carteiraId) });
+  }
+
+  listarCorrespondenciasCategorias(): Observable<PluggyExpenseCategoryMapping[]> {
+    return this.http.get<PluggyExpenseCategoryMapping[]>(`${this.baseUrl}/OpenFinance/category-mappings`);
+  }
+
+  salvarCorrespondenciaCategoria(mapping: PluggyExpenseCategoryMapping): Observable<PluggyExpenseCategoryMapping> {
+    return this.http.put<PluggyExpenseCategoryMapping>(`${this.baseUrl}/OpenFinance/category-mappings`, mapping);
+  }
+
+  removerCorrespondenciaCategoria(providerCategoryId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/OpenFinance/category-mappings/${encodeURIComponent(providerCategoryId)}`);
   }
 
   obterVisaoGeralPluggy(filtro: PluggyOverviewFilter = {}, carteiraId?: string): Observable<PluggyOverview> {
