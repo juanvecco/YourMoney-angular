@@ -11,7 +11,7 @@ import {
     SugestaoDespesaRecorrenteResponse
 } from '../../../models/despesa-recorrente.model';
 import Swal from 'sweetalert2';
-import { forkJoin, Observable, Subject, takeUntil } from 'rxjs';
+import { forkJoin, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { FinancialViewState, financialStateMessage } from '../../../models/financial-view-state.model';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
@@ -268,7 +268,16 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     carregarCategoriasCompletas() {
         this.despesaService.listarCategorias()
-            .pipe(takeUntil(this.destroy$))
+            .pipe(
+                switchMap(categorias => {
+                    if (!this.precisaNormalizarTiposDespesa(categorias)) return of(categorias);
+                    const normalizacao = this.despesaService.aplicarCategoriasOpenFinance?.();
+                    return normalizacao
+                        ? normalizacao.pipe(switchMap(() => this.despesaService.listarCategorias()))
+                        : of(categorias);
+                }),
+                takeUntil(this.destroy$),
+            )
             .subscribe({
                 next: (categorias) => {
                     this.despesaService.setCategorias(categorias);
@@ -288,6 +297,23 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 },
                 error: (erro) => console.error('Erro ao carregar categorias', erro)
             });
+    }
+
+    private precisaNormalizarTiposDespesa(categorias: Categoria[]): boolean {
+        const normalizar = (descricao: string) => descricao.normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]/gi, '')
+            .toLocaleLowerCase('pt-BR');
+        const tipos = categorias
+            .filter(categoria => categoria.categoriaPaiId === null && categoria.tipoTransacao === 1)
+            .map(categoria => normalizar(categoria.descricao));
+        const aliasesAntigos = new Set([
+            'essenciais', 'despesasesenciais', 'despesaessencial', 'lazer', 'naoessencial',
+            'despesasnaoessenciais', 'flexivel', 'financeira', 'financeiras', 'despesasfinanceiras',
+        ]);
+        return !tipos.includes('essencial')
+            || !tipos.includes('naoessenciais')
+            || tipos.some(tipo => aliasesAntigos.has(tipo));
     }
 
     carregarDespesas() {

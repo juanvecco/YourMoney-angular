@@ -108,6 +108,10 @@ export class DespesaService {
     );
   }
 
+  aplicarCategoriasOpenFinance(): Observable<Categoria[]> {
+    return this.http.post<Categoria[]>(`${this.baseUrl}/Categoria/openfinance-defaults`, {});
+  }
+
   get listarTodasCategorias(): Categoria[] {
     return this.todasCategorias;
   }
