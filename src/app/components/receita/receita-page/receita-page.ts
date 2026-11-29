@@ -186,21 +186,24 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.erroOpenFinance = '';
         this.openFinanceConfiguracaoPendente = false;
 
-        this.openFinanceService.obterVisaoGeralPluggy({ from: inicio, to: fim })
+        this.openFinanceService.obterVisaoGeralPluggy({ from: inicio, to: fim, targetType: 'revenue' })
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: overview => {
                     if (revision !== this.openFinanceRevision || !this.mostrarOpenFinance) return;
                     this.contasOpenFinanceDisponiveis = overview.accounts?.length ?? 0;
                     const motivosNaoReceita = new Set([
-                        'CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL', 'UNSUPPORTED_STATUS'
+                        'CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL'
                     ]);
                     this.transacoesOpenFinance = (overview.transactions ?? []).filter(transaction =>
                         transaction.direction === 'CREDIT'
+                        && (transaction.classification === 'REVENUE'
+                            || (transaction.classification === 'REVIEW'
+                                && transaction.classificationReason === 'UNSUPPORTED_STATUS'))
                         && transaction.registrationStatus !== 'REGISTERED'
                         && transaction.importable
                         && !motivosNaoReceita.has(transaction.classificationReason)
-                        && ['POSTED', 'PENDING'].includes(transaction.status?.toUpperCase() ?? '')
+                        && !['AUTHORIZED', 'AUTHORISED'].includes(transaction.status?.toUpperCase() ?? '')
                     );
                     this.carregandoOpenFinance = false;
                 },
@@ -239,12 +242,15 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     }
 
     podeRevisarReceitaOpenFinance(transaction: PluggyTransactionPreview): boolean {
-        const motivosNaoReceita = ['CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL', 'UNSUPPORTED_STATUS'];
+        const motivosNaoReceita = ['CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL'];
         return transaction.direction === 'CREDIT'
+            && (transaction.classification === 'REVENUE'
+                || (transaction.classification === 'REVIEW'
+                    && transaction.classificationReason === 'UNSUPPORTED_STATUS'))
             && transaction.registrationStatus !== 'REGISTERED'
             && transaction.importable
             && !motivosNaoReceita.includes(transaction.classificationReason)
-            && ['POSTED', 'PENDING'].includes(transaction.status?.toUpperCase() ?? '');
+            && !['AUTHORIZED', 'AUTHORISED'].includes(transaction.status?.toUpperCase() ?? '');
     }
 
     valorReceitaOpenFinance(transaction: PluggyTransactionPreview): number {
@@ -550,6 +556,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.openFinanceService.importarTransacaoPluggy({
             transactionId: transaction.transactionId,
             recordType: 'revenue',
+            reviewedClassification: transaction.classification === 'REVIEW' ? 'revenue' : null,
             description: this.novaReceita.descricao.trim(),
             amount: this.novaReceita.valor,
             date: this.novaReceita.data,

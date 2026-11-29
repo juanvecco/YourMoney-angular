@@ -61,6 +61,9 @@
                             <p class="ym-revenue-openfinance__notice" *ngIf="transacao.currencyCode?.toUpperCase() !== 'BRL'">
                                 Valor convertido para reais conforme os dados disponíveis da instituição.
                             </p>
+                            <p class="ym-revenue-openfinance__notice" *ngIf="transacao.classification === 'REVIEW'">
+                                O banco informou um status fora do padrão. Confira a entrada no extrato antes de confirmar.
+                            </p>
                             <button class="ym-button primary accent-success" type="button"
                                 [disabled]="!podeRevisarReceitaOpenFinance(transacao)"
                                 (click)="abrirRevisaoReceitaOpenFinance(transacao)">

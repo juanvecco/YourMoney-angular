@@ -61,7 +61,7 @@ export interface PluggyOverviewFilter {
   accountId?: string;
   from?: string;
   to?: string;
-  targetType?: 'investment';
+  targetType?: 'investment' | 'revenue';
 }
 
 export interface PluggyDuplicateCandidate {
@@ -104,7 +104,7 @@ export interface PluggyTransactionPreview {
   accountCurrencyCode: string;
   direction: 'CREDIT' | 'DEBIT' | 'UNKNOWN';
   operationType: string | null;
-  classification: 'EXPENSE' | 'INVESTMENT' | 'EXCLUDED' | 'REVIEW';
+  classification: 'EXPENSE' | 'REVENUE' | 'INVESTMENT' | 'EXCLUDED' | 'REVIEW';
   classificationReason: string;
   status: string;
   previewOnly: true;
@@ -313,7 +313,7 @@ export interface PluggyInvestmentAssetReconciliationResult {
 export interface PluggyTransactionImportRequest {
   transactionId: string;
   recordType: 'expense' | 'revenue';
-  reviewedClassification?: 'expense' | null;
+  reviewedClassification?: 'expense' | 'revenue' | null;
   description: string;
   amount: number;
   date: string;
