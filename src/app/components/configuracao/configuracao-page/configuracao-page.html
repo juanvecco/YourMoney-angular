@@ -44,7 +44,7 @@
         <div class="ym-section-header category-mapping-intro">
           <div>
             <h2 id="categoryMappingTitle" class="ym-section-title">Correspondências de categorias</h2>
-            <p>Arraste uma categoria da Pluggy para uma categoria do YourMoney. As escolhas ficam salvas nesta conta e podem ser alteradas quando quiser.</p>
+            <p>Correspondências seguras são aplicadas automaticamente. Você pode ajustar qualquer destino; as categorias ambíguas ficam para revisão e suas escolhas são salvas nesta conta.</p>
           </div>
           <button type="button" class="ym-button secondary" (click)="carregarCorrespondenciasPluggy(true)" [disabled]="carregandoCorrespondencias || salvandoCorrespondencia">
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar lista
@@ -57,7 +57,7 @@
         @else if (!erroCorrespondencias) {
           <div class="category-mapping-callout">
             <i class="bi bi-info-circle" aria-hidden="true"></i>
-            <p><strong>Food delivery</strong> fica sem associação automática e pede confirmação no cadastro. A mesma transação pode ser essencial ou lazer, conforme o contexto.</p>
+            <p><strong>Food delivery</strong> fica sem associação automática e pede confirmação no cadastro. A mesma transação pode ser essencial ou flexível, conforme o contexto.</p>
           </div>
           <div class="category-mapping-workspace" cdkDropListGroup>
             <section class="category-mapping-source" aria-labelledby="pluggyCategoryTitle">
@@ -97,9 +97,8 @@
                         <button type="button" class="ym-button primary" (click)="salvarDestinoSelecionado(origem)" [disabled]="!destinoCategoriaId(origem) || salvandoCorrespondencia === origem.id">
                           {{ salvandoCorrespondencia === origem.id ? 'Salvando...' : 'Associar' }}
                         </button>
-                        <button type="button" class="ym-button secondary" (click)="exigirConfirmacaoManual(origem)" [disabled]="salvandoCorrespondencia === origem.id">Pedir confirmação</button>
-                        @if (correspondenciaCategoria(origem.id)) {
-                          <button type="button" class="ym-button subtle" (click)="removerCorrespondencia(origem)" [disabled]="salvandoCorrespondencia === origem.id">Remover associação</button>
+                        @if (!correspondenciaCategoria(origem.id)?.requiresConfirmation) {
+                          <button type="button" class="ym-button secondary" (click)="exigirConfirmacaoManual(origem)" [disabled]="salvandoCorrespondencia === origem.id">Pedir confirmação</button>
                         }
                       </div>
                       <ng-template cdkDragPreview><div class="category-mapping-drag-preview"><i class="bi bi-tags" aria-hidden="true"></i>{{ nomeCategoriaPluggy(origem) }}</div></ng-template>

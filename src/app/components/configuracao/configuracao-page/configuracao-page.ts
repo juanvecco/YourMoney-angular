@@ -17,7 +17,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ExternalAccountLinkStatus, PendingGoogleLink } from '../../../models/auth.model';
 import { PluggyExpenseCategoryMapping, PluggyProviderCategory } from '../../../models/pluggy.model';
 import { OpenFinanceService } from '../../../services/openfinance';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 
 type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca';
 
@@ -97,7 +97,6 @@ export class ConfiguracaoPageComponent implements OnInit {
     this.carregarContas();
     this.carregarInstituicoesBancarias();
     this.carregarRegras();
-    if (this.secao === 'correspondencias') this.carregarCorrespondenciasPluggy();
   }
 
   regraAtiva(codigo: string): boolean {
@@ -109,7 +108,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     this.limparMensagens();
     if (secao === 'regras') this.carregarRegras();
     if (secao === 'seguranca') this.carregarStatusVinculoGoogle();
-    if (secao === 'correspondencias') this.carregarCorrespondenciasPluggy();
+    if (secao === 'correspondencias' && !this.carregandoCategorias) this.carregarCorrespondenciasPluggy();
   }
 
   carregarStatusVinculoGoogle(): void {
@@ -304,6 +303,7 @@ export class ConfiguracaoPageComponent implements OnInit {
         this.categorias = categorias;
         this.categoriasEspecificas = this.obterCategoriasEspecificas(categorias);
         this.carregandoCategorias = false;
+        if (this.secao === 'correspondencias') this.carregarCorrespondenciasPluggy();
       },
       error: () => {
         if (revision !== this.categoriaRevision) return;
@@ -318,16 +318,19 @@ export class ConfiguracaoPageComponent implements OnInit {
       || (this.correspondenciasCarregadas && !forcar)) return;
     this.carregandoCorrespondencias = true;
     this.erroCorrespondencias = '';
-    forkJoin({
-      categorias: this.openFinanceService.listarCategoriasPluggy(),
-      correspondencias: this.openFinanceService.listarCorrespondenciasCategorias(),
-    }).subscribe({
+    this.openFinanceService.listarCategoriasPluggy().pipe(
+      switchMap(categorias => {
+        const elegiveis = categorias.filter(categoria => this.eCategoriaPluggyDeDespesa(categoria));
+        return this.openFinanceService!.aplicarCorrespondenciasCategoriasPadrao(elegiveis).pipe(
+          map(correspondencias => ({ categorias: elegiveis, correspondencias })),
+        );
+      }),
+    ).subscribe({
       next: resultado => {
         this.categoriasPluggy = resultado.categorias;
-        this.categoriasPluggy = this.categoriasPluggy.filter(categoria => this.eCategoriaPluggyDeDespesa(categoria));
         this.correspondenciasPluggy = resultado.correspondencias;
         this.destinoCategoriaPorOrigem = Object.fromEntries(
-          resultado.correspondencias
+          this.correspondenciasPluggy
             .filter(item => item.idCategoria)
             .map(item => [item.providerCategoryId, item.idCategoria!]),
         );
@@ -362,16 +365,21 @@ export class ConfiguracaoPageComponent implements OnInit {
   }
 
   private eCategoriaPluggyDeDespesa(categoria: PluggyProviderCategory): boolean {
-    const excludedRoots = new Set(['income', 'loansandfinancing', 'investments', 'samepersontransfer', 'transfers']);
+    const excludedRoots = new Set(['income', 'investments', 'samepersontransfer', 'transfers']);
     let current: PluggyProviderCategory | undefined = categoria;
     let depth = 0;
+    let root: PluggyProviderCategory | undefined;
     while (current && depth++ <= this.categoriasPluggy.length + 1) {
-      if (excludedRoots.has(this.normalizarChaveCategoria(current.description))) return false;
+      root = current;
       current = current.parentId ? this.categoriasPluggy.find(item => item.id === current!.parentId) : undefined;
     }
-    const category = this.categoriasPluggy.find(item => item.id === categoria.id);
-    const ownRoot = !categoria.parentId;
-    return !ownRoot || !excludedRoots.has(this.normalizarChaveCategoria(category?.description ?? ''));
+    const nomeRaiz = this.normalizarChaveCategoria(root?.description ?? '');
+    if (excludedRoots.has(nomeRaiz)) return false;
+    if (nomeRaiz === 'loansandfinancing') {
+      return ['latepaymentandoverdraftcosts', 'interestscharged']
+        .includes(this.normalizarChaveCategoria(categoria.description));
+    }
+    return true;
   }
 
   nomeCategoriaPluggy(categoria: PluggyProviderCategory): string {
@@ -416,9 +424,8 @@ export class ConfiguracaoPageComponent implements OnInit {
   private sugerirDestinoCategoria(origem: PluggyProviderCategory): Categoria | undefined {
     const provider = this.normalizarChaveCategoria(origem.description);
     const groups: { providers: string[]; targets: string[] }[] = [
-      { providers: ['grocery', 'groceries', 'supermarket', 'supermarkets'], targets: ['mercado', 'supermercado'] },
-      { providers: ['shopping', 'onlineshopping', 'purchase', 'purchases'], targets: ['compras'] },
-      { providers: ['pharmacy', 'pharmacies', 'drugstore'], targets: ['farmacia', 'drogaria'] },
+      { providers: ['grocery', 'groceries', 'supermarket', 'supermarkets'], targets: ['mercado'] },
+      { providers: ['pharmacy', 'pharmacies', 'drugstore'], targets: ['farmacia'] },
       { providers: ['dentist'], targets: ['dentista'] },
       { providers: ['optometry'], targets: ['otica', 'optica'] },
       { providers: ['hospitalclinicsandlabs'], targets: ['consultaseexames'] },
@@ -426,9 +433,29 @@ export class ConfiguracaoPageComponent implements OnInit {
       { providers: ['electronics'], targets: ['eletronicos'] },
       { providers: ['petsuppliesandvet'], targets: ['pet', 'animais'] },
       { providers: ['bookstore'], targets: ['livraria', 'livros'] },
-      { providers: ['transportation'], targets: ['transporte'] },
+      { providers: ['taxiandridehailing', 'taxi', 'ridehailing'], targets: ['transporteporaplicativo'] },
+      { providers: ['publictransportation'], targets: ['transportepublico'] },
+      { providers: ['gasstations', 'gasstation'], targets: ['combustivel'] },
+      { providers: ['parking'], targets: ['estacionamento'] },
+      { providers: ['vehiclemaintenance'], targets: ['manutencaoveicular'] },
+      { providers: ['rent'], targets: ['aluguel'] },
+      { providers: ['water'], targets: ['agua'] },
+      { providers: ['electricity'], targets: ['energiaeletrica', 'luz'] },
+      { providers: ['internet'], targets: ['internet'] },
+      { providers: ['mobile'], targets: ['telefonia'] },
+      { providers: ['tv'], targets: ['tv'] },
+      { providers: ['onlinecourses'], targets: ['cursos'] },
+      { providers: ['university', 'school', 'kindergarten'], targets: ['escolafaculdade', 'escola', 'faculdade'] },
+      { providers: ['gymsandfitnesscenters'], targets: ['academia'] },
       { providers: ['eatingout'], targets: ['restaurante'] },
-      { providers: ['services'], targets: ['servicos'] },
+      { providers: ['cinematheaterandconcerts'], targets: ['cinemaeshows'] },
+      { providers: ['airportandairlines', 'accommodation', 'bustickets'], targets: ['viagens'] },
+      { providers: ['gaming'], targets: ['jogos'] },
+      { providers: ['videostreaming', 'musicstreaming'], targets: ['streaming'] },
+      { providers: ['accountfees', 'wiretransferfeesandatmfees'], targets: ['tarifasbancarias'] },
+      { providers: ['creditcardfees'], targets: ['tarifasdecartao'] },
+      { providers: ['latepaymentandoverdraftcosts', 'interestscharged'], targets: ['jurosmultas'] },
+      { providers: ['taxonfinancialoperations'], targets: ['iof'] },
     ];
     const group = groups.find(item => item.providers.includes(provider));
     if (!group) return undefined;

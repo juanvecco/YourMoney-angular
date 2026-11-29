@@ -1093,7 +1093,9 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const porDescricao = (itens: Categoria[], descricao: string) =>
             itens.find(item => item.descricao.localeCompare(descricao, 'pt-BR', { sensitivity: 'base' }) === 0);
         const todas = this.despesaService.todasCategorias;
-        const tipo = porDescricao(this.tiposDespesa, 'Essenciais') ?? this.tiposDespesa[0];
+        const tipo = porDescricao(this.tiposDespesa, 'Essencial')
+            ?? porDescricao(this.tiposDespesa, 'Essenciais')
+            ?? this.tiposDespesa[0];
         this.novaDespesa.idTipoDespesa = tipo.id;
         this.naturezasDespesa = todas.filter(categoria => categoria.categoriaPaiId === tipo.id);
 

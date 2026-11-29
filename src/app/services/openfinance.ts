@@ -128,6 +128,13 @@ export class OpenFinanceService {
     return this.http.get<PluggyExpenseCategoryMapping[]>(`${this.baseUrl}/OpenFinance/category-mappings`);
   }
 
+  aplicarCorrespondenciasCategoriasPadrao(categorias: PluggyProviderCategory[]): Observable<PluggyExpenseCategoryMapping[]> {
+    return this.http.post<PluggyExpenseCategoryMapping[]>(
+      `${this.baseUrl}/OpenFinance/category-mappings/apply-defaults`,
+      categorias,
+    );
+  }
+
   salvarCorrespondenciaCategoria(mapping: PluggyExpenseCategoryMapping): Observable<PluggyExpenseCategoryMapping> {
     return this.http.put<PluggyExpenseCategoryMapping>(`${this.baseUrl}/OpenFinance/category-mappings`, mapping);
   }
