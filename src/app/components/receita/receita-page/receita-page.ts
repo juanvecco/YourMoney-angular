@@ -188,7 +188,10 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.erroOpenFinance = '';
         this.openFinanceConfiguracaoPendente = false;
 
-        this.openFinanceService.obterVisaoGeralPluggy({ from: inicio, to: fim, targetType: 'revenue' })
+        // Keep the complete provider classification set here: the revenue review list
+        // decides which credits to show below, and server-side target filtering can
+        // discard uncertain credits before the user gets a chance to review them.
+        this.openFinanceService.obterVisaoGeralPluggy({ from: inicio, to: fim })
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: overview => {
