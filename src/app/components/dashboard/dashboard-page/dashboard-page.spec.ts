@@ -8,6 +8,7 @@ import { InvestimentoService } from '../../../services/investimento';
 import { AuthService } from '../../../services/auth.service';
 import { MovimentacaoService } from '../../../services/movimentacao';
 import { OpenFinanceService } from '../../../services/openfinance';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 
 describe('DashboardPageComponent', () => {
   let fixture: ComponentFixture<DashboardPageComponent>;
@@ -19,11 +20,14 @@ describe('DashboardPageComponent', () => {
   let router: jasmine.SpyObj<Router>;
   let movimentacaoService: jasmine.SpyObj<MovimentacaoService>;
   let openFinanceService: jasmine.SpyObj<OpenFinanceService>;
+  let funnel: jasmine.SpyObj<FunnelTelemetryService>;
 
   beforeEach(async () => {
     localStorage.setItem('user_email', 'dashboard-test@example.com');
     localStorage.removeItem('yourmoney.guia.inicial:dashboard-test@example.com');
     sessionStorage.removeItem('yourmoney.openfinance.invite.dismissed:dashboard-test@example.com');
+    sessionStorage.removeItem('ym_signup_current_session');
+    sessionStorage.removeItem('ym_return_visit_sent');
     receitaService = jasmine.createSpyObj<ReceitaService>('ReceitaService', ['obterPorReferencia']);
     despesaService = jasmine.createSpyObj<DespesaService>('DespesaService', ['obterPorReferencia', 'listarCategorias']);
     investimentoService = jasmine.createSpyObj<InvestimentoService>('InvestimentoService', ['obterPorReferencia']);
@@ -33,6 +37,7 @@ describe('DashboardPageComponent', () => {
     router.serializeUrl.and.returnValue('/');
     movimentacaoService = jasmine.createSpyObj<MovimentacaoService>('MovimentacaoService', ['consultar']);
     openFinanceService = jasmine.createSpyObj<OpenFinanceService>('OpenFinanceService', ['obterStatusConexao']);
+    funnel = jasmine.createSpyObj<FunnelTelemetryService>('FunnelTelemetryService', ['track']);
     openFinanceService.obterStatusConexao.and.returnValue(of({ hasConnections: true }));
     movimentacaoService.consultar.and.returnValue(of({
       itens: [], pagina: 1, tamanhoPagina: 10, totalItens: 0, totalPaginas: 0,
@@ -54,6 +59,7 @@ describe('DashboardPageComponent', () => {
         { provide: InvestimentoService, useValue: investimentoService },
         { provide: MovimentacaoService, useValue: movimentacaoService },
         { provide: OpenFinanceService, useValue: openFinanceService },
+        { provide: FunnelTelemetryService, useValue: funnel },
         { provide: AuthService, useValue: authService }
       ]
     }).compileComponents();
@@ -66,6 +72,8 @@ describe('DashboardPageComponent', () => {
     localStorage.removeItem('user_email');
     localStorage.removeItem('yourmoney.guia.inicial:dashboard-test@example.com');
     sessionStorage.removeItem('yourmoney.openfinance.invite.dismissed:dashboard-test@example.com');
+    sessionStorage.removeItem('ym_signup_current_session');
+    sessionStorage.removeItem('ym_return_visit_sent');
   });
 
   it('opens the optional bank invitation only when requested', () => {
@@ -110,6 +118,11 @@ describe('DashboardPageComponent', () => {
     fixture.detectChanges();
     const nativeElement = fixture.nativeElement as HTMLElement;
     expect(nativeElement.textContent).toContain('Comece em 3 passos');
+    expect(nativeElement.textContent).toContain('Adicione uma conta ou cartão manual');
+    expect(nativeElement.textContent).toContain('movimentações registradas no YourMoney');
+    expect(component.estadoResumo).toBe('emptyPeriod');
+    expect(nativeElement.querySelector<HTMLElement>('.ym-dashboard-kpis')?.hidden).toBeTrue();
+    expect(funnel.track).toHaveBeenCalledWith('monthly_summary_viewed');
     nativeElement.querySelector<HTMLButtonElement>('.ym-start-guide__steps li button')?.click();
     expect(router.navigate).toHaveBeenCalledWith(['/configuracao'], { queryParams: { secao: 'contas' } });
 

@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
-import { ExternalMethods, OnboardingGoal, ReferralSource } from '../../../models/auth.model';
+import { ExternalMethods, ReferralSource } from '../../../models/auth.model';
+import { environment } from '../../../../environments/environment';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 
-type Step = 'name' | 'welcome' | 'goal' | 'source' | 'method' | 'email' | 'invite';
+type Step = 'email' | 'invite';
 
 @Component({
   selector: 'app-cadastro-page',
@@ -15,12 +17,8 @@ type Step = 'name' | 'welcome' | 'goal' | 'source' | 'method' | 'email' | 'invit
   styleUrls: ['./cadastro-page.css']
 })
 export class CadastroPageComponent implements OnInit {
-  readonly goals: { value: OnboardingGoal; label: string; detail: string; icon: string }[] = [
-    { value: 'gastos', label: 'Meus gastos', detail: 'Descobrir para onde o dinheiro vai', icon: 'bi-receipt' },
-    { value: 'cartao', label: 'Minha fatura', detail: 'Conferir o que entrou no cartão', icon: 'bi-credit-card' },
-    { value: 'objetivos', label: 'Meus objetivos', detail: 'Guardar para realizar planos', icon: 'bi-bullseye' },
-    { value: 'saldo', label: 'Meu saldo', detail: 'Saber o que sobra no mês', icon: 'bi-wallet2' }
-  ];
+  readonly privacyUrl = environment.privacyUrl;
+  readonly termsUrl = environment.termsUrl;
   readonly sources: { value: ReferralSource; label: string; icon: string }[] = [
     { value: 'instagram', label: 'Instagram', icon: 'bi-instagram' },
     { value: 'google-play', label: 'Google Play', icon: 'bi-google-play' },
@@ -35,10 +33,9 @@ export class CadastroPageComponent implements OnInit {
   ];
 
   form: FormGroup;
-  step: Step = 'name';
+  step: Step = 'email';
   methods: ExternalMethods = { google: false, apple: false };
   origemConhecimento: ReferralSource | '' = '';
-  selectedGoals: OnboardingGoal[] = [];
   codigoConvite = '';
   conviteDigitado = '';
   conviteValidando = false;
@@ -46,20 +43,21 @@ export class CadastroPageComponent implements OnInit {
   loading = false;
   error: string | null = null;
   validationSummary: string[] = [];
-  serverErrorMessages: string[] = [];
   accountAlreadyExists = false;
   showPassword = false;
   showPasswordConfirmation = false;
+  private accountCreated = false;
+  private externalHandoff = false;
 
   constructor(
     private readonly fb: FormBuilder,
     private readonly authService: AuthService,
     private readonly router: Router,
-    private readonly route: ActivatedRoute
+    private readonly route: ActivatedRoute,
+    private readonly funnel: FunnelTelemetryService
   ) {
     this.form = this.fb.group({
       nome: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-      objetivoInicial: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
       senha: ['', [Validators.required, Validators.minLength(6)]],
       senhaConfirmacao: ['', Validators.required]
@@ -67,6 +65,14 @@ export class CadastroPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const external = this.route.snapshot.queryParamMap.get('externo');
+    if (external !== 'concluido') {
+      if (!external) {
+        this.funnel.beginSignup();
+        this.funnel.track('signup_started');
+        this.funnel.track('signup_step_view', { step: 'credentials' });
+      }
+    }
     this.authService.getExternalMethods().subscribe({
       next: methods => this.methods = methods,
       error: () => this.methods = { google: false, apple: false }
@@ -76,74 +82,47 @@ export class CadastroPageComponent implements OnInit {
       this.conviteDigitado = code;
       this.validateInvite(code);
     }
-    const external = this.route.snapshot.queryParamMap.get('externo');
     if (external === 'concluido') {
-      this.step = 'method';
+      this.step = 'email';
       this.loading = true;
       this.authService.completeExternalLogin().subscribe({
-        next: () => this.router.navigate(['/dashboard']),
+        next: () => { this.accountCreated = true; this.markSignupSession(); this.router.navigate(['/dashboard']); },
         error: () => {
           this.loading = false;
           this.error = 'Não foi possível concluir o acesso. Tente novamente.';
         }
       });
     } else if (external === 'erro') {
-      this.step = 'method';
+      this.step = 'email';
       this.error = 'Não foi possível entrar com essa conta. Escolha outro método ou tente novamente.';
     } else if (external === 'conta-existente') {
-      this.step = 'method';
+      this.step = 'email';
       this.accountAlreadyExists = true;
       this.error = 'Este e-mail já tem uma conta. Entre nela com e-mail e senha; depois, conecte o Google em Configurações > Segurança e acesso.';
     }
   }
 
-  get firstName(): string { return String(this.form.controls['nome'].value || '').trim().split(/\s+/)[0]; }
-  get progress(): number { return ({ name: 1, welcome: 2, goal: 3, source: 4, method: 5, email: 5, invite: 5 })[this.step]; }
-
-  continueFromName(): void {
-    const control = this.form.controls['nome'];
-    control.setValue(String(control.value || '').trim());
-    if (control.invalid) { control.markAsTouched(); return; }
-    this.moveTo('welcome');
-  }
-
-  selectGoal(value: OnboardingGoal): void {
-    this.selectedGoals = this.selectedGoals.includes(value)
-      ? this.selectedGoals.filter(goal => goal !== value)
-      : [...this.selectedGoals, value];
-    this.form.controls['objetivoInicial'].setValue(this.selectedGoals[0] || '');
-    this.error = null;
-  }
-  selectSource(value: ReferralSource): void { this.origemConhecimento = value; this.error = null; }
-
-  next(): void {
-    if (this.step === 'welcome') this.moveTo('goal');
-    else if (this.step === 'goal') {
-      if (!this.selectedGoals.length) { this.error = 'Escolha pelo menos uma opção para continuar.'; return; }
-      this.moveTo('source');
-    } else if (this.step === 'source') {
-      if (!this.origemConhecimento) { this.error = 'Escolha uma opção para continuar.'; return; }
-      this.moveTo('method');
-    }
-  }
-
-  back(): void {
-    const previous: Record<Step, Step> = { name: 'name', welcome: 'name', goal: 'welcome', source: 'goal', method: 'source', email: 'method', invite: 'method' };
-    this.moveTo(previous[this.step]);
-  }
-
-  chooseEmail(): void { this.moveTo('email'); }
   chooseInvite(): void { this.moveTo('invite'); }
-  moveToMethod(): void { this.moveTo('method'); }
+  moveToMethod(): void { this.moveTo('email'); }
+
+  @HostListener('window:pagehide')
+  onPageHide(): void {
+    if (!this.accountCreated && !this.externalHandoff) this.funnel.abandon('credentials');
+  }
 
   startExternal(provider: 'google' | 'apple'): void {
     if (!this.methods[provider] || this.loading) return;
+    const name = this.form.controls['nome'];
+    name.setValue(String(name.value || '').trim());
+    if (name.invalid) { name.markAsTouched(); this.validationSummary = ['Informe seu nome antes de continuar.']; this.funnel.track('signup_validation_error', { step: 'credentials', method: provider }); return; }
+    this.funnel.track('signup_step_completed', { step: 'credentials', method: provider });
+    this.externalHandoff = true;
     this.authService.startExternalLogin(provider, {
       nome: String(this.form.controls['nome'].value).trim(),
-      objetivoInicial: this.form.controls['objetivoInicial'].value,
-      objetivosIniciais: this.selectedGoals,
-      origemConhecimento: this.origemConhecimento,
-      codigoConvite: this.codigoConvite
+      origemConhecimento: this.origemConhecimento || undefined,
+      codigoConvite: this.codigoConvite || undefined,
+      visitorId: this.funnel.enabled ? this.funnel.visitorId : undefined,
+      flowId: this.funnel.enabled ? this.funnel.flowId : undefined
     });
   }
 
@@ -166,8 +145,7 @@ export class CadastroPageComponent implements OnInit {
         this.conviteValidando = false;
         if (result.valido) {
           this.codigoConvite = code;
-          if (this.form.controls['nome'].valid && this.form.controls['objetivoInicial'].valid && this.origemConhecimento)
-            this.moveTo('method');
+          this.moveTo('email');
         }
         else { this.codigoConvite = ''; this.conviteErro = result.motivo || 'Este convite não está disponível.'; }
       },
@@ -176,32 +154,33 @@ export class CadastroPageComponent implements OnInit {
   }
 
   onSubmit(): void {
-    if (this.step !== 'email' || this.loading) return;
+    if (this.loading) return;
     this.error = null;
-    this.serverErrorMessages = [];
     this.accountAlreadyExists = false;
+    this.form.controls['nome'].setValue(String(this.form.controls['nome'].value || '').trim());
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.validationSummary = this.collectValidationSummary();
+      this.funnel.track('signup_validation_error', { step: 'credentials', method: 'email' });
       return;
     }
+    this.funnel.track('signup_step_completed', { step: 'credentials', method: 'email' });
     this.loading = true;
     this.validationSummary = [];
     const payload = {
       nome: String(this.form.controls['nome'].value).trim(),
-      objetivoInicial: this.form.controls['objetivoInicial'].value as OnboardingGoal,
-      objetivosIniciais: this.selectedGoals,
       email: String(this.form.controls['email'].value).trim(),
       senha: this.form.controls['senha'].value as string,
       senhaConfirmacao: this.form.controls['senhaConfirmacao'].value as string,
       origemConhecimento: this.origemConhecimento || undefined,
-      codigoConvite: this.codigoConvite || undefined
+      codigoConvite: this.codigoConvite || undefined,
+      visitorId: this.funnel.enabled ? this.funnel.visitorId : undefined,
+      flowId: this.funnel.enabled ? this.funnel.flowId : undefined
     };
     this.authService.register(payload).subscribe({
-      next: () => { this.loading = false; this.router.navigate(['/dashboard']); },
+      next: () => { this.loading = false; this.accountCreated = true; this.markSignupSession(); this.router.navigate(['/dashboard']); },
       error: err => {
-        this.serverErrorMessages = this.extractErrorMessages(err);
-        this.error = this.serverErrorMessages.join(' ');
+        this.error = this.extractErrorMessages(err).join(' ');
         this.accountAlreadyExists = this.error.toLocaleLowerCase('pt-BR').includes('já tem uma conta');
         this.loading = false;
       }
@@ -210,14 +189,18 @@ export class CadastroPageComponent implements OnInit {
 
   togglePasswordVisibility(): void { this.showPassword = !this.showPassword; }
   togglePasswordConfirmationVisibility(): void { this.showPasswordConfirmation = !this.showPasswordConfirmation; }
-  hasError(name: string, error: string): boolean { const control = this.form.get(name); return !!control && control.touched && control.hasError(error); }
   isInvalid(name: string): boolean { const control = this.form.get(name); return !!control && control.touched && control.invalid; }
-  onFormInput(): void { this.error = null; this.serverErrorMessages = []; this.validationSummary = []; this.accountAlreadyExists = false; }
+  onFormInput(): void { this.error = null; this.validationSummary = []; this.accountAlreadyExists = false; }
 
-  private moveTo(step: Step): void { this.step = step; this.error = null; this.validationSummary = []; }
+  private moveTo(step: Step): void { this.step = step; this.error = null; this.validationSummary = []; setTimeout(() => document.querySelector<HTMLElement>('[data-step-heading]')?.focus()); }
+
+  private markSignupSession(): void {
+    try { sessionStorage.setItem('ym_signup_current_session', '1'); } catch { /* Armazenamento indisponível não bloqueia o acesso. */ }
+  }
 
   private collectValidationSummary(): string[] {
     const messages: string[] = [];
+    if (this.form.controls['nome'].invalid) messages.push('Informe um nome de 2 a 100 caracteres.');
     if (this.form.controls['email'].invalid) messages.push('Informe um e-mail válido.');
     if (this.form.controls['senha'].invalid) messages.push('A senha precisa ter pelo menos 6 caracteres.');
     if (this.form.controls['senhaConfirmacao'].invalid || this.form.hasError('passwordsMismatch')) messages.push('As senhas não conferem.');

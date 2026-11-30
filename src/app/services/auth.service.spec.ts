@@ -126,6 +126,23 @@ describe('AuthService', () => {
     expect(localStorage.getItem('username')).toBe('Maria Silva');
   });
 
+  it('reads and clears optional goals through authenticated identity endpoints', () => {
+    let read: string[] = ['unexpected'];
+    service.getOnboardingGoals().subscribe(response => read = response.objetivosIniciais);
+    const get = httpMock.expectOne(`${environment.apiUrl}/identidade/objetivos`);
+    expect(get.request.method).toBe('GET');
+    get.flush({ success: true, data: { objetivosIniciais: [] } });
+    expect(read).toEqual([]);
+
+    let saved: string[] = ['unexpected'];
+    service.updateOnboardingGoals([]).subscribe(response => saved = response.objetivosIniciais);
+    const put = httpMock.expectOne(`${environment.apiUrl}/identidade/objetivos`);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ objetivosIniciais: [] });
+    put.flush({ success: true, data: { objetivosIniciais: [] } });
+    expect(saved).toEqual([]);
+  });
+
   it('stores login session values in the current browser origin storage', () => {
     service.login({
       email: 'local@example.com',

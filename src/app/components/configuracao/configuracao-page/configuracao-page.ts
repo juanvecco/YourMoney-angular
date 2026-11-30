@@ -14,12 +14,12 @@ import { ViewStateComponent } from '../../shared/view-state/view-state';
 import { RegraNegocio } from '../../../models/regra-negocio.model';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
 import { AuthService } from '../../../services/auth.service';
-import { ExternalAccountLinkStatus, PendingGoogleLink } from '../../../models/auth.model';
+import { ExternalAccountLinkStatus, PendingGoogleLink, OnboardingGoal } from '../../../models/auth.model';
 import { PluggyExpenseCategoryMapping, PluggyProviderCategory } from '../../../models/pluggy.model';
 import { OpenFinanceService } from '../../../services/openfinance';
 import { map, of, switchMap } from 'rxjs';
 
-type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca';
+type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos';
 
 @Component({
   selector: 'app-configuracao-page',
@@ -34,6 +34,17 @@ export class ConfiguracaoPageComponent implements OnInit {
   private contaRevision = 0;
 
   secao: SecaoConfiguracao = 'categorias';
+  readonly opcoesObjetivo: { value: OnboardingGoal; label: string }[] = [
+    { value: 'gastos', label: 'Acompanhar gastos' },
+    { value: 'cartao', label: 'Conferir fatura' },
+    { value: 'objetivos', label: 'Organizar objetivos' },
+    { value: 'saldo', label: 'Entender o saldo do mês' },
+  ];
+  objetivosIniciais: OnboardingGoal[] = [];
+  carregandoObjetivos = false;
+  salvandoObjetivos = false;
+  erroObjetivos = '';
+  sucessoObjetivos = '';
   categorias: Categoria[] = [];
   categoriasEspecificas: Categoria[] = [];
   contas: ContaFinanceira[] = [];
@@ -83,7 +94,7 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   ngOnInit(): void {
     const secaoSolicitada = this.route?.snapshot.queryParamMap.get('secao');
-    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca') this.secao = secaoSolicitada;
+    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca' || secaoSolicitada === 'objetivos') this.secao = secaoSolicitada;
     if (secaoSolicitada === 'correspondencias' && this.regraAtiva('openfinance.visivel')) this.secao = 'correspondencias';
     const resultadoGoogle = this.route?.snapshot.queryParamMap.get('google');
     if (resultadoGoogle === 'pendente') this.carregarGooglePendente();
@@ -93,6 +104,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     else if (resultadoGoogle === 'cancelado') this.sucessoVinculoGoogle = 'Conexão cancelada. Sua conta não foi alterada.';
     else if (resultadoGoogle === 'erro') this.erroVinculoGoogle = 'Não foi possível conectar o Google. Sua conta e seus dados continuam inalterados. Tente novamente.';
     this.carregarStatusVinculoGoogle();
+    if (this.secao === 'objetivos') this.carregarObjetivos();
     this.carregarCategorias();
     this.carregarContas();
     this.carregarInstituicoesBancarias();
@@ -108,8 +120,38 @@ export class ConfiguracaoPageComponent implements OnInit {
     this.limparMensagens();
     if (secao === 'regras') this.carregarRegras();
     if (secao === 'seguranca') this.carregarStatusVinculoGoogle();
+    if (secao === 'objetivos') this.carregarObjetivos();
     if (secao === 'correspondencias' && !this.carregandoCategorias) this.carregarCorrespondenciasPluggy();
   }
+
+  carregarObjetivos(): void {
+    this.carregandoObjetivos = true;
+    this.erroObjetivos = '';
+    this.authService.getOnboardingGoals().subscribe({
+      next: response => { this.objetivosIniciais = response.objetivosIniciais; this.carregandoObjetivos = false; },
+      error: () => { this.carregandoObjetivos = false; this.erroObjetivos = 'Não foi possível carregar seus objetivos. Tente novamente.'; },
+    });
+  }
+
+  alternarObjetivo(value: OnboardingGoal): void {
+    this.objetivosIniciais = this.objetivosIniciais.includes(value)
+      ? this.objetivosIniciais.filter(item => item !== value)
+      : [...this.objetivosIniciais, value];
+    this.sucessoObjetivos = '';
+  }
+
+  salvarObjetivos(): void {
+    if (this.salvandoObjetivos) return;
+    this.salvandoObjetivos = true;
+    this.erroObjetivos = '';
+    this.sucessoObjetivos = '';
+    this.authService.updateOnboardingGoals(this.objetivosIniciais).subscribe({
+      next: response => { this.objetivosIniciais = response.objetivosIniciais; this.salvandoObjetivos = false; this.sucessoObjetivos = 'Objetivos salvos.'; },
+      error: () => { this.salvandoObjetivos = false; this.erroObjetivos = 'Não foi possível salvar seus objetivos. Tente novamente.'; },
+    });
+  }
+
+  limparObjetivos(): void { this.objetivosIniciais = []; this.salvarObjetivos(); }
 
   carregarStatusVinculoGoogle(): void {
     this.carregandoVinculoGoogle = true;

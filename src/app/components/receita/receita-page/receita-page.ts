@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ReceitaService } from '../../../services/receita';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 import { NaturezaReceita, Receita } from '../../../models/receita.model';
 import { ContaFinanceira, Despesa } from '../../../models/despesa.model';
 import { DespesaService } from '../../../services/despesa';
@@ -123,7 +124,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         private router: Router,
         private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService(),
         @Optional() private readonly regras: RegraNegocioService | null = null,
-        @Optional() private readonly openFinanceService: OpenFinanceService | null = null
+        @Optional() private readonly openFinanceService: OpenFinanceService | null = null,
+        @Optional() private readonly funnel: FunnelTelemetryService | null = null
     ) {
         this.mesAtual = this.financialContext.period().date;
     }
@@ -522,6 +524,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.salvandoReceita = true;
         request$.pipe(takeUntil(this.destroy$)).subscribe({
             next: (response: Receita | void) => {
+                if (!this.editando) this.funnel?.track('income_saved');
                 if (!this.editando && response?.mesReferencia) {
                     const referencia = this.obterMesReferenciaInput(response.mesReferencia);
                     const [ano, mes] = referencia.split('-').map(Number);
@@ -567,6 +570,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                 : null
         }).pipe(takeUntil(this.destroy$)).subscribe({
             next: () => {
+                this.funnel?.track('income_saved');
                 transaction.registrationStatus = 'REGISTERED';
                 transaction.registeredRecordType = 'revenue';
                 this.transacaoOpenFinanceEmRevisao = null;

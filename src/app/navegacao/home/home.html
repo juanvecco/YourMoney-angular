@@ -2,10 +2,10 @@
     <div class="ym-home-container ym-home-hero__grid">
         <div class="ym-home-copy">
             <p class="ym-home-eyebrow"><span aria-hidden="true"></span>Seu dinheiro, explicado</p>
-            <h1 class="ym-home-title">Veja quanto entrou,<br />quanto saiu e onde gastou.</h1>
-            <p class="ym-home-lead">O YourMoney é um controle financeiro pessoal. Registre ganhos e gastos, acompanhe o saldo de cada mês e confira as despesas do cartão em um só lugar.</p>
+            <h1 class="ym-home-title">@if (variant === 'manual_message') { Acompanhe o que entrou e saiu no seu mês. } @else { Veja quanto entrou,<br />quanto saiu e onde gastou. }</h1>
+            <p class="ym-home-lead">@if (variant === 'manual_message') { Registre receitas e despesas manualmente e consulte seu controle financeiro sem conectar seu banco. } @else { O YourMoney é um controle financeiro pessoal. Registre ganhos e gastos, acompanhe o saldo de cada mês e confira as despesas do cartão em um só lugar. }</p>
             <div class="ym-home-actions">
-                <a routerLink="/cadastro" class="btn btn-lg ym-home-action">Criar minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+                <a routerLink="/cadastro" class="btn btn-lg ym-home-action" (click)="onSignupClick()">Criar minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
                 <a routerLink="/login" class="ym-home-secondary">Já tenho conta</a>
             </div>
             <p class="ym-home-note"><i class="bi bi-check-circle" aria-hidden="true"></i> Você pode começar sem conectar seu banco.</p>
@@ -75,6 +75,6 @@
             <h2 class="ym-home-cta-title">Organize seu próximo mês em um só lugar.</h2>
             <p class="ym-home-lead">Crie sua conta e registre seus primeiros ganhos e gastos.</p>
         </div>
-        <a routerLink="/cadastro" class="btn btn-lg ym-home-action">Criar minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        <a routerLink="/cadastro" class="btn btn-lg ym-home-action" (click)="onSignupClick()">Criar minha conta <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
     </div>
 </section>

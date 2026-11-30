@@ -156,6 +156,7 @@ describe('ReceitaPageComponent', () => {
     component.novaReceita = {
       id: '',
       descricao: ' Salário ',
+      idContaFinanceira: '',
       valor: 5250.75,
       data: '2026-06-05',
       mesReferencia: '2026-05',
@@ -191,6 +192,7 @@ describe('ReceitaPageComponent', () => {
     component.novaReceita = {
       id: '',
       descricao: 'Reembolso compra',
+      idContaFinanceira: '',
       valor: 150,
       data: '2026-06-05',
       mesReferencia: '2026-06',
@@ -215,6 +217,7 @@ describe('ReceitaPageComponent', () => {
     component.novaReceita = {
       id: '',
       descricao: 'Reembolso compra',
+      idContaFinanceira: '',
       valor: 150,
       data: '2026-06-05',
       mesReferencia: '2026-06',
@@ -258,6 +261,7 @@ describe('ReceitaPageComponent', () => {
     component.novaReceita = {
       id: '',
       descricao: 'Salário',
+      idContaFinanceira: '',
       valor: 5000,
       data: '2026-06-05',
       mesReferencia: '2026-05',
@@ -281,6 +285,7 @@ describe('ReceitaPageComponent', () => {
     component.novaReceita = {
       id: '',
       descricao: 'Salário',
+      idContaFinanceira: '',
       valor: 5000,
       data: '2026-06-05',
       mesReferencia: '2026-05',
@@ -308,6 +313,7 @@ describe('ReceitaPageComponent', () => {
       component.novaReceita = {
         id: '',
         descricao: 'Salário',
+        idContaFinanceira: '',
         valor: 5000,
         data: '2026-06-05',
         mesReferencia: '2026-05',

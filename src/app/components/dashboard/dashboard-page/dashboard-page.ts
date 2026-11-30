@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, effect, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, effect, ElementRef, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import Chart from 'chart.js/auto';
@@ -92,7 +93,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         private financialContext: FinancialNavigationContextService,
         private movimentacaoService: MovimentacaoService,
         private readonly financialVisibility: FinancialVisibilityService,
-        private readonly openFinanceService: OpenFinanceService
+        private readonly openFinanceService: OpenFinanceService,
+        @Optional() private readonly funnel: FunnelTelemetryService | null = null
     ) {
         this.mesAtual = this.financialContext.period().date;
         effect(() => {
@@ -106,6 +108,12 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     }
 
     ngOnInit(): void {
+        try {
+            if (!sessionStorage.getItem('ym_signup_current_session') && !sessionStorage.getItem('ym_return_visit_sent')) {
+                this.funnel?.track('return_visit');
+                sessionStorage.setItem('ym_return_visit_sent', '1');
+            }
+        } catch { this.funnel?.track('return_visit'); }
         this.mostrarGuia = !this.guiaDispensado();
         this.carregarDadosMesAtual();
         this.openFinanceService.obterStatusConexao().subscribe({
@@ -218,6 +226,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                     sobrou: totalMesAtual?.saldo ?? 0
                 };
                 this.estadoResumo = totalMesAtual?.totalItens ? 'loadedWithData' : 'emptyPeriod';
+                this.funnel?.track('monthly_summary_viewed');
                 this.mensagemResumo = totalMesAtual?.totalItens
                     ? ''
                     : financialStateMessage('emptyPeriod', this.mesAtual, 'movimentações');

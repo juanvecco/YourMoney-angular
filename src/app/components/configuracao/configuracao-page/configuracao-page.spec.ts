@@ -7,8 +7,42 @@ import { ConfiguracaoPageComponent } from './configuracao-page';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { provideHttpClient } from '@angular/common/http';
 
 describe('ConfiguracaoPageComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient()] }));
+  it('saves, changes and clears goals from an undefined preference', async () => {
+    const auth = {
+      getExternalAccountLinkStatus: () => of({ googleAvailable: false, googleLinked: false }),
+      getOnboardingGoals: jasmine.createSpy('getOnboardingGoals').and.returnValue(of({ objetivosIniciais: [] })),
+      updateOnboardingGoals: jasmine.createSpy('updateOnboardingGoals').and.callFake((goals: string[]) => of({ objetivosIniciais: goals })),
+    };
+    await TestBed.configureTestingModule({
+      imports: [ConfiguracaoPageComponent],
+      providers: [
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ secao: 'objetivos' }) } } },
+        { provide: CategoriaService, useValue: { listarCategorias: () => of([]) } },
+        { provide: ContaFinanceiraService, useValue: { listarContas: () => of([]) } },
+        { provide: FeedbackService, useValue: { confirm: () => Promise.resolve(false) } },
+        { provide: RegraNegocioService, useValue: { carregar: () => of([]), estaAtiva: () => true, regras: () => [] } },
+        { provide: AuthService, useValue: auth },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ConfiguracaoPageComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    expect(fixture.nativeElement.textContent).toContain('Não definido');
+    component.alternarObjetivo('saldo');
+    component.salvarObjetivos();
+    expect(auth.updateOnboardingGoals).toHaveBeenCalledWith(['saldo']);
+    component.limparObjetivos();
+    expect(auth.updateOnboardingGoals).toHaveBeenCalledWith([]);
+    expect(component.objetivosIniciais).toEqual([]);
+    auth.updateOnboardingGoals.and.returnValue(throwError(() => new Error('offline')));
+    component.alternarObjetivo('gastos');
+    component.salvarObjetivos();
+    expect(component.erroObjetivos).toContain('Tente novamente');
+  });
   it('opens the accounts section from the getting started link', async () => {
     await TestBed.configureTestingModule({
       imports: [ConfiguracaoPageComponent],

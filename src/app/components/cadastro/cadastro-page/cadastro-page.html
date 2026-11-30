@@ -8,121 +8,55 @@
     <aside class="signup-aside" aria-hidden="true">
       <span class="signup-aside__eyebrow">COMECE DO SEU JEITO</span>
       <h2>Um passo de cada vez. Seu dinheiro mais claro.</h2>
-      <p>Conte o que você quer organizar. O resto a gente constrói junto, sem complicar.</p>
-      <div class="signup-aside__illustration"><span class="signup-orbit signup-orbit--one"></span><span class="signup-orbit signup-orbit--two"></span><span class="signup-orbit__center"><i class="bi bi-stars"></i></span></div>
+      <p>Crie seu acesso e comece a registrar suas movimentações manualmente. Conectar um banco é opcional.</p>
+      <div class="signup-aside__illustration"><span class="signup-orbit signup-orbit--one"></span><span class="signup-orbit signup-orbit--two"></span><span class="signup-orbit__center"><i class="bi bi-stars" aria-hidden="true"></i></span></div>
     </aside>
 
     <section class="signup-card" aria-label="Cadastro do YourMoney">
       <div class="signup-card__top">
-        @if (step !== 'name') { <button type="button" class="signup-back" (click)="back()" aria-label="Voltar à etapa anterior"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</button> }
-        @else { <a routerLink="/" class="signup-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Início</a> }
-        <span class="signup-progress-label">Passo {{ progress }} de 5</span>
+        @if (step === 'invite') {
+          <button type="button" class="signup-back" (click)="moveToMethod()" aria-label="Voltar ao cadastro"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar ao cadastro</button>
+        } @else {
+          <a routerLink="/" class="signup-back"><i class="bi bi-arrow-left" aria-hidden="true"></i> Início</a>
+        }
       </div>
-      <div class="signup-progress" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="1" aria-valuemax="5" aria-label="Progresso do cadastro"><span [style.width.%]="progress * 20"></span></div>
-      @if (codigoConvite && step !== 'method') { <p class="signup-invite-applied" role="status"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Convite aplicado</p> }
-
-      @if (step === 'name') {
-        <div class="signup-step">
-          <p class="signup-eyebrow">VAMOS NOS CONHECER</p>
-          <h1 data-step-heading>Como podemos te chamar?</h1>
-          <p class="signup-description">Queremos deixar sua experiência mais pessoal.</p>
-          <div class="signup-field" [formGroup]="form">
-            <label for="cadastroNome">Seu nome</label>
-            <input id="cadastroNome" type="text" formControlName="nome" placeholder="Digite seu nome" autocomplete="name" maxlength="100" (keyup.enter)="continueFromName()" [attr.aria-invalid]="isInvalid('nome')" aria-describedby="nomeErro" autofocus>
-            @if (isInvalid('nome')) { <small id="nomeErro" class="signup-error">Informe seu nome com pelo menos 2 caracteres.</small> }
-          </div>
-          <button type="button" class="signup-primary" (click)="continueFromName()">Continuar <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-        </div>
-      }
-
-      @if (step === 'welcome') {
-        <div class="signup-step signup-step--center">
-          <img class="signup-mascot" src="assets/mascote-carteirinha.webp" alt="Carteirinha, mascote do YourMoney, acenando para você" width="190" height="174" decoding="async">
-          <p class="signup-eyebrow">QUE BOM TER VOCÊ AQUI</p>
-          <h1 data-step-heading>Prazer em te conhecer, {{ firstName }}!</h1>
-          <p class="signup-description">Vamos preparar um começo que faça sentido para você.</p>
-          <button type="button" class="signup-primary" (click)="next()">Continuar <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-        </div>
-      }
-
-      @if (step === 'goal') {
-        <div class="signup-step">
-          <p class="signup-eyebrow">SÓ MAIS UM POUCO</p>
-          <h1 data-step-heading>O que você quer organizar primeiro?</h1>
-          <p class="signup-description">Marque uma ou mais opções. Você poderá explorar tudo depois.</p>
-          <div class="signup-options" role="group" aria-label="O que você quer organizar">
-            @for (goal of goals; track goal.value) {
-              <button type="button" class="signup-option" [class.signup-option--selected]="selectedGoals.includes(goal.value)" [attr.aria-pressed]="selectedGoals.includes(goal.value)" (click)="selectGoal(goal.value)">
-                <span class="signup-option__icon"><i class="bi" [ngClass]="goal.icon" aria-hidden="true"></i></span><span class="signup-option__copy"><strong>{{ goal.label }}</strong><small>{{ goal.detail }}</small></span><i class="bi bi-check-circle-fill signup-option__check" aria-hidden="true"></i>
-              </button>
-            }
-          </div>
-          <button type="button" class="signup-primary" (click)="next()">Continuar <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-        </div>
-      }
-
-      @if (step === 'source') {
-        <div class="signup-step">
-          <p class="signup-eyebrow">QUEREMOS SABER</p>
-          <h1 data-step-heading>Onde você ouviu falar da gente?</h1>
-          <p class="signup-description">Sua resposta nos ajuda a chegar a mais pessoas.</p>
-          <div class="signup-options signup-options--source" role="group" aria-label="Onde conheceu o YourMoney">
-            @for (source of sources; track source.value) {
-              <button type="button" class="signup-option" [class.signup-option--selected]="origemConhecimento === source.value" [attr.aria-pressed]="origemConhecimento === source.value" (click)="selectSource(source.value)">
-                <span class="signup-option__icon"><i class="bi" [ngClass]="source.icon" aria-hidden="true"></i></span><strong>{{ source.label }}</strong><i class="bi bi-check-circle-fill signup-option__check" aria-hidden="true"></i>
-              </button>
-            }
-          </div>
-          <button type="button" class="signup-primary" (click)="next()">Continuar <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-        </div>
-      }
-
-      @if (step === 'method') {
-        <div class="signup-step">
-          <p class="signup-eyebrow">ÚLTIMO PASSO</p>
-          <h1 data-step-heading>Crie sua conta</h1>
-          <p class="signup-description">Escolha como prefere entrar no YourMoney.</p>
-          @if (codigoConvite) { <p class="signup-invite-applied"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Convite aplicado <button type="button" (click)="codigoConvite = ''; conviteDigitado = ''">Remover</button></p> }
-          <div class="signup-methods">
-            <button type="button" class="signup-method" data-provider="apple" [disabled]="!methods.apple || loading" (click)="startExternal('apple')"><i class="bi bi-apple" aria-hidden="true"></i><span>Entrar com Apple <small *ngIf="!methods.apple">Em breve</small></span></button>
-            <button type="button" class="signup-method" data-provider="google" [disabled]="!methods.google || loading" (click)="startExternal('google')"><i class="bi bi-google" aria-hidden="true"></i><span>Entrar com Google <small *ngIf="!methods.google">Em breve</small></span></button>
-            <button type="button" class="signup-method" (click)="chooseEmail()"><i class="bi bi-envelope" aria-hidden="true"></i><span>Entrar com e-mail</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-            <button type="button" class="signup-method signup-method--invite" (click)="chooseInvite()"><i class="bi bi-gift" aria-hidden="true"></i><span>Tenho um convite</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
-          </div>
-          @if (!methods.apple && !methods.google) {
-            <p class="signup-footnote">Apple e Google estarão disponíveis quando a integração oficial for ativada. Você já pode criar sua conta com e-mail.</p>
-          } @else if (!methods.apple) {
-            <p class="signup-footnote">O acesso com Apple ainda não está disponível. Você já pode criar sua conta com Google ou e-mail.</p>
-          } @else if (!methods.google) {
-            <p class="signup-footnote">O acesso com Google ainda não está disponível. Você já pode criar sua conta com Apple ou e-mail.</p>
-          }
-        </div>
-      }
 
       @if (step === 'invite') {
         <div class="signup-step">
-          <p class="signup-eyebrow">UM CONVITE ESPECIAL</p>
-          <h1 data-step-heading>Você recebeu um convite?</h1>
-          <p class="signup-description">Cole o link ou o código que recebeu. Depois, escolha como criar sua conta.</p>
-          <div class="signup-field"><label for="conviteCodigo">Link ou código do convite</label><input id="conviteCodigo" type="text" [value]="conviteDigitado" (input)="conviteDigitado = $any($event.target).value; conviteErro = ''" placeholder="Cole seu convite aqui" autocomplete="off" aria-describedby="conviteErro"></div>
+          <p class="signup-eyebrow">CONVITE OPCIONAL</p>
+          <h1 data-step-heading tabindex="-1">Você recebeu um convite?</h1>
+          <p class="signup-description">Cole o link ou o código que recebeu. Depois, volte ao cadastro.</p>
+          <div class="signup-field">
+            <label for="conviteCodigo">Link ou código do convite</label>
+            <input id="conviteCodigo" type="text" [value]="conviteDigitado" (input)="conviteDigitado = $any($event.target).value; conviteErro = ''" placeholder="Cole seu convite aqui" autocomplete="off" aria-describedby="conviteErro">
+          </div>
           @if (conviteErro) { <p id="conviteErro" class="signup-error" role="alert">{{ conviteErro }}</p> }
           <button type="button" class="signup-primary" [disabled]="conviteValidando" (click)="applyInvite()">{{ conviteValidando ? 'Verificando...' : 'Usar convite' }}</button>
           <button type="button" class="signup-text-button" (click)="codigoConvite = ''; moveToMethod()">Continuar sem convite</button>
         </div>
-      }
-
-      @if (step === 'email') {
+      } @else {
         <div class="signup-step">
-          <p class="signup-eyebrow">CRIAR COM E-MAIL</p>
-          <h1 data-step-heading>Falta só seu acesso</h1>
-          <p class="signup-description">Use um e-mail que você acessa e crie uma senha para entrar depois.</p>
+          <p class="signup-eyebrow">COMECE AGORA</p>
+          <h1 data-step-heading tabindex="-1">Crie sua conta</h1>
+          <p class="signup-description">Informe seu nome, e-mail e senha para começar. Seu objetivo financeiro pode ser escolhido depois.</p>
+          @if (codigoConvite) { <p class="signup-invite-applied" role="status">Convite aplicado <button type="button" (click)="codigoConvite = ''; conviteDigitado = ''">Remover</button></p> }
+          @if (conviteErro && !codigoConvite) { <p class="signup-error" role="status">{{ conviteErro }} Você pode continuar sem convite.</p> }
           <form [formGroup]="form" (ngSubmit)="onSubmit()" (input)="onFormInput()" novalidate>
-            <div class="signup-field"><label for="cadastroEmail">Seu e-mail</label><input id="cadastroEmail" type="email" formControlName="email" autocomplete="email" placeholder="voce@exemplo.com" [attr.aria-invalid]="isInvalid('email')">@if (isInvalid('email')) { <small class="signup-error">Informe um e-mail válido.</small> }</div>
-            <div class="signup-field"><label for="cadastroSenha">Criar senha</label><div class="signup-password"><input id="cadastroSenha" [type]="showPassword ? 'text' : 'password'" formControlName="senha" autocomplete="new-password" placeholder="Pelo menos 6 caracteres" [attr.aria-invalid]="isInvalid('senha')"><button type="button" (click)="togglePasswordVisibility()" [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"><i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i></button></div>@if (isInvalid('senha')) { <small class="signup-error">A senha precisa ter pelo menos 6 caracteres.</small> }</div>
-            <div class="signup-field"><label for="cadastroConfirmacao">Confirmar senha</label><div class="signup-password"><input id="cadastroConfirmacao" [type]="showPasswordConfirmation ? 'text' : 'password'" formControlName="senhaConfirmacao" autocomplete="new-password" placeholder="Repita sua senha" [attr.aria-invalid]="isInvalid('senhaConfirmacao') || (form.hasError('passwordsMismatch') && form.controls['senhaConfirmacao'].touched)"><button type="button" (click)="togglePasswordConfirmationVisibility()" [attr.aria-label]="showPasswordConfirmation ? 'Ocultar confirmação' : 'Mostrar confirmação'"><i class="bi" [ngClass]="showPasswordConfirmation ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i></button></div>@if (isInvalid('senhaConfirmacao') || (form.hasError('passwordsMismatch') && form.controls['senhaConfirmacao'].touched)) { <small class="signup-error">As senhas não conferem.</small> }</div>
+            <div class="signup-field"><label for="cadastroNomeCompleto">Seu nome</label><input id="cadastroNomeCompleto" type="text" formControlName="nome" autocomplete="name" maxlength="100" [attr.aria-invalid]="isInvalid('nome')" [attr.aria-describedby]="isInvalid('nome') ? 'cadastroNomeErro' : null">@if (isInvalid('nome')) { <small id="cadastroNomeErro" class="signup-error">Informe um nome de 2 a 100 caracteres.</small> }</div>
+            <div class="signup-field"><label for="cadastroEmail">Seu e-mail</label><input id="cadastroEmail" type="email" formControlName="email" autocomplete="email" placeholder="voce@exemplo.com" [attr.aria-invalid]="isInvalid('email')" [attr.aria-describedby]="isInvalid('email') ? 'cadastroEmailErro' : null">@if (isInvalid('email')) { <small id="cadastroEmailErro" class="signup-error">Informe um e-mail válido.</small> }</div>
+            <div class="signup-field"><label for="cadastroSenha">Criar senha</label><div class="signup-password"><input id="cadastroSenha" [type]="showPassword ? 'text' : 'password'" formControlName="senha" autocomplete="new-password" placeholder="Pelo menos 6 caracteres" [attr.aria-invalid]="isInvalid('senha')" [attr.aria-describedby]="isInvalid('senha') ? 'cadastroSenhaErro' : null"><button type="button" (click)="togglePasswordVisibility()" [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"><i class="bi" [ngClass]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i></button></div>@if (isInvalid('senha')) { <small id="cadastroSenhaErro" class="signup-error">A senha precisa ter pelo menos 6 caracteres.</small> }</div>
+            <div class="signup-field"><label for="cadastroConfirmacao">Confirmar senha</label><div class="signup-password"><input id="cadastroConfirmacao" [type]="showPasswordConfirmation ? 'text' : 'password'" formControlName="senhaConfirmacao" autocomplete="new-password" placeholder="Repita sua senha" [attr.aria-invalid]="isInvalid('senhaConfirmacao') || (form.hasError('passwordsMismatch') && form.controls['senhaConfirmacao'].touched)" [attr.aria-describedby]="(isInvalid('senhaConfirmacao') || (form.hasError('passwordsMismatch') && form.controls['senhaConfirmacao'].touched)) ? 'cadastroConfirmacaoErro' : null"><button type="button" (click)="togglePasswordConfirmationVisibility()" [attr.aria-label]="showPasswordConfirmation ? 'Ocultar confirmação' : 'Mostrar confirmação'"><i class="bi" [ngClass]="showPasswordConfirmation ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i></button></div>@if (isInvalid('senhaConfirmacao') || (form.hasError('passwordsMismatch') && form.controls['senhaConfirmacao'].touched)) { <small id="cadastroConfirmacaoErro" class="signup-error">As senhas não conferem.</small> }</div>
+            <div class="signup-field"><label for="cadastroOrigem">Onde ouviu falar da gente? <small>(opcional)</small></label><select id="cadastroOrigem" [value]="origemConhecimento" (change)="origemConhecimento = $any($event.target).value"><option value="">Pular esta pergunta</option>@for (source of sources; track source.value) { <option [value]="source.value">{{ source.label }}</option> }</select></div>
+            <p class="signup-footnote">Usamos seu nome para identificar a conta, o e-mail para acesso e recuperação e a senha para proteger sua entrada. A resposta sobre origem, se informada, ajuda a entender como as pessoas conhecem o YourMoney.</p>
+            @if (privacyUrl && termsUrl) { <p class="signup-footnote">Antes de continuar, consulte a <a [href]="privacyUrl" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os <a [href]="termsUrl" target="_blank" rel="noopener noreferrer">Termos de Uso</a>.</p> }
             <button type="submit" class="signup-primary" [disabled]="loading">{{ loading ? 'Criando conta...' : 'Criar minha conta' }} <i *ngIf="!loading" class="bi bi-arrow-right" aria-hidden="true"></i></button>
           </form>
-          <p class="signup-footnote">O e-mail digitado ainda não é confirmado. Você pode começar a usar sua conta agora.</p>
+          <div class="signup-methods signup-methods--optional">
+            @if (methods.google) { <button type="button" class="signup-method" (click)="startExternal('google')" [disabled]="loading"><i class="bi bi-google" aria-hidden="true"></i> Criar com Google</button> }
+            @if (methods.apple) { <button type="button" class="signup-method" (click)="startExternal('apple')" [disabled]="loading"><i class="bi bi-apple" aria-hidden="true"></i> Criar com Apple</button> }
+            <button type="button" class="signup-method signup-method--invite" (click)="chooseInvite()"><i class="bi bi-gift" aria-hidden="true"></i> Tenho um convite</button>
+          </div>
+          <p class="signup-footnote">Seu e-mail ainda não é confirmado na criação. Você pode usar a conta agora e recuperar o acesso pelo e-mail informado.</p>
         </div>
       }
 

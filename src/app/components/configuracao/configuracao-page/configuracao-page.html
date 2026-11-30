@@ -10,12 +10,31 @@
       <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'conexoes'" [attr.aria-current]="secao === 'conexoes' ? 'page' : null" (click)="selecionarSecao('conexoes')"><i class="bi bi-bank" aria-hidden="true"></i>Conexões</button>
       <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null" (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
       <button type="button" [class.active]="secao === 'seguranca'" [attr.aria-current]="secao === 'seguranca' ? 'page' : null" (click)="selecionarSecao('seguranca')"><i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso</button>
+      <button type="button" [class.active]="secao === 'objetivos'" [attr.aria-current]="secao === 'objetivos' ? 'page' : null" (click)="selecionarSecao('objetivos')"><i class="bi bi-bullseye" aria-hidden="true"></i>Objetivos</button>
     </nav>
 
     <div class="settings-feedback" aria-live="polite">
       @if (mensagemErro) { <p class="ym-chip ym-negative" role="alert">{{ mensagemErro }}</p> }
       @if (mensagemSucesso) { <p class="ym-chip ym-positive" role="status">{{ mensagemSucesso }}</p> }
     </div>
+
+    @if (secao === 'objetivos') {
+      <section class="ym-card ym-card-pad" aria-labelledby="objectivesTitle">
+        <div class="ym-section-header"><div><h2 id="objectivesTitle" class="ym-section-title">O que você quer acompanhar?</h2><p>Esta escolha registra sua preferência e pode ser alterada a qualquer momento. Todas as funções continuam disponíveis.</p></div></div>
+        @if (carregandoObjetivos) { <p role="status">Carregando objetivos...</p> }
+        @else {
+          <p role="status">Estado atual: {{ objetivosIniciais.length ? objetivosIniciais.length + ' selecionado(s)' : 'Não definido' }}</p>
+          <div class="settings-objectives" role="group" aria-label="Objetivos financeiros">
+            @for (option of opcoesObjetivo; track option.value) {
+              <label><input type="checkbox" [checked]="objetivosIniciais.includes(option.value)" (change)="alternarObjetivo(option.value)"> {{ option.label }}</label>
+            }
+          </div>
+          <div class="settings-actions"><button type="button" class="ym-button primary" (click)="salvarObjetivos()" [disabled]="salvandoObjetivos">{{ salvandoObjetivos ? 'Salvando...' : 'Salvar objetivos' }}</button><button type="button" class="ym-button secondary" (click)="limparObjetivos()" [disabled]="salvandoObjetivos || !objetivosIniciais.length">Limpar escolha</button></div>
+        }
+        @if (erroObjetivos) { <p role="alert" class="ym-chip ym-negative">{{ erroObjetivos }}</p> }
+        @if (sucessoObjetivos) { <p role="status" class="ym-chip ym-positive">{{ sucessoObjetivos }}</p> }
+      </section>
+    }
 
     @if (secao === 'categorias') {
       <section class="ym-card ym-card-pad">

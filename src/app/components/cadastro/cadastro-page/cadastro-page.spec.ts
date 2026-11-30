@@ -1,8 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CadastroPageComponent } from './cadastro-page';
 import { AuthService } from '../../../services/auth.service';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 
 describe('CadastroPageComponent', () => {
   let fixture: ComponentFixture<CadastroPageComponent>;
@@ -11,11 +12,17 @@ describe('CadastroPageComponent', () => {
   let navigate: jasmine.Spy;
 
   beforeEach(async () => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['register', 'getExternalMethods', 'validateInvite', 'completeExternalLogin']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', [
+      'register', 'getExternalMethods', 'validateInvite', 'completeExternalLogin', 'startExternalLogin'
+    ]);
     auth.getExternalMethods.and.returnValue(of({ google: false, apple: false }));
     await TestBed.configureTestingModule({
       imports: [CadastroPageComponent],
-      providers: [{ provide: AuthService, useValue: auth }, provideRouter([])]
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: FunnelTelemetryService, useValue: { enabled: true, visitorId: 'visitor-id', flowId: 'flow-id', beginSignup: jasmine.createSpy('beginSignup'), track: jasmine.createSpy('track'), abandon: jasmine.createSpy('abandon') } },
+        provideRouter([])
+      ]
     }).compileComponents();
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(CadastroPageComponent);
@@ -23,80 +30,93 @@ describe('CadastroPageComponent', () => {
     fixture.detectChanges();
   });
 
-  it('reveals one question at a time and preserves answers when going back', () => {
+  function fillRequired(): void {
+    component.form.patchValue({
+      nome: 'Maria Silva', email: 'maria@example.com', senha: 'Senha123', senhaConfirmacao: 'Senha123'
+    });
+  }
+
+  it('shows one short path without requiring goal or referral source', () => {
     const page: HTMLElement = fixture.nativeElement;
-    expect(page.textContent).toContain('Como podemos te chamar?');
-    expect(page.textContent).not.toContain('Criar senha');
-    component.form.controls['nome'].setValue('Maria');
-    component.continueFromName();
-    fixture.detectChanges();
-    expect(page.textContent).toContain('Prazer em te conhecer, Maria!');
-    component.next();
-    component.selectGoal('cartao');
-    component.selectGoal('gastos');
-    component.next();
-    component.selectSource('instagram');
-    component.back();
-    expect(component.selectedGoals).toEqual(['cartao', 'gastos']);
-    expect(component.form.controls['objetivoInicial'].value).toBe('cartao');
-    component.next();
-    expect(component.origemConhecimento).toBe('instagram');
+    expect(page.textContent).toContain('Crie sua conta');
+    expect(TestBed.inject(FunnelTelemetryService).beginSignup).toHaveBeenCalled();
+    expect(page.querySelector('#cadastroNomeCompleto')).toBeTruthy();
+    expect(page.querySelector('#cadastroEmail')).toBeTruthy();
+    expect(page.textContent).not.toContain('Passo 1 de 5');
+    expect(component.form.get('objetivoInicial')).toBeNull();
+    expect(page.querySelector<HTMLSelectElement>('#cadastroOrigem')?.value).toBe('');
+    expect(page.querySelector('a[href=""]')).toBeNull();
   });
 
-  it('keeps social choices unavailable until configured and creates an email account', () => {
-    const page: HTMLElement = fixture.nativeElement;
-    component.form.controls['nome'].setValue('Maria Silva');
-    component.continueFromName();
-    component.next();
-    component.selectGoal('gastos');
-    component.selectGoal('cartao');
-    component.next();
-    component.selectSource('google');
-    component.next();
-    fixture.detectChanges();
-    expect(page.querySelector<HTMLButtonElement>('[data-provider="google"]')?.disabled).toBeTrue();
+  it('creates email account with skipped questions and opens dashboard', () => {
+    fillRequired();
     auth.register.and.returnValue(of({
       accessToken: 'token', expiresIn: 900,
       usuarioToken: { id: 'user-id', nome: 'Maria Silva', email: 'maria@example.com', claims: [] }
     }));
-    component.chooseEmail();
-    component.form.patchValue({ email: 'maria@example.com', senha: 'Senha123', senhaConfirmacao: 'Senha123' });
     component.onSubmit();
     expect(auth.register).toHaveBeenCalledWith(jasmine.objectContaining({
-      nome: 'Maria Silva', objetivoInicial: 'gastos', objetivosIniciais: ['gastos', 'cartao'], origemConhecimento: 'google', email: 'maria@example.com'
+      nome: 'Maria Silva', email: 'maria@example.com', origemConhecimento: undefined,
+      visitorId: 'visitor-id', flowId: 'flow-id'
     }));
+    const payload = auth.register.calls.mostRecent().args[0];
+    expect(payload.objetivoInicial).toBeUndefined();
+    expect(payload.objetivosIniciais).toBeUndefined();
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
-  it('blocks invalid email data and preserves the journey after a server error', () => {
+  it('preserves explicit refusal as distinct from an unanswered source', () => {
+    fillRequired();
+    component.origemConhecimento = 'prefiro-nao-responder';
+    auth.register.and.returnValue(throwError(() => ({ error: { mensagem: 'Falha temporária.' } })));
     component.onSubmit();
-    expect(auth.register).not.toHaveBeenCalled();
-    component.form.controls['nome'].setValue('Maria');
-    component.continueFromName();
-    component.next();
-    component.selectGoal('saldo');
-    component.next();
-    component.selectSource('prefiro-nao-responder');
-    component.next();
-    component.chooseEmail();
-    component.form.patchValue({ email: 'maria@example.com', senha: 'Senha123', senhaConfirmacao: 'Senha123' });
-    auth.register.and.returnValue(throwError(() => ({ error: { errors: { Mensagens: ['E-mail já está em uso.'] } } })));
-    component.onSubmit();
-    expect(component.error).toContain('E-mail já está em uso');
-    expect(component.form.controls['objetivoInicial'].value).toBe('saldo');
-    expect(component.step).toBe('email');
+    expect(auth.register.calls.mostRecent().args[0].origemConhecimento).toBe('prefiro-nao-responder');
+    expect(component.error).toContain('Falha temporária');
+    expect(component.form.controls['email'].value).toBe('maria@example.com');
   });
 
-  it('offers existing-account and recovery paths when registration email is already used', () => {
+  it('omits visitor identifiers when collection is disabled', () => {
+    (TestBed.inject(FunnelTelemetryService) as any).enabled = false;
+    fillRequired();
+    auth.register.and.returnValue(throwError(() => ({ error: { mensagem: 'Falha temporária.' } })));
+    component.onSubmit();
+    const payload = auth.register.calls.mostRecent().args[0];
+    expect(payload.visitorId).toBeUndefined();
+    expect(payload.flowId).toBeUndefined();
+  });
+
+  it('validates invite and returns focus to the registration heading', fakeAsync(() => {
+    component.chooseInvite();
+    fixture.detectChanges();
+    tick();
+    expect(document.activeElement?.textContent).toContain('Você recebeu um convite?');
+    component.conviteDigitado = 'INVITE';
+    auth.validateInvite.and.returnValue(of({ valido: true }));
+    component.applyInvite();
+    expect(component.codigoConvite).toBe('INVITE');
+    expect(component.step).toBe('email');
+    auth.validateInvite.and.returnValue(of({ valido: false, motivo: 'Convite expirado.' }));
+    component.conviteDigitado = 'EXPIRED';
+    component.applyInvite();
+    expect(component.codigoConvite).toBe('');
+    expect(component.conviteErro).toContain('expirado');
+  }));
+
+  it('shows only available external methods and requires a name', () => {
+    component.methods = { google: true, apple: false };
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Criar com Google');
+    expect(page.textContent).not.toContain('Criar com Apple');
+    component.startExternal('google');
+    expect(auth.startExternalLogin).not.toHaveBeenCalled();
     component.form.controls['nome'].setValue('Maria');
-    component.continueFromName();
-    component.next();
-    component.selectGoal('saldo');
-    component.next();
-    component.selectSource('prefiro-nao-responder');
-    component.next();
-    component.chooseEmail();
-    component.form.patchValue({ email: 'maria@example.com', senha: 'Senha123', senhaConfirmacao: 'Senha123' });
+    component.startExternal('google');
+    expect(auth.startExternalLogin).toHaveBeenCalledWith('google', jasmine.objectContaining({ nome: 'Maria' }));
+  });
+
+  it('offers login and recovery when the email is already registered', () => {
+    fillRequired();
     auth.register.and.returnValue(throwError(() => ({ error: { errors: { Mensagens: [
       'Este e-mail já tem uma conta. Entre com e-mail e senha; se esqueceu sua senha, recupere o acesso.'
     ] } } })));
@@ -105,38 +125,5 @@ describe('CadastroPageComponent', () => {
     expect(component.accountAlreadyExists).toBeTrue();
     expect(fixture.nativeElement.querySelector('a[routerlink="/login"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[routerlink="/recuperar-senha"]')).toBeTruthy();
-  });
-
-  it('shows Google as available without saying it is coming soon', () => {
-    component.methods = { google: true, apple: false };
-    component.form.controls['nome'].setValue('Maria');
-    component.continueFromName();
-    component.next();
-    component.selectGoal('gastos');
-    component.next();
-    component.selectSource('google');
-    component.next();
-    fixture.detectChanges();
-    const page: HTMLElement = fixture.nativeElement;
-    expect(page.querySelector<HTMLButtonElement>('[data-provider="google"]')?.disabled).toBeFalse();
-    expect(page.textContent).toContain('O acesso com Apple ainda não está disponível');
-    expect(page.textContent).not.toContain('Apple e Google estarão disponíveis');
-  });
-
-  it('allows toggling goals and requires at least one selection', () => {
-    component.form.controls['nome'].setValue('Maria');
-    component.continueFromName();
-    component.next();
-    component.next();
-    expect(component.step).toBe('goal');
-    expect(component.error).toContain('pelo menos uma');
-    component.selectGoal('cartao');
-    component.selectGoal('saldo');
-    component.selectGoal('cartao');
-    expect(component.selectedGoals).toEqual(['saldo']);
-    expect(component.form.controls['objetivoInicial'].value).toBe('saldo');
-    component.selectGoal('saldo');
-    expect(component.selectedGoals).toEqual([]);
-    expect(component.form.controls['objetivoInicial'].invalid).toBeTrue();
   });
 });

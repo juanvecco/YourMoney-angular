@@ -1,7 +1,7 @@
 <div class="ym-shell">
     <div class="ym-container">
         <app-page-header eyebrow="Seu controle financeiro" heading="Seu mês"
-            description="Registre ganhos e gastos. Aqui você vê o saldo calculado e para onde foi seu dinheiro.">
+            description="Registre ganhos e gastos. O resumo mostra apenas as movimentações registradas no YourMoney.">
             <app-month-picker pageHeaderActions [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
         </app-page-header>
 
@@ -11,7 +11,7 @@
                     <div>
                         <p class="ym-start-guide__eyebrow">Novo por aqui?</p>
                         <h2 id="start-guide-title">Comece em 3 passos</h2>
-                        <p>Você pode usar o YourMoney sem conectar seu banco.</p>
+                        <p>Adicione uma conta ou cartão manual, registre uma receita ou despesa e veja o efeito no resumo. Você pode usar o YourMoney sem conectar seu banco.</p>
                     </div>
                     <button type="button" class="ym-start-guide__dismiss" (click)="fecharGuia()" aria-label="Fechar guia inicial">Entendi <i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 </div>
@@ -103,7 +103,7 @@
 
             <article class="ym-card ym-kpi accent-primary">
                 <i class="ym-kpi-icon bi bi-wallet2"></i>
-                <h2 class="ym-kpi-label">Saldo do mês</h2>
+                <h2 class="ym-kpi-label">Saldo registrado no mês</h2>
                 <p class="ym-kpi-value" [class.ym-negative]="resumo.sobrou < 0">{{ resumo.sobrou | financialValue }}</p>
                 <p class="ym-kpi-meta">Receitas menos despesas registradas, antes de outros compromissos</p>
                 <button class="ym-button primary" type="button" (click)="verCarteira()">Ver investimentos</button>

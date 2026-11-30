@@ -5,16 +5,19 @@ export interface LoginRequest {
 
 export interface RegisterRequest {
     nome: string;
-    objetivoInicial: OnboardingGoal;
+    objetivoInicial?: OnboardingGoal;
     objetivosIniciais?: OnboardingGoal[];
     email: string;
     senha: string;
     senhaConfirmacao: string;
     origemConhecimento?: string;
     codigoConvite?: string;
+    visitorId?: string;
+    flowId?: string;
 }
 
 export type OnboardingGoal = 'gastos' | 'cartao' | 'objetivos' | 'saldo';
+export interface OnboardingGoalsResponse { objetivosIniciais: OnboardingGoal[]; }
 export type ReferralSource = 'instagram' | 'google-play' | 'amigo-familiar' | 'tiktok' | 'google' | 'facebook' | 'youtube' | 'linkedin' | 'outro' | 'prefiro-nao-responder';
 export interface ExternalMethods { google: boolean; apple: boolean; }
 export interface ExternalAccountLinkStatus { googleAvailable: boolean; googleLinked: boolean; }

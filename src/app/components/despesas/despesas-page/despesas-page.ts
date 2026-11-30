@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DespesaService, Despesa, Categoria, CriarParcelamentoRequest, ParcelaPreview } from '../../../services/despesa';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 import { DespesaRecorrenteService } from '../../../services/despesa-recorrente';
 import {
     ConfirmarSugestaoDespesaRecorrenteRequest,
@@ -183,7 +184,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
         private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService(),
         @Optional() private openFinanceService: OpenFinanceService | null = null,
         @Optional() private readonly regras: RegraNegocioService | null = null,
-        @Optional() private readonly conciliacaoFaturaService: ConciliacaoFaturaService | null = null
+        @Optional() private readonly conciliacaoFaturaService: ConciliacaoFaturaService | null = null,
+        @Optional() private readonly funnel: FunnelTelemetryService | null = null
     ) {
         this.mesAtual = this.financialContext.period().date;
     }
@@ -1852,6 +1854,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
         request$.pipe(takeUntil(this.destroy$)).subscribe({
             next: () => {
+                if (!this.editando) this.funnel?.track('expense_saved');
                 this.salvandoDespesa = false;
                 if (deveAtualizarCategorias) this.carregarCategoriasCompletas();
                 this.fecharModal();
@@ -1938,6 +1941,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: () => {
+                    this.funnel?.track('expense_saved');
                     this.limparLote();
                     this.fecharModal();
                     this.carregarDespesas();
@@ -2096,6 +2100,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: (response) => {
+                    this.funnel?.track('expense_saved');
                     this.salvandoParcelamento = false;
                     this.fecharModal();
                     this.carregarDespesas();

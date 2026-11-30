@@ -5,7 +5,7 @@ import {
     ApiResponse, AuthData, LoginRequest, PasswordResetConfirmRequest,
     PasswordResetMessage, PasswordResetRequest, RegisterRequest,
     ExternalMethods, InviteValidation, RegistrationInvite, RegistrationInviteSummary, OnboardingGoal,
-    ExternalAccountLinkStatus, PendingGoogleLink, PrepareGoogleLinkResponse
+    ExternalAccountLinkStatus, PendingGoogleLink, PrepareGoogleLinkResponse, OnboardingGoalsResponse
 } from '../models/auth.model';
 import { environment } from '../../environments/environment';
 import { FinancialNavigationContextService } from './financial-navigation-context.service';
@@ -64,8 +64,18 @@ export class AuthService {
         return this.http.post<void>(`${this.apiUrl}/convites/${encodeURIComponent(id)}/revogar`, {});
     }
 
-    startExternalLogin(provider: 'google' | 'apple', data: { nome: string; objetivoInicial: OnboardingGoal; objetivosIniciais: OnboardingGoal[]; origemConhecimento?: string; codigoConvite?: string }): void {
+    startExternalLogin(provider: 'google' | 'apple', data: { nome: string; objetivoInicial?: OnboardingGoal; objetivosIniciais?: OnboardingGoal[]; origemConhecimento?: string; codigoConvite?: string; visitorId?: string; flowId?: string }): void {
         this.submitExternalLogin(provider, data);
+    }
+
+    getOnboardingGoals(): Observable<OnboardingGoalsResponse> {
+        return this.http.get<ApiResponse<OnboardingGoalsResponse>>(`${this.apiUrl}/objetivos`)
+            .pipe(map(response => response.data));
+    }
+
+    updateOnboardingGoals(objetivosIniciais: OnboardingGoal[]): Observable<OnboardingGoalsResponse> {
+        return this.http.put<ApiResponse<OnboardingGoalsResponse>>(`${this.apiUrl}/objetivos`, { objetivosIniciais })
+            .pipe(map(response => response.data));
     }
 
     startExistingExternalLogin(provider: 'google' | 'apple'): void {
@@ -188,6 +198,10 @@ export class AuthService {
     }
 
     private clearAuthData(): void {
+        try {
+            sessionStorage.removeItem('ym_signup_current_session');
+            sessionStorage.removeItem('ym_return_visit_sent');
+        } catch { /* Sessões privadas podem bloquear armazenamento. */ }
         localStorage.removeItem('access_token');
         localStorage.removeItem('expires_at');
         localStorage.removeItem('user_email');

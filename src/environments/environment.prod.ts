@@ -1,4 +1,8 @@
 export const environment = {
     production: true,
-    apiUrl: '/api'
+    apiUrl: '/api',
+    funnelTelemetryEnabled: false,
+  homeMessageExperimentEnabled: false,
+    privacyUrl: '',
+    termsUrl: ''
 };

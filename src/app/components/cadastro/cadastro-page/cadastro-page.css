@@ -28,6 +28,7 @@
 .signup-field { margin: 0 0 16px; }
 .signup-field label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 750; }
 .signup-field input { display: block; width: 100%; min-height: 50px; padding: 11px 14px; border: 1px solid var(--ym-border); border-radius: 12px; outline: none; color: var(--ym-text); background: var(--ym-input); font-size: 15px; }
+.signup-field select { display: block; width: 100%; min-height: 50px; padding: 11px 14px; border: 1px solid var(--ym-border); border-radius: 12px; color: var(--ym-text); background: var(--ym-input); font-size: 15px; }
 .signup-field input:focus { border-color: var(--ym-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ym-primary) 16%, transparent); }
 .signup-field input[aria-invalid="true"] { border-color: #d74856; }
 .signup-error { display: block; margin: 7px 0 0; color: #b42335; font-size: 12px; }
@@ -50,6 +51,7 @@
 .signup-options--source .signup-option { min-height: 52px; padding: 5px 12px; }
 .signup-options--source .signup-option__icon { flex-basis: 34px; width: 34px; height: 34px; border-radius: 9px; font-size: 17px; }
 .signup-methods { display: grid; gap: 11px; }
+.signup-methods--optional { margin-top: 24px; }
 .signup-method { display: flex; align-items: center; gap: 15px; width: 100%; min-height: 57px; padding: 10px 17px; border: 1px solid var(--ym-border); border-radius: 13px; color: var(--ym-text); background: var(--ym-surface); font-size: 15px; font-weight: 750; text-align: left; cursor: pointer; }
 .signup-method:hover:not(:disabled) { border-color: var(--ym-primary); background: color-mix(in srgb, var(--ym-primary) 6%, var(--ym-surface)); }
 .signup-method > .bi:first-child { width: 25px; font-size: 21px; }
