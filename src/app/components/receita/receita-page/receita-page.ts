@@ -199,9 +199,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                     ]);
                     this.transacoesOpenFinance = (overview.transactions ?? []).filter(transaction =>
                         transaction.direction === 'CREDIT'
-                        && (transaction.classification === 'REVENUE'
-                            || (transaction.classification === 'REVIEW'
-                                && transaction.classificationReason === 'UNSUPPORTED_STATUS'))
+                        && (transaction.classification === 'REVENUE' || transaction.classification === 'REVIEW')
                         && transaction.registrationStatus !== 'REGISTERED'
                         && transaction.importable
                         && !motivosNaoReceita.has(transaction.classificationReason)
@@ -246,13 +244,22 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     podeRevisarReceitaOpenFinance(transaction: PluggyTransactionPreview): boolean {
         const motivosNaoReceita = ['CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL'];
         return transaction.direction === 'CREDIT'
-            && (transaction.classification === 'REVENUE'
-                || (transaction.classification === 'REVIEW'
-                    && transaction.classificationReason === 'UNSUPPORTED_STATUS'))
+            && (transaction.classification === 'REVENUE' || transaction.classification === 'REVIEW')
             && transaction.registrationStatus !== 'REGISTERED'
             && transaction.importable
             && !motivosNaoReceita.includes(transaction.classificationReason)
             && !['AUTHORIZED', 'AUTHORISED'].includes(transaction.status?.toUpperCase() ?? '');
+    }
+
+    mensagemRevisaoReceitaOpenFinance(transaction: PluggyTransactionPreview): string {
+        switch (transaction.classificationReason) {
+            case 'CONFLICTING_SIGNALS':
+                return 'Os dados da instituição trazem sinais diferentes sobre esta movimentação. Confira o extrato antes de confirmar como receita.';
+            case 'UNSUPPORTED_STATUS':
+                return 'A instituição informou um status fora do padrão. Confira se a entrada foi concluída antes de confirmar como receita.';
+            default:
+                return 'Não foi possível classificar esta movimentação com segurança. Confira o extrato antes de confirmar como receita.';
+        }
     }
 
     valorReceitaOpenFinance(transaction: PluggyTransactionPreview): number {

@@ -25,7 +25,7 @@
                                 [attr.aria-expanded]="mostrarOpenFinance" />
                             <span>
                                 <strong id="receitaOpenFinanceTitle">Mostrar transações Open Finance</strong>
-                                <small>Confira entradas bancárias e escolha quais cadastrar como receitas.</small>
+                                <small>Confira entradas bancárias; movimentações incertas ficam disponíveis para revisão antes do cadastro.</small>
                             </span>
                         </label>
                         <span class="ym-chip ym-revenue-openfinance__badge">Somente entradas</span>
@@ -55,14 +55,14 @@
                                 </div>
                                 <strong class="ym-revenue-openfinance__amount">{{ valorReceitaOpenFinance(transacao) | financialValue }}</strong>
                             </div>
-                            <p class="ym-revenue-openfinance__notice" *ngIf="transacao.status?.toUpperCase() === 'PENDING'">
+                            <p class="ym-revenue-openfinance__notice" *ngIf="transacao.status?.toUpperCase() === 'PENDING' && transacao.classification !== 'REVIEW'">
                                 O banco ainda mostra esta entrada como pendente; valor e data podem mudar.
                             </p>
                             <p class="ym-revenue-openfinance__notice" *ngIf="transacao.currencyCode?.toUpperCase() !== 'BRL'">
                                 Valor convertido para reais conforme os dados disponíveis da instituição.
                             </p>
                             <p class="ym-revenue-openfinance__notice" *ngIf="transacao.classification === 'REVIEW'">
-                                O banco informou um status fora do padrão. Confira a entrada no extrato antes de confirmar.
+                                {{ mensagemRevisaoReceitaOpenFinance(transacao) }}
                             </p>
                             <button class="ym-button primary accent-success" type="button"
                                 [disabled]="!podeRevisarReceitaOpenFinance(transacao)"
@@ -335,7 +335,9 @@
                 <form>
                   <p class="ym-form-hint">Campos com * são obrigatórios.</p>
                     <p *ngIf="transacaoOpenFinanceEmRevisao" class="ym-revenue-openfinance__notice" role="note">
-                        Confira os dados antes de confirmar. O banco ainda pode alterar valor ou data se a entrada estiver pendente.
+                        {{ transacaoOpenFinanceEmRevisao.classification === 'REVIEW'
+                            ? 'Esta movimentação precisa de revisão. Ao confirmar, você declara que ela é uma receita.'
+                            : 'Confira os dados antes de confirmar. O banco ainda pode alterar valor ou data se a entrada estiver pendente.' }}
                     </p>
                     <div class="row g-3">
                         <div class="col-12">
