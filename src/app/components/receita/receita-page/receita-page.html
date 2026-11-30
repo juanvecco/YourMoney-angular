@@ -43,7 +43,7 @@
                             Nenhuma conexão Open Finance disponível. Conecte um banco pela área <button class="ym-text-button" type="button" (click)="abrirOpenFinance()">Conexões</button>.
                         </div>
                         <div class="ym-revenue-openfinance__state" *ngIf="!carregandoOpenFinance && !erroOpenFinance && (contasOpenFinanceDisponiveis ?? 0) > 0 && transacoesOpenFinance.length === 0">
-                            Nenhuma entrada disponível para revisar neste mês. Transferências, resgates, estornos e movimentações já cadastradas não aparecem aqui.
+                            Nenhuma entrada disponível para revisar neste mês. Transferências, estornos e movimentações já cadastradas não aparecem aqui. Créditos sinalizados como possível resgate podem aparecer para revisão manual.
                         </div>
 
                         <article class="ym-revenue-openfinance__item" *ngFor="let transacao of transacoesOpenFinance">

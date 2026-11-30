@@ -198,7 +198,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                     if (revision !== this.openFinanceRevision || !this.mostrarOpenFinance) return;
                     this.contasOpenFinanceDisponiveis = overview.accounts?.length ?? 0;
                     const motivosNaoReceita = new Set([
-                        'CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL'
+                        'CARD_BILL_PAYMENT', 'TRANSFER', 'REVERSAL'
                     ]);
                     this.transacoesOpenFinance = (overview.transactions ?? []).filter(transaction =>
                         transaction.direction === 'CREDIT'
@@ -245,7 +245,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     }
 
     podeRevisarReceitaOpenFinance(transaction: PluggyTransactionPreview): boolean {
-        const motivosNaoReceita = ['CARD_BILL_PAYMENT', 'TRANSFER', 'REDEMPTION', 'REVERSAL'];
+        const motivosNaoReceita = ['CARD_BILL_PAYMENT', 'TRANSFER', 'REVERSAL'];
         return transaction.direction === 'CREDIT'
             && (transaction.classification === 'REVENUE' || transaction.classification === 'REVIEW')
             && transaction.registrationStatus !== 'REGISTERED'
@@ -256,6 +256,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
 
     mensagemRevisaoReceitaOpenFinance(transaction: PluggyTransactionPreview): string {
         switch (transaction.classificationReason) {
+            case 'REDEMPTION':
+                return 'A instituição identificou um possível resgate de investimento. Só confirme como receita se o crédito for rendimento, e não devolução do principal.';
             case 'CONFLICTING_SIGNALS':
                 return 'Os dados da instituição trazem sinais diferentes sobre esta movimentação. Confira o extrato antes de confirmar como receita.';
             case 'UNSUPPORTED_STATUS':
