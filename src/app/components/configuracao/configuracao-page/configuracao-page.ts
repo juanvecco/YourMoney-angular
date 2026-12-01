@@ -322,6 +322,7 @@ export class ConfiguracaoPageComponent implements OnInit {
       },
       error: () => {
         regra.ativa = anterior;
+        this.regras = [...(this.regraNegocioService.regras() ?? this.regras)];
         this.erroRegras = `Não foi possível salvar “${regra.nome}”. Tente novamente.`;
         this.salvandoRegraCodigo = '';
       },

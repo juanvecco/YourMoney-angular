@@ -255,10 +255,12 @@
             <div class="settings-rules__group">
               <h3>{{ grupo.nome }}</h3>
               @for (regra of grupo.regras; track regra.codigo) {
-                <label class="settings-rule" [attr.for]="'rule-' + regra.codigo">
+                <div class="settings-rule">
                   <span class="settings-rule__copy">
-                    <strong>{{ regra.nome }}</strong>
-                    <span>{{ regra.descricao }}</span>
+                    <label class="settings-rule__label" [attr.for]="'rule-' + regra.codigo">
+                      <strong>{{ regra.nome }}</strong>
+                      <span>{{ regra.descricao }}</span>
+                    </label>
                     @if (regra.ativa && !regra.efetiva && dependenciaDescricao(regra)) {
                       <small>Disponível após ativar: {{ dependenciaDescricao(regra) }}.</small>
                     }
@@ -266,7 +268,14 @@
                   <input type="checkbox" [id]="'rule-' + regra.codigo" [checked]="regra.ativa"
                     [disabled]="!!salvandoRegraCodigo" (change)="alterarRegra(regra, $any($event.target).checked)"
                     [attr.aria-label]="(regra.ativa ? 'Desativar ' : 'Ativar ') + regra.nome">
-                </label>
+                </div>
+                @if (regra.ativa && !regra.efetiva && dependenciaDescricao(regra)) {
+                  <button class="settings-rule__dependency-action" type="button"
+                    [disabled]="!!salvandoRegraCodigo"
+                    (click)="alterarRegra(regra, true)">
+                    Ativar {{ dependenciaDescricao(regra) }}
+                  </button>
+                }
               }
             </div>
           }

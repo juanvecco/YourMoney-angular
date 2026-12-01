@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
-import { catchError, finalize, Observable, of, shareReplay, tap, throwError } from 'rxjs';
+import { catchError, concatMap, finalize, from, Observable, of, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { RegraNegocio } from '../models/regra-negocio.model';
 
@@ -37,6 +37,33 @@ export class RegraNegocioService {
   }
 
   atualizar(codigo: string, ativa: boolean): Observable<RegraNegocio> {
+    const regras = this.regrasState();
+    const dependencias = ativa && regras ? this.obterDependenciasNecessarias(codigo, regras) : [];
+    return from([...dependencias, codigo]).pipe(
+      concatMap(regraCodigo => this.atualizarRegra(regraCodigo, regraCodigo === codigo ? ativa : true)),
+    );
+  }
+
+  private obterDependenciasNecessarias(codigo: string, regras: RegraNegocio[]): string[] {
+    const resultado: string[] = [];
+    const visitados = new Set<string>();
+    const visitar = (regra: RegraNegocio): void => {
+      if (visitados.has(regra.codigo)) return;
+      visitados.add(regra.codigo);
+      for (const codigoDependencia of regra.dependencias) {
+        const dependencia = regras.find(item => item.codigo === codigoDependencia);
+        if (!dependencia) continue;
+        visitar(dependencia);
+        if (dependencia.codigo !== codigo && !dependencia.ativa) resultado.push(dependencia.codigo);
+      }
+    };
+
+    const regra = regras.find(item => item.codigo === codigo);
+    if (regra) visitar(regra);
+    return resultado;
+  }
+
+  private atualizarRegra(codigo: string, ativa: boolean): Observable<RegraNegocio> {
     return this.http.put<RegraNegocio>(`${this.url}/${encodeURIComponent(codigo)}`, { ativa }).pipe(
       tap(regra => {
         const atuais = this.regrasState();

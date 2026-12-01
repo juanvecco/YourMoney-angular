@@ -43,6 +43,29 @@ describe('RegraNegocioService', () => {
     expect(service.estaAtiva('receitas.reserva-emergencia')).toBeFalse();
   });
 
+  it('activates prerequisites before enabling a dependent rule', () => {
+    service.carregar().subscribe();
+    http.expectOne(url).flush([
+      { ...renda, ativa: false, efetiva: false },
+      { ...reserva, ativa: false, efetiva: false },
+    ]);
+
+    let atualizada: RegraNegocio | undefined;
+    service.atualizar('receitas.reserva-emergencia', true).subscribe(regra => atualizada = regra);
+
+    const prerequisito = http.expectOne(`${url}/receitas.recorrencia`);
+    expect(prerequisito.request.body).toEqual({ ativa: true });
+    prerequisito.flush({ ...renda, ativa: true, efetiva: true });
+
+    const reservaRequest = http.expectOne(`${url}/receitas.reserva-emergencia`);
+    expect(reservaRequest.request.body).toEqual({ ativa: true });
+    reservaRequest.flush({ ...reserva, ativa: true, efetiva: true });
+
+    expect(atualizada?.efetiva).toBeTrue();
+    expect(service.estaAtiva('receitas.recorrencia')).toBeTrue();
+    expect(service.estaAtiva('receitas.reserva-emergencia')).toBeTrue();
+  });
+
   it('clears cached choices when another session signs in', () => {
     service.carregar().subscribe();
     http.expectOne(url).flush([renda]);
