@@ -25,6 +25,13 @@ interface HistoricoFinanceiroItem extends ResumoFinanceiroMensal {
     rotulo: string;
 }
 
+interface DespesasPorNaturezaItem {
+    id: string;
+    descricao: string;
+    valor: number;
+    despesas: Despesa[];
+}
+
 @Component({
     selector: 'app-dashboard-page',
     standalone: true,
@@ -49,7 +56,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     investimentos: Investimento[] = [];
     categorias: Categoria[] = [];
     despesasPorTipo: { descricao: string; valor: number }[] = [];
-    despesasPorNatureza: { descricao: string; valor: number }[] = [];
+    despesasPorNatureza: DespesasPorNaturezaItem[] = [];
+    naturezaExpandidaId: string | null = null;
     resumoGrafico: ResumoGraficoDashboard = this.criarResumoGrafico([], [], [], new Date(), 'carregando');
     historicoFinanceiro: HistoricoFinanceiroItem[] = [];
     estadoHistorico: FinancialViewState = 'loading';
@@ -194,6 +202,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         this.investimentos = [];
         this.despesasPorTipo = [];
         this.despesasPorNatureza = [];
+        this.naturezaExpandidaId = null;
         this.estadoResumo = 'loading';
         this.mensagemResumo = financialStateMessage('loading', this.mesAtual, 'o resumo financeiro');
         this.historicoFinanceiro = [];
@@ -332,19 +341,41 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
 
     atualizarAgrupamentosDespesa() {
         const totalPorTipo = new Map<string, number>();
-        const totalPorNatureza = new Map<string, number>();
+        const despesasPorNatureza = new Map<string, DespesasPorNaturezaItem>();
 
         this.despesas.forEach((despesa) => {
             const hierarquia = this.obterHierarquiaCategoria(despesa.idCategoria);
             const tipo = hierarquia.tipo?.descricao || 'Sem tipo';
-            const natureza = hierarquia.natureza?.descricao || 'Sem natureza';
+            const natureza = hierarquia.natureza;
+            const naturezaId = natureza?.id || 'sem-natureza';
 
             totalPorTipo.set(tipo, (totalPorTipo.get(tipo) || 0) + despesa.valor);
-            totalPorNatureza.set(natureza, (totalPorNatureza.get(natureza) || 0) + despesa.valor);
+            let resumoNatureza = despesasPorNatureza.get(naturezaId);
+            if (!resumoNatureza) {
+                resumoNatureza = {
+                    id: naturezaId,
+                    descricao: natureza?.descricao || 'Sem natureza',
+                    valor: 0,
+                    despesas: [],
+                };
+                despesasPorNatureza.set(naturezaId, resumoNatureza);
+            }
+            resumoNatureza.valor += despesa.valor;
+            resumoNatureza.despesas.push(despesa);
         });
 
         this.despesasPorTipo = this.mapParaListaOrdenada(totalPorTipo);
-        this.despesasPorNatureza = this.mapParaListaOrdenada(totalPorNatureza);
+        this.despesasPorNatureza = Array.from(despesasPorNatureza.values())
+            .sort((a, b) => b.valor - a.valor);
+    }
+
+    alternarDetalhesNatureza(item: DespesasPorNaturezaItem): void {
+        this.naturezaExpandidaId = this.naturezaExpandidaId === item.id ? null : item.id;
+    }
+
+    formatarDataDespesa(data: string): string {
+        const [ano, mes, dia] = data.substring(0, 10).split('-').map(Number);
+        return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
     }
 
     private obterHierarquiaCategoria(idCategoria: string): { tipo?: Categoria; natureza?: Categoria } {

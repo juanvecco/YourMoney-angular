@@ -250,6 +250,46 @@ describe('DashboardPageComponent', () => {
     expect(component.resumoGrafico.mensagemEstado).toContain('Nao foi possivel');
   });
 
+  it('expands a nature to show only the expenses included in its total', () => {
+    fixture.detectChanges();
+    component.estadoResumo = 'loadedWithData';
+    component.categorias = [
+      { id: 'tipo-essencial', descricao: 'Essencial', tipoTransacao: 1 },
+      { id: 'natureza-moradia', descricao: 'Moradia', tipoTransacao: 1, categoriaPaiId: 'tipo-essencial' },
+      { id: 'categoria-aluguel', descricao: 'Aluguel', tipoTransacao: 1, categoriaPaiId: 'natureza-moradia' },
+      { id: 'categoria-iptu', descricao: 'IPTU', tipoTransacao: 1, categoriaPaiId: 'natureza-moradia' },
+      { id: 'tipo-nao-essencial', descricao: 'Não essencial', tipoTransacao: 1 },
+      { id: 'natureza-lazer', descricao: 'Lazer', tipoTransacao: 1, categoriaPaiId: 'tipo-nao-essencial' },
+      { id: 'categoria-cinema', descricao: 'Cinema', tipoTransacao: 1, categoriaPaiId: 'natureza-lazer' },
+    ];
+    component.despesas = [
+      { id: 'despesa-aluguel', descricao: 'Aluguel', valor: 1200, data: '2026-05-05', idContaFinanceira: 'conta-1', idCategoria: 'categoria-aluguel' },
+      { id: 'despesa-iptu', descricao: 'IPTU', valor: 300, data: '2026-05-10', idContaFinanceira: 'conta-1', idCategoria: 'categoria-iptu' },
+      { id: 'despesa-cinema', descricao: 'Cinema', valor: 45, data: '2026-05-12', idContaFinanceira: 'conta-1', idCategoria: 'categoria-cinema' },
+    ];
+    component.atualizarAgrupamentosDespesa();
+    fixture.detectChanges();
+
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.ym-nature-toggle'));
+    const moradiaButton = buttons.find(button => button.getAttribute('aria-label') === 'Ver despesas de Moradia')!;
+    expect(component.despesasPorNatureza.find(item => item.id === 'natureza-moradia')?.valor).toBe(1500);
+    expect(moradiaButton.getAttribute('aria-expanded')).toBe('false');
+
+    moradiaButton.click();
+    fixture.detectChanges();
+
+    const details = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#natureza-detalhes-natureza-moradia')!;
+    expect(details.hidden).toBeFalse();
+    expect(details.textContent).toContain('Aluguel');
+    expect(details.textContent).toContain('IPTU');
+    expect(details.textContent).not.toContain('Cinema');
+    expect(moradiaButton.getAttribute('aria-expanded')).toBe('true');
+
+    moradiaButton.click();
+    fixture.detectChanges();
+    expect(details.hidden).toBeTrue();
+  });
+
   it('renders chart state text and legend markup for responsive layout', () => {
     receitaService.obterPorReferencia.and.returnValue(of([
       {
