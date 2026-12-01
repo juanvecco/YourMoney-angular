@@ -201,13 +201,19 @@
                     <button type="button" class="ym-metric-row accent-warning ym-nature-toggle"
                         [attr.aria-expanded]="naturezaExpandidaId === item.id"
                         [attr.aria-controls]="'natureza-detalhes-' + item.id"
-                        [attr.aria-label]="(naturezaExpandidaId === item.id ? 'Ocultar despesas de ' : 'Ver despesas de ') + item.descricao"
+                        [attr.aria-label]="'Despesas de ' + item.descricao + ': ' + (item.percentual | number:'1.0-1') + '% do total do mês. ' + (naturezaExpandidaId === item.id ? 'Ocultar detalhes' : 'Ver detalhes')"
                         (click)="alternarDetalhesNatureza(item)">
                         <span class="ym-nature-toggle__copy">
                             <strong>{{ item.descricao }}</strong>
+                            <span class="ym-nature-share" aria-hidden="true">
+                                <span [style.width.%]="item.percentual"></span>
+                            </span>
                             <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }} · {{ naturezaExpandidaId === item.id ? 'recolher' : 'ver detalhes' }}</small>
                         </span>
-                        <strong class="ym-amount">{{ item.valor | financialValue }}</strong>
+                        <span class="ym-nature-toggle__stats">
+                            <strong class="ym-amount">{{ item.valor | financialValue }}</strong>
+                            <small class="ym-nature-toggle__percentage">{{ item.percentual | number:'1.0-1' }}%</small>
+                        </span>
                         <i class="bi" [ngClass]="naturezaExpandidaId === item.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
                     </button>
                     <div class="ym-nature-details" [id]="'natureza-detalhes-' + item.id"

@@ -271,8 +271,12 @@ describe('DashboardPageComponent', () => {
     fixture.detectChanges();
 
     const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.ym-nature-toggle'));
-    const moradiaButton = buttons.find(button => button.getAttribute('aria-label') === 'Ver despesas de Moradia')!;
-    expect(component.despesasPorNatureza.find(item => item.id === 'natureza-moradia')?.valor).toBe(1500);
+    const moradiaButton = buttons.find(button => button.getAttribute('aria-label')?.includes('Despesas de Moradia:'))!;
+    const moradia = component.despesasPorNatureza.find(item => item.id === 'natureza-moradia');
+    expect(moradia?.valor).toBe(1500);
+    expect(moradia?.percentual).toBeCloseTo((1500 / 1545) * 100, 4);
+    expect(moradiaButton.textContent).toContain('97.1%');
+    expect(parseFloat(moradiaButton.querySelector<HTMLElement>('.ym-nature-share > span')?.style.width ?? '0')).toBeCloseTo((1500 / 1545) * 100, 2);
     expect(moradiaButton.getAttribute('aria-expanded')).toBe('false');
 
     moradiaButton.click();

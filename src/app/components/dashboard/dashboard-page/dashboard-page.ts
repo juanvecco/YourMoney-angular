@@ -29,6 +29,7 @@ interface DespesasPorNaturezaItem {
     id: string;
     descricao: string;
     valor: number;
+    percentual: number;
     despesas: Despesa[];
 }
 
@@ -356,6 +357,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                     id: naturezaId,
                     descricao: natureza?.descricao || 'Sem natureza',
                     valor: 0,
+                    percentual: 0,
                     despesas: [],
                 };
                 despesasPorNatureza.set(naturezaId, resumoNatureza);
@@ -365,8 +367,13 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         });
 
         this.despesasPorTipo = this.mapParaListaOrdenada(totalPorTipo);
-        this.despesasPorNatureza = Array.from(despesasPorNatureza.values())
+        const naturezasOrdenadas = Array.from(despesasPorNatureza.values())
             .sort((a, b) => b.valor - a.valor);
+        const totalDespesas = this.somarValores(naturezasOrdenadas.map(item => item.valor));
+        this.despesasPorNatureza = naturezasOrdenadas.map(item => ({
+            ...item,
+            percentual: totalDespesas > 0 ? Math.max(0, (item.valor / totalDespesas) * 100) : 0
+        }));
     }
 
     alternarDetalhesNatureza(item: DespesasPorNaturezaItem): void {
