@@ -55,9 +55,9 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     @ViewChild('openFinanceInviteDialog') openFinanceInviteDialog?: ElementRef<HTMLDialogElement>;
 
     readonly slidesOpenFinance = [
-        { titulo: 'Bancos em um sÃ³ lugar', descricao: 'Acompanhe as instituiÃ§Ãµes que vocÃª escolher em uma visÃ£o mais clara.', icone: 'bi-bank' },
-        { titulo: 'Movimentos organizados', descricao: 'Consulte saldos e transaÃ§Ãµes sem montar planilhas de extratos.', icone: 'bi-arrow-left-right' },
-        { titulo: 'VocÃª decide o que entra', descricao: 'Revise cada lanÃ§amento antes de incluÃ­-lo no seu controle.', icone: 'bi-check2-circle' },
+        { titulo: 'Bancos em um só lugar', descricao: 'Acompanhe as instituições que você escolher em uma visão mais clara.', icone: 'bi-bank' },
+        { titulo: 'Movimentos organizados', descricao: 'Consulte saldos e transações sem montar planilhas de extratos.', icone: 'bi-arrow-left-right' },
+        { titulo: 'Você decide o que entra', descricao: 'Revise cada lançamento antes de incluí-lo no seu controle.', icone: 'bi-check2-circle' },
     ] as const;
     slideOpenFinanceAtual = 0;
 
@@ -154,7 +154,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
 
     conviteOpenFinanceFechado(): void {
         this.mostrarConviteOpenFinance = false;
-        try { sessionStorage.setItem(this.chaveConviteOpenFinance(), '1'); } catch { /* NavegaÃ§Ã£o privada pode bloquear armazenamento. */ }
+        try { sessionStorage.setItem(this.chaveConviteOpenFinance(), '1'); } catch { /* Navegação privada pode bloquear armazenamento. */ }
     }
 
     private conviteOpenFinanceDispensado(): boolean {
@@ -173,7 +173,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
 
     fecharGuia(): void {
         this.mostrarGuia = false;
-        try { localStorage.setItem(this.chaveGuia(), '1'); } catch { /* O guia pode ser reaberto nesta sessÃ£o. */ }
+        try { localStorage.setItem(this.chaveGuia(), '1'); } catch { /* O guia pode ser reaberto nesta sessão. */ }
     }
 
     reabrirGuia(): void {
@@ -250,12 +250,12 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                 this.funnel?.track('monthly_summary_viewed');
                 this.mensagemResumo = totalMesAtual?.totalItens
                     ? ''
-                    : financialStateMessage('emptyPeriod', this.mesAtual, 'movimentaÃ§Ãµes');
+                    : financialStateMessage('emptyPeriod', this.mesAtual, 'movimentações');
                 this.historicoFinanceiro = this.criarHistoricoMensal(totaisPorMes, inicioHistorico, this.mesAtual);
                 this.estadoHistorico = response.totalItens ? 'loadedWithData' : 'emptyPeriod';
                 this.mensagemHistorico = response.totalItens
                     ? ''
-                    : 'Ainda nÃ£o hÃ¡ movimentaÃ§Ãµes suficientes para montar o histÃ³rico.';
+                    : 'Ainda não há movimentações suficientes para montar o histórico.';
                 this.atualizarGraficoHistorico();
             },
             error: () => {
@@ -264,7 +264,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                 this.estadoResumo = 'loadError';
                 this.mensagemResumo = financialStateMessage('loadError', this.mesAtual, 'o resumo financeiro');
                 this.estadoHistorico = 'loadError';
-                this.mensagemHistorico = 'NÃ£o foi possÃ­vel carregar o histÃ³rico financeiro.';
+                this.mensagemHistorico = 'Não foi possível carregar o histórico financeiro.';
             }
         });
 
