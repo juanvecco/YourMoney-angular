@@ -25,12 +25,21 @@ interface HistoricoFinanceiroItem extends ResumoFinanceiroMensal {
     rotulo: string;
 }
 
+interface DespesasPorSubcategoriaItem {
+    id: string;
+    descricao: string;
+    valor: number;
+    percentual: number;
+    despesas: Despesa[];
+}
+
 interface DespesasPorNaturezaItem {
     id: string;
     descricao: string;
     valor: number;
     percentual: number;
     despesas: Despesa[];
+    subcategorias: DespesasPorSubcategoriaItem[];
 }
 
 @Component({
@@ -46,9 +55,9 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     @ViewChild('openFinanceInviteDialog') openFinanceInviteDialog?: ElementRef<HTMLDialogElement>;
 
     readonly slidesOpenFinance = [
-        { titulo: 'Bancos em um só lugar', descricao: 'Acompanhe as instituições que você escolher em uma visão mais clara.', icone: 'bi-bank' },
-        { titulo: 'Movimentos organizados', descricao: 'Consulte saldos e transações sem montar planilhas de extratos.', icone: 'bi-arrow-left-right' },
-        { titulo: 'Você decide o que entra', descricao: 'Revise cada lançamento antes de incluí-lo no seu controle.', icone: 'bi-check2-circle' },
+        { titulo: 'Bancos em um sÃ³ lugar', descricao: 'Acompanhe as instituiÃ§Ãµes que vocÃª escolher em uma visÃ£o mais clara.', icone: 'bi-bank' },
+        { titulo: 'Movimentos organizados', descricao: 'Consulte saldos e transaÃ§Ãµes sem montar planilhas de extratos.', icone: 'bi-arrow-left-right' },
+        { titulo: 'VocÃª decide o que entra', descricao: 'Revise cada lanÃ§amento antes de incluÃ­-lo no seu controle.', icone: 'bi-check2-circle' },
     ] as const;
     slideOpenFinanceAtual = 0;
 
@@ -59,6 +68,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     despesasPorTipo: { descricao: string; valor: number }[] = [];
     despesasPorNatureza: DespesasPorNaturezaItem[] = [];
     naturezaExpandidaId: string | null = null;
+    subcategoriaExpandidaId: string | null = null;
     resumoGrafico: ResumoGraficoDashboard = this.criarResumoGrafico([], [], [], new Date(), 'carregando');
     historicoFinanceiro: HistoricoFinanceiroItem[] = [];
     estadoHistorico: FinancialViewState = 'loading';
@@ -144,7 +154,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
 
     conviteOpenFinanceFechado(): void {
         this.mostrarConviteOpenFinance = false;
-        try { sessionStorage.setItem(this.chaveConviteOpenFinance(), '1'); } catch { /* Navegação privada pode bloquear armazenamento. */ }
+        try { sessionStorage.setItem(this.chaveConviteOpenFinance(), '1'); } catch { /* NavegaÃ§Ã£o privada pode bloquear armazenamento. */ }
     }
 
     private conviteOpenFinanceDispensado(): boolean {
@@ -163,7 +173,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
 
     fecharGuia(): void {
         this.mostrarGuia = false;
-        try { localStorage.setItem(this.chaveGuia(), '1'); } catch { /* O guia pode ser reaberto nesta sessão. */ }
+        try { localStorage.setItem(this.chaveGuia(), '1'); } catch { /* O guia pode ser reaberto nesta sessÃ£o. */ }
     }
 
     reabrirGuia(): void {
@@ -204,6 +214,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         this.despesasPorTipo = [];
         this.despesasPorNatureza = [];
         this.naturezaExpandidaId = null;
+        this.subcategoriaExpandidaId = null;
         this.estadoResumo = 'loading';
         this.mensagemResumo = financialStateMessage('loading', this.mesAtual, 'o resumo financeiro');
         this.historicoFinanceiro = [];
@@ -239,12 +250,12 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                 this.funnel?.track('monthly_summary_viewed');
                 this.mensagemResumo = totalMesAtual?.totalItens
                     ? ''
-                    : financialStateMessage('emptyPeriod', this.mesAtual, 'movimentações');
+                    : financialStateMessage('emptyPeriod', this.mesAtual, 'movimentaÃ§Ãµes');
                 this.historicoFinanceiro = this.criarHistoricoMensal(totaisPorMes, inicioHistorico, this.mesAtual);
                 this.estadoHistorico = response.totalItens ? 'loadedWithData' : 'emptyPeriod';
                 this.mensagemHistorico = response.totalItens
                     ? ''
-                    : 'Ainda não há movimentações suficientes para montar o histórico.';
+                    : 'Ainda nÃ£o hÃ¡ movimentaÃ§Ãµes suficientes para montar o histÃ³rico.';
                 this.atualizarGraficoHistorico();
             },
             error: () => {
@@ -253,7 +264,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                 this.estadoResumo = 'loadError';
                 this.mensagemResumo = financialStateMessage('loadError', this.mesAtual, 'o resumo financeiro');
                 this.estadoHistorico = 'loadError';
-                this.mensagemHistorico = 'Não foi possível carregar o histórico financeiro.';
+                this.mensagemHistorico = 'NÃ£o foi possÃ­vel carregar o histÃ³rico financeiro.';
             }
         });
 
@@ -302,6 +313,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                 this.despesas = [];
                 this.despesasPorTipo = [];
                 this.despesasPorNatureza = [];
+                this.naturezaExpandidaId = null;
+                this.subcategoriaExpandidaId = null;
                 this.statusCarregamentoGrafico.despesas = 'erro';
                 this.atualizarResumo();
                 this.atualizarResumoGrafico();
@@ -359,11 +372,27 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                     valor: 0,
                     percentual: 0,
                     despesas: [],
+                    subcategorias: [],
                 };
                 despesasPorNatureza.set(naturezaId, resumoNatureza);
             }
             resumoNatureza.valor += despesa.valor;
             resumoNatureza.despesas.push(despesa);
+
+            const subcategoriaId = hierarquia.subcategoria?.id || 'sem-subcategoria';
+            let resumoSubcategoria = resumoNatureza.subcategorias.find(item => item.id === subcategoriaId);
+            if (!resumoSubcategoria) {
+                resumoSubcategoria = {
+                    id: subcategoriaId,
+                    descricao: hierarquia.subcategoria?.descricao || 'Sem subcategoria',
+                    valor: 0,
+                    percentual: 0,
+                    despesas: [],
+                };
+                resumoNatureza.subcategorias.push(resumoSubcategoria);
+            }
+            resumoSubcategoria.valor += despesa.valor;
+            resumoSubcategoria.despesas.push(despesa);
         });
 
         this.despesasPorTipo = this.mapParaListaOrdenada(totalPorTipo);
@@ -372,12 +401,24 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         const totalDespesas = this.somarValores(naturezasOrdenadas.map(item => item.valor));
         this.despesasPorNatureza = naturezasOrdenadas.map(item => ({
             ...item,
-            percentual: totalDespesas > 0 ? Math.max(0, (item.valor / totalDespesas) * 100) : 0
+            percentual: totalDespesas > 0 ? Math.max(0, (item.valor / totalDespesas) * 100) : 0,
+            subcategorias: item.subcategorias
+                .sort((a, b) => b.valor - a.valor)
+                .map(subcategoria => ({
+                    ...subcategoria,
+                    percentual: item.valor > 0 ? Math.max(0, (subcategoria.valor / item.valor) * 100) : 0
+                }))
         }));
     }
 
     alternarDetalhesNatureza(item: DespesasPorNaturezaItem): void {
         this.naturezaExpandidaId = this.naturezaExpandidaId === item.id ? null : item.id;
+        this.subcategoriaExpandidaId = null;
+    }
+
+    alternarDetalhesSubcategoria(natureza: DespesasPorNaturezaItem, subcategoria: DespesasPorSubcategoriaItem): void {
+        const chave = natureza.id + ':' + subcategoria.id;
+        this.subcategoriaExpandidaId = this.subcategoriaExpandidaId === chave ? null : chave;
     }
 
     editarDespesa(despesa: Despesa): void {
@@ -389,23 +430,29 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
     }
 
-    private obterHierarquiaCategoria(idCategoria: string): { tipo?: Categoria; natureza?: Categoria } {
-        const categoria = this.categorias.find(c => c.id === idCategoria);
-        if (!categoria) return {};
+    private obterHierarquiaCategoria(idCategoria: string): { tipo?: Categoria; natureza?: Categoria; subcategoria?: Categoria } {
+        let atual = this.categorias.find(c => c.id === idCategoria);
+        if (!atual) return {};
 
-        if (!categoria.categoriaPaiId) {
-            return { tipo: categoria };
+        const caminho: Categoria[] = [];
+        const visitados = new Set<string>();
+        while (atual) {
+            if (visitados.has(atual.id)) return {};
+            visitados.add(atual.id);
+            caminho.push(atual);
+            if (!atual.categoriaPaiId) break;
+
+            const pai = this.categorias.find(c => c.id === atual?.categoriaPaiId);
+            if (!pai) return {};
+            atual = pai;
         }
 
-        const pai = this.categorias.find(c => c.id === categoria.categoriaPaiId);
-        if (!pai) return {};
-
-        if (!pai.categoriaPaiId) {
-            return { tipo: pai, natureza: categoria };
-        }
-
-        const avo = this.categorias.find(c => c.id === pai.categoriaPaiId);
-        return { tipo: avo, natureza: pai };
+        caminho.reverse();
+        return {
+            tipo: caminho[0],
+            natureza: caminho[1],
+            subcategoria: caminho[2],
+        };
     }
 
     private mapParaListaOrdenada(totalMap: Map<string, number>): { descricao: string; valor: number }[] {
