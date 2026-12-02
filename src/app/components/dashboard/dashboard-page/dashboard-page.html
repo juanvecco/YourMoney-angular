@@ -200,8 +200,8 @@
                     Nenhuma despesa registrada neste período.
                 </div>
 
-                <div class="ym-nature-grid">
-                    <div *ngFor="let item of despesasPorNatureza" class="ym-nature-card"
+                <div class="ym-nature-list">
+                    <article *ngFor="let item of despesasPorNatureza" class="ym-nature-item"
                         [class.is-expanded]="naturezaExpandidaId === item.id">
                         <button type="button" class="ym-nature-toggle"
                             [attr.aria-expanded]="naturezaExpandidaId === item.id"
@@ -210,10 +210,10 @@
                             (click)="alternarDetalhesNatureza(item)">
                             <span class="ym-nature-toggle__copy">
                                 <strong>{{ item.descricao }}</strong>
-                                <span class="ym-nature-share" aria-hidden="true">
-                                    <span [style.width.%]="item.percentual"></span>
-                                </span>
-                                <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }} · {{ naturezaExpandidaId === item.id ? 'recolher detalhes' : 'ver detalhes' }}</small>
+                                <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }}</small>
+                            </span>
+                            <span class="ym-nature-share" aria-hidden="true">
+                                <span [style.width.%]="item.percentual"></span>
                             </span>
                             <span class="ym-nature-toggle__stats">
                                 <strong class="ym-amount">{{ item.valor | financialValue }}</strong>
@@ -221,24 +221,49 @@
                             </span>
                             <i class="bi" [ngClass]="naturezaExpandidaId === item.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
                         </button>
-                        <div class="ym-nature-details" [id]="'natureza-detalhes-' + item.id"
+                        <section class="ym-nature-details" [id]="'natureza-detalhes-' + item.id"
                             role="region" [attr.aria-label]="'Despesas de ' + item.descricao"
                             [hidden]="naturezaExpandidaId !== item.id">
-                            <ul class="ym-nature-expense-list">
-                                <li *ngFor="let despesa of item.despesas" class="ym-nature-expense">
-                                    <span class="ym-nature-expense__copy">
-                                        <strong>{{ despesa.descricao }}</strong>
-                                        <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
-                                    </span>
-                                    <strong class="ym-amount ym-nature-expense__amount">{{ despesa.valor | financialValue }}</strong>
-                                    <button type="button" class="ym-nature-edit" (click)="editarDespesa(despesa)"
-                                        [attr.aria-label]="'Editar despesa ' + despesa.descricao">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i><span>Editar</span>
+                            <p class="ym-nature-details__hint">Selecione uma subcategoria para ver os lançamentos.</p>
+                            <div class="ym-subcategory-list">
+                                <div *ngFor="let subcategoria of item.subcategorias" class="ym-subcategory-item">
+                                    <button type="button" class="ym-subcategory-toggle"
+                                        [attr.aria-expanded]="subcategoriaExpandidaId === item.id + ':' + subcategoria.id"
+                                        [attr.aria-controls]="'natureza-subcategoria-detalhes-' + item.id + '-' + subcategoria.id"
+                                        [attr.aria-label]="subcategoria.descricao + ': ' + subcategoria.despesas.length + ' lançamentos. ' + (subcategoriaExpandidaId === item.id + ':' + subcategoria.id ? 'Ocultar lançamentos' : 'Ver lançamentos')"
+                                        (click)="alternarDetalhesSubcategoria(item, subcategoria)">
+                                        <span class="ym-subcategory-toggle__copy">
+                                            <strong>{{ subcategoria.descricao }}</strong>
+                                            <small>{{ subcategoria.despesas.length }} {{ subcategoria.despesas.length === 1 ? 'lançamento' : 'lançamentos' }}</small>
+                                            <span class="ym-subcategory-share" aria-hidden="true">
+                                                <span [style.width.%]="subcategoria.percentual"></span>
+                                            </span>
+                                        </span>
+                                        <span class="ym-subcategory-toggle__stats">
+                                            <strong class="ym-amount">{{ subcategoria.valor | financialValue }}</strong>
+                                            <small>{{ subcategoria.percentual | number:'1.0-1' }}% da natureza</small>
+                                        </span>
+                                        <i class="bi" [ngClass]="subcategoriaExpandidaId === item.id + ':' + subcategoria.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
                                     </button>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
+                                    <ul class="ym-nature-expense-list"
+                                        [id]="'natureza-subcategoria-detalhes-' + item.id + '-' + subcategoria.id"
+                                        [hidden]="subcategoriaExpandidaId !== item.id + ':' + subcategoria.id">
+                                        <li *ngFor="let despesa of subcategoria.despesas">
+                                            <button type="button" class="ym-nature-expense" (click)="editarDespesa(despesa)"
+                                                [attr.aria-label]="'Editar despesa ' + despesa.descricao">
+                                                <span class="ym-nature-expense__copy">
+                                                    <strong>{{ despesa.descricao }}</strong>
+                                                    <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
+                                                </span>
+                                                <strong class="ym-amount ym-nature-expense__amount">{{ despesa.valor | financialValue }}</strong>
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </section>
+                    </article>
                 </div>
             </article>
         </section>
