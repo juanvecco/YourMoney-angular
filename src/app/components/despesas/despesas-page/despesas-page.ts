@@ -75,6 +75,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     private destroy$ = new Subject<void>();
     private loadRevision = 0;
     private openFinanceRevision = 0;
+    private despesaDashboardPendente: Despesa | null = null;
     private resumoFaturaRevision = 0;
     private aguardandoResumoInicial = false;
     private contasIniciaisCarregadas = false;
@@ -191,6 +192,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit() {
+        this.prepararEdicaoVindaDoDashboard();
         this.filtrosTransacoes = { ...this.financialContext.expenseFilters() };
         this.aguardandoResumoInicial = true;
         this.carregarDadosIniciais();
@@ -296,9 +298,43 @@ export class DespesasComponent implements OnInit, OnDestroy {
                         ? categorias.filter(c => c.categoriaPaiId === this.filtrosTransacoes.idTipoDespesa)
                         : [];
                     if (!this.editando && !this.transacaoOpenFinanceEmRevisao) this.aplicarCategoriaPadraoDespesa();
+                    this.abrirEdicaoDashboardPendente();
                 },
-                error: (erro) => console.error('Erro ao carregar categorias', erro)
+                error: (erro) => {
+                    console.error('Erro ao carregar categorias', erro);
+                    if (this.despesaDashboardPendente) {
+                        this.despesaDashboardPendente = null;
+                        this.limparEstadoEdicaoDashboard();
+                        Swal.fire({ icon: 'error', title: 'Não foi possível abrir a edição', text: 'As categorias não carregaram. Tente novamente pela lista de despesas.' });
+                    }
+                }
             });
+    }
+
+    private prepararEdicaoVindaDoDashboard(): void {
+        const navigationState = this.router.getCurrentNavigation()?.extras.state as Record<string, unknown> | undefined;
+        const historyState = typeof window !== 'undefined' ? window.history.state as Record<string, unknown> : undefined;
+        const despesa = (navigationState?.['editarDespesaDashboard'] ?? historyState?.['editarDespesaDashboard']) as Despesa | undefined;
+        if (!despesa?.id || !despesa.idCategoria) return;
+
+        this.despesaDashboardPendente = despesa;
+        const periodo = (despesa.mesReferencia || despesa.data || '').substring(0, 7);
+        if (this.financialContext.setPeriod(periodo)) this.mesAtual = this.financialContext.period().date;
+    }
+
+    private abrirEdicaoDashboardPendente(): void {
+        if (!this.despesaDashboardPendente) return;
+        const despesa = this.despesaDashboardPendente;
+        this.despesaDashboardPendente = null;
+        this.limparEstadoEdicaoDashboard();
+        this.abrirModalEditar(despesa);
+    }
+
+    private limparEstadoEdicaoDashboard(): void {
+        if (typeof window === 'undefined') return;
+        const state = { ...window.history.state } as Record<string, unknown>;
+        delete state['editarDespesaDashboard'];
+        window.history.replaceState(state, document.title);
     }
 
     private precisaNormalizarTiposDespesa(categorias: Categoria[]): boolean {
