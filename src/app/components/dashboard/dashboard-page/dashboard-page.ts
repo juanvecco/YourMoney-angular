@@ -380,6 +380,10 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         this.naturezaExpandidaId = this.naturezaExpandidaId === item.id ? null : item.id;
     }
 
+    editarDespesa(despesa: Despesa): void {
+        this.router.navigate(['/despesas'], { state: { editarDespesaDashboard: despesa } });
+    }
+
     formatarDataDespesa(data: string): string {
         const [ano, mes, dia] = data.substring(0, 10).split('-').map(Number);
         return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
