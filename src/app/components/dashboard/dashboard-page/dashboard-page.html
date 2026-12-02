@@ -1,7 +1,7 @@
 <div class="ym-shell">
     <div class="ym-container">
-        <app-page-header eyebrow="Seu controle financeiro" heading="Seu mês"
-            description="Registre ganhos e gastos. O resumo mostra apenas as movimentações registradas no YourMoney.">
+        <app-page-header eyebrow="Seu controle financeiro" heading="Seu mÃªs"
+            description="Registre ganhos e gastos. O resumo mostra apenas as movimentaÃ§Ãµes registradas no YourMoney.">
             <app-month-picker pageHeaderActions [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
         </app-page-header>
 
@@ -11,17 +11,17 @@
                     <div>
                         <p class="ym-start-guide__eyebrow">Novo por aqui?</p>
                         <h2 id="start-guide-title">Comece em 3 passos</h2>
-                        <p>Adicione uma conta ou cartão manual, registre uma receita ou despesa e veja o efeito no resumo. Você pode usar o YourMoney sem conectar seu banco.</p>
+                        <p>Adicione uma conta ou cartÃ£o manual, registre uma receita ou despesa e veja o efeito no resumo. VocÃª pode usar o YourMoney sem conectar seu banco.</p>
                     </div>
                     <button type="button" class="ym-start-guide__dismiss" (click)="fecharGuia()" aria-label="Fechar guia inicial">Entendi <i class="bi bi-x-lg" aria-hidden="true"></i></button>
                 </div>
                 <ol class="ym-start-guide__steps">
-                    <li><strong>1. Adicione uma conta ou cartão</strong><span>Dê um nome ao lugar usado nos lançamentos. Isso não conecta ao banco.</span><button type="button" (click)="abrirContas()">Adicionar conta <i class="bi bi-arrow-right" aria-hidden="true"></i></button></li>
-                    <li><strong>2. Registre o mês</strong><span>Inclua o que recebeu e o que gastou.</span><div><button type="button" (click)="adicionarReceita()">Receitas</button><button type="button" (click)="adicionarDespesa()">Despesas</button></div></li>
+                    <li><strong>1. Adicione uma conta ou cartÃ£o</strong><span>DÃª um nome ao lugar usado nos lanÃ§amentos. Isso nÃ£o conecta ao banco.</span><button type="button" (click)="abrirContas()">Adicionar conta <i class="bi bi-arrow-right" aria-hidden="true"></i></button></li>
+                    <li><strong>2. Registre o mÃªs</strong><span>Inclua o que recebeu e o que gastou.</span><div><button type="button" (click)="adicionarReceita()">Receitas</button><button type="button" (click)="adicionarDespesa()">Despesas</button></div></li>
                     <li><strong>3. Entenda o resultado</strong><span>O saldo e os gastos por categoria aparecem aqui automaticamente.</span></li>
                 </ol>
                 @if (mostrarConviteOpenFinance) {
-                    <p class="ym-start-guide__optional">Conexão bancária é opcional. <button type="button" (click)="abrirConviteOpenFinance()">Saiba como funciona</button></p>
+                    <p class="ym-start-guide__optional">ConexÃ£o bancÃ¡ria Ã© opcional. <button type="button" (click)="abrirConviteOpenFinance()">Saiba como funciona</button></p>
                 }
             </section>
         } @else {
@@ -33,7 +33,7 @@
             <button type="button" class="ym-open-finance-dialog-close" aria-label="Fechar convite" autofocus
                 (click)="fecharConviteOpenFinance()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             <div class="ym-open-finance-dialog-layout">
-                <div class="ym-open-finance-slide" aria-label="Benefícios da conexão bancária">
+                <div class="ym-open-finance-slide" aria-label="BenefÃ­cios da conexÃ£o bancÃ¡ria">
                     <div class="ym-open-finance-slide-art" aria-hidden="true">
                         <span class="ym-open-finance-art-bank"><i class="bi bi-bank"></i></span>
                         <span class="ym-open-finance-art-transfer"><i class="bi" [ngClass]="slidesOpenFinance[slideOpenFinanceAtual].icone"></i></span>
@@ -44,28 +44,28 @@
                         <h3>{{ slidesOpenFinance[slideOpenFinanceAtual].titulo }}</h3>
                         <p>{{ slidesOpenFinance[slideOpenFinanceAtual].descricao }}</p>
                     </div>
-                    <div class="ym-open-finance-slide-controls" aria-label="Escolher benefício">
+                    <div class="ym-open-finance-slide-controls" aria-label="Escolher benefÃ­cio">
                         @for (slide of slidesOpenFinance; track slide.titulo; let indice = $index) {
                             <button type="button" [class.active]="slideOpenFinanceAtual === indice"
-                                [attr.aria-label]="'Mostrar benefício ' + (indice + 1)"
+                                [attr.aria-label]="'Mostrar benefÃ­cio ' + (indice + 1)"
                                 [attr.aria-current]="slideOpenFinanceAtual === indice ? 'true' : null"
                                 (click)="selecionarSlideOpenFinance(indice)"></button>
                         }
                     </div>
                 </div>
                 <div class="ym-open-finance-dialog-content">
-                    <p class="ym-open-finance-dialog-eyebrow">Uma visão mais completa</p>
-                    <h2 id="openFinanceInviteTitle">Suas contas, em uma só visão.</h2>
-                    <p id="openFinanceInviteDescription">O YourMoney funciona sem conexão bancária. Se você optar por conectar, poderá consultar saldos e transações e revisar cada lançamento antes de incluí-lo.</p>
+                    <p class="ym-open-finance-dialog-eyebrow">Uma visÃ£o mais completa</p>
+                    <h2 id="openFinanceInviteTitle">Suas contas, em uma sÃ³ visÃ£o.</h2>
+                    <p id="openFinanceInviteDescription">O YourMoney funciona sem conexÃ£o bancÃ¡ria. Se vocÃª optar por conectar, poderÃ¡ consultar saldos e transaÃ§Ãµes e revisar cada lanÃ§amento antes de incluÃ­-lo.</p>
                     <div class="ym-open-finance-dialog-benefits">
-                        <p><i class="bi bi-shield-check" aria-hidden="true"></i> Você escolhe quais bancos autorizar.</p>
-                        <p><i class="bi bi-check2-square" aria-hidden="true"></i> Você confirma o que entra no seu controle.</p>
+                        <p><i class="bi bi-shield-check" aria-hidden="true"></i> VocÃª escolhe quais bancos autorizar.</p>
+                        <p><i class="bi bi-check2-square" aria-hidden="true"></i> VocÃª confirma o que entra no seu controle.</p>
                     </div>
                     <div class="ym-open-finance-dialog-actions">
-                        <p>Este piloto usa uma conta pessoal no Meu Pluggy, gratuita para até 5 conexões. Depois do cadastro, volte ao YourMoney para configurar o acesso.</p>
+                        <p>Este piloto usa uma conta pessoal no Meu Pluggy, gratuita para atÃ© 5 conexÃµes. Depois do cadastro, volte ao YourMoney para configurar o acesso.</p>
                         <a class="ym-button primary" href="https://meu.pluggy.ai/" target="_blank" rel="noopener noreferrer"
                             (click)="fecharConviteOpenFinance()">Criar conta no Meu Pluggy <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
-                        <button type="button" class="ym-open-finance-dialog-later" (click)="fecharConviteOpenFinance()">Agora não</button>
+                        <button type="button" class="ym-open-finance-dialog-later" (click)="fecharConviteOpenFinance()">Agora nÃ£o</button>
                     </div>
                 </div>
             </div>
@@ -89,7 +89,7 @@
                 <i class="ym-kpi-icon bi bi-arrow-down-right"></i>
                 <h2 class="ym-kpi-label">Despesas</h2>
                 <p class="ym-kpi-value">{{ resumo.despesas | financialValue }}</p>
-                <p class="ym-kpi-meta">Gastos registrados no mês</p>
+                <p class="ym-kpi-meta">Gastos registrados no mÃªs</p>
                 <button class="ym-button primary" type="button" (click)="adicionarDespesa()">Registrar despesa</button>
             </article>
 
@@ -97,13 +97,13 @@
                 <i class="ym-kpi-icon bi bi-graph-up-arrow"></i>
                 <h2 class="ym-kpi-label">Investimentos</h2>
                 <p class="ym-kpi-value">{{ resumo.investimentos | financialValue }}</p>
-                <p class="ym-kpi-meta">Valor registrado na carteira no mês selecionado</p>
+                <p class="ym-kpi-meta">Valor registrado na carteira no mÃªs selecionado</p>
                 <button class="ym-button primary" type="button" (click)="verCarteira()">Ver carteira</button>
             </article>
 
             <article class="ym-card ym-kpi accent-primary">
                 <i class="ym-kpi-icon bi bi-wallet2"></i>
-                <h2 class="ym-kpi-label">Saldo registrado no mês</h2>
+                <h2 class="ym-kpi-label">Saldo registrado no mÃªs</h2>
                 <p class="ym-kpi-value" [class.ym-negative]="resumo.sobrou < 0">{{ resumo.sobrou | financialValue }}</p>
                 <p class="ym-kpi-meta">Receitas menos despesas registradas, antes de outros compromissos</p>
                 <button class="ym-button primary" type="button" (click)="verCarteira()">Ver investimentos</button>
@@ -114,18 +114,18 @@
             <article class="ym-card ym-card-pad ym-chart-card ym-history-card">
                 <div class="ym-section-header">
                     <div>
-                        <h2 class="ym-section-title">Histórico dos últimos seis meses</h2>
-                        <p class="ym-section-subtitle">Receitas, despesas e investimentos por mês</p>
+                        <h2 class="ym-section-title">HistÃ³rico dos Ãºltimos seis meses</h2>
+                        <p class="ym-section-subtitle">Receitas, despesas e investimentos por mÃªs</p>
                     </div>
                 </div>
 
-                <app-view-state *ngIf="estadoHistorico === 'loading'" state="loading" skeleton="chart" message="Carregando histórico financeiro..."></app-view-state>
+                <app-view-state *ngIf="estadoHistorico === 'loading'" state="loading" skeleton="chart" message="Carregando histÃ³rico financeiro..."></app-view-state>
                 <app-view-state *ngIf="estadoHistorico === 'emptyPeriod'" state="emptyPeriod" [message]="mensagemHistorico"></app-view-state>
                 <app-view-state *ngIf="estadoHistorico === 'loadError'" state="loadError" [message]="mensagemHistorico"
                     [retryAvailable]="true" (retry)="carregarDadosMesAtual()"></app-view-state>
                 <div class="ym-history-chart-wrap" [hidden]="estadoHistorico !== 'loadedWithData'">
                     <canvas #graficoHistoricoCanvas
-                        aria-label="Gráfico de barras verticais comparando receitas, despesas e investimentos nos últimos seis meses"
+                        aria-label="GrÃ¡fico de barras verticais comparando receitas, despesas e investimentos nos Ãºltimos seis meses"
                         role="img"></canvas>
                 </div>
             </article>
@@ -133,7 +133,7 @@
             <article class="ym-card ym-card-pad ym-chart-card">
                 <div class="ym-section-header">
                     <div>
-                        <h2 class="ym-section-title">Distribuição financeira</h2>
+                        <h2 class="ym-section-title">DistribuiÃ§Ã£o financeira</h2>
                         <p class="ym-section-subtitle">{{ resumoGrafico.periodoReferencia.rotulo }}</p>
                     </div>
                     <span class="ym-chart-total" *ngIf="resumoGrafico.estado === 'pronto'">
@@ -142,7 +142,7 @@
                 </div>
 
                 <app-view-state *ngIf="resumoGrafico.estado === 'carregando'" state="loading" skeleton="chart"
-                    [message]="resumoGrafico.mensagemEstado || 'Carregando distribuição financeira...'"></app-view-state>
+                    [message]="resumoGrafico.mensagemEstado || 'Carregando distribuiÃ§Ã£o financeira...'"></app-view-state>
 
                 <div class="ym-chart-state" *ngIf="resumoGrafico.estado === 'vazio'">
                     <i class="bi bi-pie-chart"></i>
@@ -158,11 +158,11 @@
                     <div class="ym-chart-canvas-wrap">
                         <canvas
                             #graficoFinanceiroCanvas
-                            aria-label="Gráfico de distribuição financeira do período" aria-describedby="grafico-financeiro-resumo"
+                            aria-label="GrÃ¡fico de distribuiÃ§Ã£o financeira do perÃ­odo" aria-describedby="grafico-financeiro-resumo"
                             role="img"></canvas>
                     </div>
 
-                    <div id="grafico-financeiro-resumo" class="ym-chart-legend" aria-label="Legenda do gráfico financeiro">
+                    <div id="grafico-financeiro-resumo" class="ym-chart-legend" aria-label="Legenda do grÃ¡fico financeiro">
                         <div *ngFor="let item of resumoGrafico.items" class="ym-chart-legend-row">
                             <span class="ym-chart-legend-color" [style.background]="item.cor"></span>
                             <span class="ym-chart-legend-label">{{ item.rotulo }}</span>
@@ -179,7 +179,7 @@
                 </div>
 
                 <div *ngIf="despesasPorTipo.length === 0 && estadoResumo === 'loadedWithData'" class="ym-empty">
-                    Nenhuma despesa registrada neste período.
+                    Nenhuma despesa registrada neste perÃ­odo.
                 </div>
 
                 <div *ngFor="let item of despesasPorTipo" class="ym-metric-row accent-danger">
@@ -192,28 +192,28 @@
                 <div class="ym-section-header">
                     <div>
                         <h2 class="ym-section-title">Despesas por natureza</h2>
-                        <p class="ym-section-subtitle">Valores e participação no total de despesas do mês</p>
+                        <p class="ym-section-subtitle">Valores e participaÃ§Ã£o no total de despesas do mÃªs</p>
                     </div>
                 </div>
 
                 <div *ngIf="despesasPorNatureza.length === 0 && estadoResumo === 'loadedWithData'" class="ym-empty">
-                    Nenhuma despesa registrada neste período.
+                    Nenhuma despesa registrada neste perÃ­odo.
                 </div>
 
-                <div class="ym-nature-grid">
-                    <div *ngFor="let item of despesasPorNatureza" class="ym-nature-card"
+                <div class="ym-nature-list">
+                    <article *ngFor="let item of despesasPorNatureza" class="ym-nature-item"
                         [class.is-expanded]="naturezaExpandidaId === item.id">
                         <button type="button" class="ym-nature-toggle"
                             [attr.aria-expanded]="naturezaExpandidaId === item.id"
                             [attr.aria-controls]="'natureza-detalhes-' + item.id"
-                            [attr.aria-label]="'Despesas de ' + item.descricao + ': ' + (item.percentual | number:'1.0-1') + '% do total do mês. ' + (naturezaExpandidaId === item.id ? 'Ocultar detalhes' : 'Ver detalhes')"
+                            [attr.aria-label]="'Despesas de ' + item.descricao + ': ' + (item.percentual | number:'1.0-1') + '% do total do mÃªs. ' + (naturezaExpandidaId === item.id ? 'Ocultar detalhes' : 'Ver detalhes')"
                             (click)="alternarDetalhesNatureza(item)">
                             <span class="ym-nature-toggle__copy">
                                 <strong>{{ item.descricao }}</strong>
-                                <span class="ym-nature-share" aria-hidden="true">
-                                    <span [style.width.%]="item.percentual"></span>
-                                </span>
-                                <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }} · {{ naturezaExpandidaId === item.id ? 'recolher detalhes' : 'ver detalhes' }}</small>
+                                <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }}</small>
+                            </span>
+                            <span class="ym-nature-share" aria-hidden="true">
+                                <span [style.width.%]="item.percentual"></span>
                             </span>
                             <span class="ym-nature-toggle__stats">
                                 <strong class="ym-amount">{{ item.valor | financialValue }}</strong>
@@ -221,24 +221,49 @@
                             </span>
                             <i class="bi" [ngClass]="naturezaExpandidaId === item.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
                         </button>
-                        <div class="ym-nature-details" [id]="'natureza-detalhes-' + item.id"
+                        <section class="ym-nature-details" [id]="'natureza-detalhes-' + item.id"
                             role="region" [attr.aria-label]="'Despesas de ' + item.descricao"
                             [hidden]="naturezaExpandidaId !== item.id">
-                            <ul class="ym-nature-expense-list">
-                                <li *ngFor="let despesa of item.despesas" class="ym-nature-expense">
-                                    <span class="ym-nature-expense__copy">
-                                        <strong>{{ despesa.descricao }}</strong>
-                                        <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
-                                    </span>
-                                    <strong class="ym-amount ym-nature-expense__amount">{{ despesa.valor | financialValue }}</strong>
-                                    <button type="button" class="ym-nature-edit" (click)="editarDespesa(despesa)"
-                                        [attr.aria-label]="'Editar despesa ' + despesa.descricao">
-                                        <i class="bi bi-pencil" aria-hidden="true"></i><span>Editar</span>
+                            <p class="ym-nature-details__hint">Selecione uma subcategoria para ver os lanÃ§amentos.</p>
+                            <div class="ym-subcategory-list">
+                                <div *ngFor="let subcategoria of item.subcategorias" class="ym-subcategory-item">
+                                    <button type="button" class="ym-subcategory-toggle"
+                                        [attr.aria-expanded]="subcategoriaExpandidaId === item.id + ':' + subcategoria.id"
+                                        [attr.aria-controls]="'natureza-subcategoria-detalhes-' + item.id + '-' + subcategoria.id"
+                                        [attr.aria-label]="subcategoria.descricao + ': ' + subcategoria.despesas.length + ' lanÃ§amentos. ' + (subcategoriaExpandidaId === item.id + ':' + subcategoria.id ? 'Ocultar lanÃ§amentos' : 'Ver lanÃ§amentos')"
+                                        (click)="alternarDetalhesSubcategoria(item, subcategoria)">
+                                        <span class="ym-subcategory-toggle__copy">
+                                            <strong>{{ subcategoria.descricao }}</strong>
+                                            <small>{{ subcategoria.despesas.length }} {{ subcategoria.despesas.length === 1 ? 'lanÃ§amento' : 'lanÃ§amentos' }}</small>
+                                            <span class="ym-subcategory-share" aria-hidden="true">
+                                                <span [style.width.%]="subcategoria.percentual"></span>
+                                            </span>
+                                        </span>
+                                        <span class="ym-subcategory-toggle__stats">
+                                            <strong class="ym-amount">{{ subcategoria.valor | financialValue }}</strong>
+                                            <small>{{ subcategoria.percentual | number:'1.0-1' }}% da natureza</small>
+                                        </span>
+                                        <i class="bi" [ngClass]="subcategoriaExpandidaId === item.id + ':' + subcategoria.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
                                     </button>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
+                                    <ul class="ym-nature-expense-list"
+                                        [id]="'natureza-subcategoria-detalhes-' + item.id + '-' + subcategoria.id"
+                                        [hidden]="subcategoriaExpandidaId !== item.id + ':' + subcategoria.id">
+                                        <li *ngFor="let despesa of subcategoria.despesas">
+                                            <button type="button" class="ym-nature-expense" (click)="editarDespesa(despesa)"
+                                                [attr.aria-label]="'Editar despesa ' + despesa.descricao">
+                                                <span class="ym-nature-expense__copy">
+                                                    <strong>{{ despesa.descricao }}</strong>
+                                                    <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
+                                                </span>
+                                                <strong class="ym-amount ym-nature-expense__amount">{{ despesa.valor | financialValue }}</strong>
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </section>
+                    </article>
                 </div>
             </article>
         </section>
