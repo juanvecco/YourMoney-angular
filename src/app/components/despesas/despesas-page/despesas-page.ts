@@ -81,7 +81,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     private contasIniciaisCarregadas = false;
     private regrasIniciaisCarregadas = false;
 
-    // === FORMULÃRIO ===
+    // === FORMULÁRIO ===
     novaDespesa = {
         id: '',
         descricao: '',
@@ -168,13 +168,13 @@ export class DespesasComponent implements OnInit, OnDestroy {
     naturezasSugestao: Categoria[] = [];
     categoriasSugestao: Categoria[] = [];
 
-    // === TRILHA & GAMIFICAÃ‡ÃƒO ===
+    // === TRILHA & GAMIFICAÇÃO ===
     mostrarDicaCategorizacao = false;
     dicaDespesaHover: Despesa | null = null;
     usuarioCategorizouEsteMes = false;
     badgeOrganizadorDesbloqueado = false;
 
-    // === CALENDÃRIO ===
+    // === CALENDÁRIO ===
     @ViewChild('calendarioInput') calendarioInput!: ElementRef<HTMLInputElement>;
 
     constructor(
@@ -305,7 +305,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     if (this.despesaDashboardPendente) {
                         this.despesaDashboardPendente = null;
                         this.limparEstadoEdicaoDashboard();
-                        Swal.fire({ icon: 'error', title: 'NÃ£o foi possÃ­vel abrir a ediÃ§Ã£o', text: 'As categorias nÃ£o carregaram. Tente novamente pela lista de despesas.' });
+                        Swal.fire({ icon: 'error', title: 'Não foi possível abrir a edição', text: 'As categorias não carregaram. Tente novamente pela lista de despesas.' });
                     }
                 }
             });
@@ -494,15 +494,15 @@ export class DespesasComponent implements OnInit, OnDestroy {
     mensagemRevisaoClassificacaoOpenFinance(transaction: PluggyTransactionPreview): string {
         switch (transaction.classificationReason) {
             case 'PENDING_STATUS':
-                return 'O banco ainda marca esta transaÃ§Ã£o como pendente. Confira se Ã© uma despesa e confirme o cadastro se desejar; valor e data podem mudar quando o banco a concluir.';
+                return 'O banco ainda marca esta transação como pendente. Confira se é uma despesa e confirme o cadastro se desejar; valor e data podem mudar quando o banco a concluir.';
             case 'CONFLICTING_SIGNALS':
-                return 'Os dados da instituiÃ§Ã£o apontam naturezas diferentes. Confira descriÃ§Ã£o, conta, data e valor antes de escolher como registrar.';
+                return 'Os dados da instituição apontam naturezas diferentes. Confira descrição, conta, data e valor antes de escolher como registrar.';
             case 'UNSUPPORTED_STATUS':
-                return 'A situaÃ§Ã£o desta transaÃ§Ã£o nÃ£o permite confirmar um registro agora. Consulte a conexÃ£o novamente quando ela estiver concluÃ­da.';
+                return 'A situação desta transação não permite confirmar um registro agora. Consulte a conexão novamente quando ela estiver concluída.';
             case 'UNSUPPORTED_VALUE':
-                return 'NÃ£o foi possÃ­vel obter um valor confiÃ¡vel em reais. Revise a transaÃ§Ã£o sem registrÃ¡-la como despesa.';
+                return 'Não foi possível obter um valor confiável em reais. Revise a transação sem registrá-la como despesa.';
             default:
-                return 'NÃ£o foi possÃ­vel identificar a natureza desta transaÃ§Ã£o. Revise os dados e escolha um destino antes de continuar.';
+                return 'Não foi possível identificar a natureza desta transação. Revise os dados e escolha um destino antes de continuar.';
         }
     }
 
@@ -540,12 +540,12 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const candidates = this.candidatosDespesa(transaction);
         if (candidates.length > 0) {
             const confirmation = await Swal.fire({
-                title: 'PossÃ­vel despesa jÃ¡ cadastrada',
-                text: 'Uma ou mais despesas parecem corresponder a esta transaÃ§Ã£o. Confira a lista antes de criar outra para evitar duplicidade.',
+                title: 'Possível despesa já cadastrada',
+                text: 'Uma ou mais despesas parecem corresponder a esta transação. Confira a lista antes de criar outra para evitar duplicidade.',
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'Criar outra despesa',
-                cancelButtonText: 'Revisar correspondÃªncias',
+                cancelButtonText: 'Revisar correspondências',
                 confirmButtonColor: '#dc3545'
             });
             if (!confirmation.isConfirmed) return;
@@ -564,8 +564,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const confirmation = await Swal.fire({
             title: reviewedAs ? 'Confirmar despesa e vincular?' : 'Manter e vincular?',
             text: reviewedAs
-                ? `Ao confirmar esta movimentaÃ§Ã£o como despesa, a despesa â€œ${candidate.description}â€ serÃ¡ mantida sem alteraÃ§Ãµes e vinculada Ã  transaÃ§Ã£o bancÃ¡ria.${transaction.status?.toUpperCase() === 'PENDING' ? ' O banco ainda marca a transaÃ§Ã£o como pendente; valor e data podem mudar.' : ''}`
-                : `A despesa â€œ${candidate.description}â€ serÃ¡ mantida sem alteraÃ§Ãµes e vinculada Ã  transaÃ§Ã£o bancÃ¡ria.`,
+                ? `Ao confirmar esta movimentação como despesa, a despesa “${candidate.description}” será mantida sem alterações e vinculada à transação bancária.${transaction.status?.toUpperCase() === 'PENDING' ? ' O banco ainda marca a transação como pendente; valor e data podem mudar.' : ''}`
+                : `A despesa “${candidate.description}” será mantida sem alterações e vinculada à transação bancária.`,
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Manter e vincular',
@@ -596,11 +596,11 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const novaData = this.obterDataCivil(transaction.date);
         const novoValor = this.valorEmReaisOpenFinance(transaction);
         const confirmation = await Swal.fire({
-            title: 'Confirmar substituiÃ§Ã£o da despesa',
+            title: 'Confirmar substituição da despesa',
             html: `<div class="ym-openfinance-diff">
                 <p class="ym-openfinance-diff__intro">Confira os dados da despesa antes de substituir:</p>
                 <div class="ym-openfinance-diff__field">
-                    <h3>DescriÃ§Ã£o</h3>
+                    <h3>Descrição</h3>
                     <div class="ym-openfinance-diff__values">
                         <div><span>Atual</span><strong>${this.escaparHtml(candidate.description)}</strong></div>
                         <div><span>Open Finance</span><strong>${this.escaparHtml(transaction.description)}</strong></div>
@@ -621,10 +621,10 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     </div>
                 </div>
                 <p class="ym-openfinance-diff__summary">${reviewedAs
-                    ? 'Ao confirmar, vocÃª classifica esta transaÃ§Ã£o como despesa e substitui descriÃ§Ã£o, data e valor do lanÃ§amento atual.'
-                    : 'Ao confirmar, vocÃª substitui descriÃ§Ã£o, data e valor do lanÃ§amento atual.'} A conta e a categoria permanecem como estÃ£o.</p>
+                    ? 'Ao confirmar, você classifica esta transação como despesa e substitui descrição, data e valor do lançamento atual.'
+                    : 'Ao confirmar, você substitui descrição, data e valor do lançamento atual.'} A conta e a categoria permanecem como estão.</p>
                 ${transaction.status?.toUpperCase() === 'PENDING'
-                    ? '<p class="ym-openfinance-diff__warning">A transaÃ§Ã£o ainda estÃ¡ pendente no banco. Valor e data podem mudar quando ela for concluÃ­da.</p>'
+                    ? '<p class="ym-openfinance-diff__warning">A transação ainda está pendente no banco. Valor e data podem mudar quando ela for concluída.</p>'
                     : ''}
             </div>`,
             customClass: { popup: 'ym-openfinance-replace-popup' },
@@ -667,13 +667,13 @@ export class DespesasComponent implements OnInit, OnDestroy {
     textoStatusOpenFinance(transaction: PluggyTransactionPreview): string {
         if (transaction.registrationStatus === 'REGISTERED') {
             return transaction.registeredRecordType === 'revenue'
-                ? 'JÃ¡ cadastrada como receita'
-                : 'JÃ¡ cadastrada como despesa';
+                ? 'Já cadastrada como receita'
+                : 'Já cadastrada como despesa';
         }
         if (!this.isTransacaoImportavel(transaction)) return transaction.importUnavailableReason
-            || 'A transaÃ§Ã£o estÃ¡ pendente ou nÃ£o pode ser classificada como despesa.';
+            || 'A transação está pendente ou não pode ser classificada como despesa.';
         const count = this.candidatosDespesa(transaction).length;
-        return count > 0 ? `${count} possÃ­vel(is) correspondÃªncia(s) manual(is)` : 'Ainda nÃ£o cadastrada';
+        return count > 0 ? `${count} possível(is) correspondência(s) manual(is)` : 'Ainda não cadastrada';
     }
 
     private executarReconciliacao(
@@ -688,7 +688,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.carregarTransacoesOpenFinance();
                     if (recarregarDespesas) this.carregarDespesas();
                     void Swal.fire({
-                        title: 'ReconciliaÃ§Ã£o concluÃ­da',
+                        title: 'Reconciliação concluída',
                         text: request.action === 'link'
                             ? 'A despesa existente foi mantida e vinculada.'
                             : 'A despesa foi atualizada com os dados revisados.',
@@ -698,7 +698,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 },
                 error: (error) => {
                     void Swal.fire({
-                        title: 'NÃ£o foi possÃ­vel concluir',
+                        title: 'Não foi possível concluir',
                         text: this.mensagemErroOpenFinance(error),
                         icon: 'error',
                         confirmButtonText: 'Entendi'
@@ -760,15 +760,15 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     private mensagemErroOpenFinance(error: any): string {
         const code = error?.error?.code;
-        if (code === 'consent_expired') return 'A autorizaÃ§Ã£o do Open Finance expirou. Reconecte a instituiÃ§Ã£o e tente novamente.';
-        if (code === 'candidate_changed') return 'A despesa mudou desde a comparaÃ§Ã£o. Atualize a lista e revise a correspondÃªncia novamente.';
-        if (code === 'already_registered') return 'Esta transaÃ§Ã£o jÃ¡ foi cadastrada. A lista serÃ¡ atualizada.';
-        if (code === 'duplicate_confirmation_required') return 'HÃ¡ uma possÃ­vel despesa correspondente. Revise a candidata ou confirme a criaÃ§Ã£o separada.';
-        if (error?.status === 409) return 'Esta transaÃ§Ã£o ou despesa jÃ¡ foi vinculada. Atualize a lista antes de tentar novamente.';
-        if (error?.status === 403) return 'Sua sessÃ£o nÃ£o tem acesso a esta integraÃ§Ã£o.';
-        if (error?.status === 503) return 'O Meu Pluggy ainda nÃ£o estÃ¡ configurado no servidor. Acesse Open Finance para conferir a configuraÃ§Ã£o antes de consultar as transaÃ§Ãµes.';
-        if (error?.status === 502 || error?.status === 0) return 'A instituiÃ§Ã£o estÃ¡ indisponÃ­vel no momento. Tente novamente em alguns instantes.';
-        return error?.error?.message || 'NÃ£o foi possÃ­vel carregar ou salvar as transaÃ§Ãµes Open Finance. Tente novamente.';
+        if (code === 'consent_expired') return 'A autorização do Open Finance expirou. Reconecte a instituição e tente novamente.';
+        if (code === 'candidate_changed') return 'A despesa mudou desde a comparação. Atualize a lista e revise a correspondência novamente.';
+        if (code === 'already_registered') return 'Esta transação já foi cadastrada. A lista será atualizada.';
+        if (code === 'duplicate_confirmation_required') return 'Há uma possível despesa correspondente. Revise a candidata ou confirme a criação separada.';
+        if (error?.status === 409) return 'Esta transação ou despesa já foi vinculada. Atualize a lista antes de tentar novamente.';
+        if (error?.status === 403) return 'Sua sessão não tem acesso a esta integração.';
+        if (error?.status === 503) return 'O Meu Pluggy ainda não está configurado no servidor. Acesse Open Finance para conferir a configuração antes de consultar as transações.';
+        if (error?.status === 502 || error?.status === 0) return 'A instituição está indisponível no momento. Tente novamente em alguns instantes.';
+        return error?.error?.message || 'Não foi possível carregar ou salvar as transações Open Finance. Tente novamente.';
     }
 
     abrirOpenFinance(): void {
@@ -809,7 +809,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.cancelarEdicaoSugestao();
                 },
                 error: (erro) => {
-                    console.error('Erro ao carregar sugestÃµes recorrentes', erro);
+                    console.error('Erro ao carregar sugestões recorrentes', erro);
                     this.sugestoesRecorrentes = [];
                     this.carregandoSugestoesRecorrentes = false;
                 }
@@ -824,15 +824,15 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     obterTituloAdicionarDespesa(recorrencia: DespesaRecorrenteResponse): string {
-        if (this.carregandoSugestoesRecorrentes) return 'Carregando sugestÃµes recorrentes';
+        if (this.carregandoSugestoesRecorrentes) return 'Carregando sugestões recorrentes';
         if (this.salvandoSugestaoRecorrente) return 'Adicionando despesa recorrente';
-        if (!recorrencia.ativa) return 'Ative a recorrÃªncia para adicionar uma despesa';
+        if (!recorrencia.ativa) return 'Ative a recorrência para adicionar uma despesa';
 
         const sugestao = this.obterSugestaoRecorrencia(recorrencia.id);
         if (sugestao?.status === 'Pendente') return `Adicionar despesa: ${recorrencia.descricao}`;
-        if (sugestao?.status === 'Confirmada') return 'Despesa deste mÃªs jÃ¡ adicionada';
-        if (sugestao?.status === 'Ignorada') return 'SugestÃ£o deste mÃªs foi ignorada';
-        return 'Nenhuma sugestÃ£o pendente para esta recorrÃªncia neste mÃªs';
+        if (sugestao?.status === 'Confirmada') return 'Despesa deste mês já adicionada';
+        if (sugestao?.status === 'Ignorada') return 'Sugestão deste mês foi ignorada';
+        return 'Nenhuma sugestão pendente para esta recorrência neste mês';
     }
 
     adicionarRecorrenciaComoDespesa(recorrencia: DespesaRecorrenteResponse) {
@@ -856,7 +856,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 },
                 error: (erro) => {
                     if (revision !== this.loadRevision) return;
-                    console.error('Erro ao carregar despesas por referÃªncia', erro);
+                    console.error('Erro ao carregar despesas por referência', erro);
                     this.aplicarErroCarregamento();
                 }
             });
@@ -969,7 +969,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     // ==============================================================
-    // NAVEGAÃ‡ÃƒO
+    // NAVEGAÇÃO
     // ==============================================================
 
     public mudarMes(direcao: number) {
@@ -1008,7 +1008,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             },
             error: () => {
                 if (revision !== this.resumoFaturaRevision) return;
-                this.erroResumoFatura = 'NÃ£o foi possÃ­vel consultar a fatura. Tente novamente.';
+                this.erroResumoFatura = 'Não foi possível consultar a fatura. Tente novamente.';
                 this.carregandoResumoFatura = false;
             }
         });
@@ -1018,7 +1018,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         if (!this.regraAtiva('despesas.conciliacao-fatura-cartao') || !this.contaConciliacaoId || !this.conciliacaoFaturaService || this.salvandoValorFatura) return;
         const valor = this.valorFaturaInput;
         if (valor === null || !Number.isFinite(valor) || valor < 0 || Math.abs(Math.round(valor * 100) - valor * 100) > 1e-7) {
-            this.erroResumoFatura = 'Informe um valor nÃ£o negativo com atÃ© dois centavos.';
+            this.erroResumoFatura = 'Informe um valor não negativo com até dois centavos.';
             return;
         }
         const revision = ++this.resumoFaturaRevision;
@@ -1038,7 +1038,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             error: () => {
                 this.salvandoValorFatura = false;
                 if (revision !== this.resumoFaturaRevision) return;
-                this.erroResumoFatura = 'NÃ£o foi possÃ­vel salvar o valor da fatura. Tente novamente.';
+                this.erroResumoFatura = 'Não foi possível salvar o valor da fatura. Tente novamente.';
             }
         });
     }
@@ -1056,7 +1056,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 },
                 error: () => {
                     this.marcandoConferenciaId = '';
-                    this.erroConferencia = 'NÃ£o foi possÃ­vel salvar a conferÃªncia. Tente novamente.';
+                    this.erroConferencia = 'Não foi possível salvar a conferência. Tente novamente.';
                 }
             });
     }
@@ -1163,7 +1163,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.novaDespesa.idTipoDespesa = tipo.id;
         this.naturezasDespesa = todas.filter(categoria => categoria.categoriaPaiId === tipo.id);
 
-        const natureza = porDescricao(this.naturezasDespesa, 'AlimentaÃ§Ã£o') ?? this.naturezasDespesa[0];
+        const natureza = porDescricao(this.naturezasDespesa, 'Alimentação') ?? this.naturezasDespesa[0];
         if (!natureza) return;
         this.novaDespesa.idNaturezaDespesa = natureza.id;
         this.categoriasEspecificas = todas.filter(categoria => categoria.categoriaPaiId === natureza.id);
@@ -1295,7 +1295,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     nomeCategoriaPaiOpenFinance(category: Categoria): string {
         const all = this.despesaService.todasCategorias;
         const parent = all.find(item => item.id === category.categoriaPaiId);
-        return parent ? `${parent.descricao} â€º ${category.descricao}` : category.descricao;
+        return parent ? `${parent.descricao} › ${category.descricao}` : category.descricao;
     }
 
     private obterProfundidadeCategoria(category: Categoria, categories: Categoria[]): number {
@@ -1362,7 +1362,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 this.carregarSugestoesRecorrentes();
                 Swal.fire({
                     icon: 'success',
-                    title: this.recorrenciaEditandoId ? 'RecorrÃªncia atualizada!' : 'RecorrÃªncia cadastrada!',
+                    title: this.recorrenciaEditandoId ? 'Recorrência atualizada!' : 'Recorrência cadastrada!',
                     timer: 2000,
                     showConfirmButton: false
                 });
@@ -1371,7 +1371,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 this.salvandoRecorrencia = false;
                 Swal.fire({
                     icon: 'error',
-                    title: 'Erro ao salvar recorrÃªncia!',
+                    title: 'Erro ao salvar recorrência!',
                     text: this.extrairMensagemErroSalvar(erro),
                     confirmButtonColor: '#dc3545'
                 });
@@ -1381,8 +1381,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     desativarRecorrencia(recorrencia: DespesaRecorrenteResponse) {
         Swal.fire({
-            title: 'Desativar recorrÃªncia?',
-            text: 'As sugestÃµes futuras deixarÃ£o de ser apresentadas.',
+            title: 'Desativar recorrência?',
+            text: 'As sugestões futuras deixarão de ser apresentadas.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Desativar',
@@ -1399,7 +1399,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                         this.carregarSugestoesRecorrentes();
                         Swal.fire('Desativada!', '', 'success');
                     },
-                    error: () => Swal.fire('Erro!', 'NÃ£o foi possÃ­vel desativar a recorrÃªncia.', 'error')
+                    error: () => Swal.fire('Erro!', 'Não foi possível desativar a recorrência.', 'error')
                 });
         });
     }
@@ -1408,7 +1408,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const hoje = new Date().toISOString().split('T')[0];
 
         Swal.fire({
-            title: 'Encerrar recorrÃªncia',
+            title: 'Encerrar recorrência',
             input: 'date',
             inputValue: this.normalizarDataInput(recorrencia.dataTermino) || hoje,
             showCancelButton: true,
@@ -1426,7 +1426,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                         this.carregarSugestoesRecorrentes();
                         Swal.fire('Encerrada!', '', 'success');
                     },
-                    error: () => Swal.fire('Erro!', 'NÃ£o foi possÃ­vel encerrar a recorrÃªncia.', 'error')
+                    error: () => Swal.fire('Erro!', 'Não foi possível encerrar a recorrência.', 'error')
                 });
         });
     }
@@ -1510,7 +1510,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.salvandoSugestaoRecorrente = false;
                     Swal.fire({
                         icon: 'error',
-                        title: 'Erro ao confirmar sugestÃ£o!',
+                        title: 'Erro ao confirmar sugestão!',
                         text: this.extrairMensagemErroSalvar(erro),
                         confirmButtonColor: '#dc3545'
                     });
@@ -1522,8 +1522,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
         if (this.salvandoSugestaoRecorrente || sugestao.status !== 'Pendente') return;
 
         Swal.fire({
-            title: 'Ignorar sugestÃ£o?',
-            text: 'Essa sugestÃ£o mensal serÃ¡ cancelada, sem afetar os prÃ³ximos meses.',
+            title: 'Ignorar sugestão?',
+            text: 'Essa sugestão mensal será cancelada, sem afetar os próximos meses.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Ignorar',
@@ -1544,7 +1544,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     },
                     error: () => {
                         this.salvandoSugestaoRecorrente = false;
-                        Swal.fire('Erro!', 'NÃ£o foi possÃ­vel ignorar a sugestÃ£o.', 'error');
+                        Swal.fire('Erro!', 'Não foi possível ignorar a sugestão.', 'error');
                     }
                 });
         });
@@ -1848,7 +1848,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const payload = this.montarPayloadDespesa();
 
         if (this.transacaoOpenFinanceEmRevisao && !this.openFinanceService) {
-            this.mostrarErro(new Error('O serviÃ§o Open Finance nÃ£o estÃ¡ disponÃ­vel.'));
+            this.mostrarErro(new Error('O serviço Open Finance não está disponível.'));
             return;
         }
 
@@ -1904,8 +1904,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 if (this.transacaoOpenFinanceEmRevisao
                     && erro?.error?.code === 'duplicate_confirmation_required') {
                     void Swal.fire({
-                        title: 'PossÃ­vel duplicidade encontrada',
-                        text: 'Uma despesa correspondente apareceu durante a revisÃ£o. Confirme se deseja criar outra ou volte para comparar os registros.',
+                        title: 'Possível duplicidade encontrada',
+                        text: 'Uma despesa correspondente apareceu durante a revisão. Confirme se deseja criar outra ou volte para comparar os registros.',
                         icon: 'warning',
                         showCancelButton: true,
                         confirmButtonText: 'Criar outra despesa',
@@ -1992,7 +1992,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 error: () => Swal.fire({
                     icon: 'error',
                     title: 'Erro!',
-                    text: 'NÃ£o foi possÃ­vel salvar todas as despesas do lote.',
+                    text: 'Não foi possível salvar todas as despesas do lote.',
                     confirmButtonColor: '#dc3545'
                 })
             });
@@ -2160,7 +2160,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     private mostrarAlertaParcelamentoInvalido() {
         Swal.fire({
             icon: 'warning',
-            title: 'Parcelamento invÃ¡lido!',
+            title: 'Parcelamento inválido!',
             text: 'Informe um valor maior que zero e uma quantidade de parcelas entre 1 e 120.',
             confirmButtonColor: '#d4af37'
         });
@@ -2171,9 +2171,9 @@ export class DespesasComponent implements OnInit, OnDestroy {
             && (!this.categoriaOpenFinanceNovaDescricao.trim() || !this.categoriaOpenFinanceNovaParentId);
         Swal.fire({
             icon: 'warning',
-            title: 'Campos obrigatÃ³rios!',
+            title: 'Campos obrigatórios!',
             text: missingNewCategory
-                ? 'Informe o nome da categoria e onde ela serÃ¡ adicionada, alÃ©m dos outros campos obrigatÃ³rios.'
+                ? 'Informe o nome da categoria e onde ela será adicionada, além dos outros campos obrigatórios.'
                 : 'Preencha todos os campos.',
             confirmButtonColor: '#d4af37'
         });
@@ -2196,7 +2196,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         Swal.fire({
             icon: 'error',
             title: 'Erro ao salvar parcelamento!',
-            text: 'NÃ£o foi possÃ­vel criar todas as parcelas. Revise os dados e tente novamente.',
+            text: 'Não foi possível criar todas as parcelas. Revise os dados e tente novamente.',
             confirmButtonColor: '#dc3545'
         });
     }
@@ -2209,13 +2209,13 @@ export class DespesasComponent implements OnInit, OnDestroy {
         };
 
         if (httpError.status === 401) {
-            return 'SessÃ£o expirada. FaÃ§a login novamente.';
+            return 'Sessão expirada. Faça login novamente.';
         }
 
         return httpError.error?.errors?.Mensagens?.join(', ') ||
             httpError.error?.message ||
             httpError.message ||
-            'NÃ£o foi possÃ­vel salvar. Revise os dados e tente novamente.';
+            'Não foi possível salvar. Revise os dados e tente novamente.';
     }
 
     private prepararProximaDespesa() {
@@ -2228,7 +2228,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     obterMesReferenciaTexto(mesReferencia?: string): string {
-        if (!mesReferencia) return 'Sem referÃªncia';
+        if (!mesReferencia) return 'Sem referência';
 
         const data = new Date(`${this.obterMesReferenciaInput(mesReferencia)}-01T00:00:00`);
         return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
@@ -2308,8 +2308,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     deletarDespesa(id: string) {
         Swal.fire({
-            title: 'Deletar?', text: 'NÃ£o pode ser desfeito.', icon: 'warning',
-            showCancelButton: true, confirmButtonText: 'Sim', cancelButtonText: 'NÃ£o',
+            title: 'Deletar?', text: 'Não pode ser desfeito.', icon: 'warning',
+            showCancelButton: true, confirmButtonText: 'Sim', cancelButtonText: 'Não',
             confirmButtonColor: '#dc3545'
         }).then(result => {
             if (result.isConfirmed) {
@@ -2328,7 +2328,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     // ==============================================================
-    // TRILHA & GAMIFICAÃ‡ÃƒO
+    // TRILHA & GAMIFICAÇÃO
     // ==============================================================
 
     verificarTrilhaOrganizador() {
