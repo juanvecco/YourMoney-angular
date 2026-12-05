@@ -311,7 +311,10 @@
                 <div class="ym-reserve-row" role="row" *ngFor="let projecao of projecoesReserva">
                     <div class="ym-reserve-income" role="cell">
                         <strong>{{ projecao.descricao }}</strong>
-                        <span>{{ projecao.contaDescricao }}<ng-container *ngIf="projecao.ehSalario"> · Salário</ng-container></span>
+                        <span>
+                            {{ projecao.contaDescricao }}<ng-container *ngIf="projecao.ehSalario"> · Salário</ng-container>
+                            <ng-container *ngIf="projecao.aindaNaoComecou"> · começa em {{ formatarMesInicio(projecao.dataInicio) }}</ng-container>
+                        </span>
                     </div>
                     <span role="cell">{{ projecao.valorMensal | financialValue }}</span>
                     <strong role="cell">{{ projecao.valorSeisMeses | financialValue }}</strong>

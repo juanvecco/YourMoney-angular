@@ -70,6 +70,8 @@ export interface ProjecaoReservaEmergenciaItem {
   descricao: string;
   contaDescricao: string;
   ehSalario: boolean;
+  dataInicio: string;
+  aindaNaoComecou: boolean;
   valorMensal: number;
   valorSeisMeses: number;
   valorDozeMeses: number;

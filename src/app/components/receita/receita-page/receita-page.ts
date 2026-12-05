@@ -369,6 +369,20 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             });
     }
 
+    formatarMesInicio(dataInicio: string): string {
+        const match = /^(\d{4})-(\d{2})/.exec(dataInicio ?? '');
+        if (!match) return '';
+
+        const ano = Number(match[1]);
+        const mes = Number(match[2]);
+        if (mes < 1 || mes > 12) return '';
+
+        return new Intl.DateTimeFormat('pt-BR', {
+            month: 'long',
+            year: 'numeric'
+        }).format(new Date(ano, mes - 1, 1));
+    }
+
     carregarReceitas() {
         const revision = ++this.loadRevision;
         const mes = this.mesAtual.getMonth() + 1;

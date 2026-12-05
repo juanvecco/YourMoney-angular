@@ -70,6 +70,8 @@ describe('ReceitaRecorrenteService', () => {
     service.obterProjecaoReserva().subscribe(response => {
       expect(response.itens[0].valorSeisMeses).toBe(30000);
       expect(response.itens[0].valorDozeMeses).toBe(60000);
+      expect(response.itens[0].dataInicio).toBe('2027-02-01T00:00:00');
+      expect(response.itens[0].aindaNaoComecou).toBeTrue();
     });
 
     const request = httpMock.expectOne(`${baseUrl}/reserva-emergencia`);
@@ -80,6 +82,8 @@ describe('ReceitaRecorrenteService', () => {
         descricao: 'Salário principal',
         contaDescricao: 'Principal',
         ehSalario: true,
+        dataInicio: '2027-02-01T00:00:00',
+        aindaNaoComecou: true,
         valorMensal: 5000,
         valorSeisMeses: 30000,
         valorDozeMeses: 60000
