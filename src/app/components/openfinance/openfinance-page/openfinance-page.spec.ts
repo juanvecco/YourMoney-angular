@@ -483,6 +483,44 @@ describe('OpenFinancePageComponent', () => {
     }), carteira.id);
   });
 
+  it('sends an explicit revenue decision for an uncertain credit transaction from Connections', () => {
+    const uncertainCredit = {
+      transactionId: 'uncertain-credit',
+      direction: 'CREDIT',
+      status: 'POSTED',
+      classification: 'REVIEW',
+      classificationReason: 'CONFLICTING_SIGNALS',
+      importable: true,
+      registrationStatus: 'PENDING',
+      description: 'Recebimento de cliente',
+      amount: 350,
+      currencyCode: 'BRL',
+      date: '2026-11-24T12:00:00Z'
+    } as PluggyTransactionPreview;
+    component.transacaoEmRevisao = uncertainCredit;
+    expect(component.transacaoExigeClassificacaoManual(uncertainCredit)).toBeTrue();
+    component.formImportacao = {
+      ...component.formImportacao,
+      recordType: 'revenue',
+      descricao: uncertainCredit.description,
+      valor: 350,
+      data: '2026-11-24',
+      idContaFinanceira: 'account-1',
+      naturezaReceita: 'RendaDisponivel'
+    };
+    spyOn(component, 'carregarDadosPluggy');
+
+    component.confirmarImportacaoTransacao();
+
+    expect(openFinanceService.importarTransacaoPluggy).toHaveBeenCalledWith(jasmine.objectContaining({
+      transactionId: 'uncertain-credit',
+      recordType: 'revenue',
+      reviewedClassification: 'revenue',
+      idContaFinanceira: 'account-1',
+      natureza: 'RendaDisponivel'
+    }), carteira.id);
+  });
+
   it('saves a manual Nubank link for a generic Platinum source and uses it in review', async () => {
     const source = { connectionId: 'connection-1', accountId: 'pluggy-platinum',
       institutionName: 'MeuPluggy', name: 'platinum', linkedContaFinanceiraId: null } as any;

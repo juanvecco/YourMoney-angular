@@ -731,8 +731,8 @@ export class OpenFinancePageComponent implements OnInit {
     const request: PluggyTransactionImportRequest = {
       transactionId: transacao.transactionId,
       recordType,
-      ...(recordType === 'expense' && transacao.classification === 'REVIEW'
-        ? { reviewedClassification: 'expense' as const }
+      ...(transacao.classification === 'REVIEW'
+        ? { reviewedClassification: recordType }
         : {}),
       description: this.formImportacao.descricao.trim(),
       amount: this.formImportacao.valor,
