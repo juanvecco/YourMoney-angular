@@ -11,6 +11,7 @@
       <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null" (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
       <button type="button" [class.active]="secao === 'seguranca'" [attr.aria-current]="secao === 'seguranca' ? 'page' : null" (click)="selecionarSecao('seguranca')"><i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso</button>
       <button type="button" [class.active]="secao === 'objetivos'" [attr.aria-current]="secao === 'objetivos' ? 'page' : null" (click)="selecionarSecao('objetivos')"><i class="bi bi-bullseye" aria-hidden="true"></i>Objetivos</button>
+      <button type="button" [class.active]="secao === 'cobranca'" [attr.aria-current]="secao === 'cobranca' ? 'page' : null" (click)="selecionarSecao('cobranca')"><i class="bi bi-credit-card" aria-hidden="true"></i>Plano e cobrança</button>
     </nav>
 
     <div class="settings-feedback" aria-live="polite">
@@ -33,6 +34,87 @@
         }
         @if (erroObjetivos) { <p role="alert" class="ym-chip ym-negative">{{ erroObjetivos }}</p> }
         @if (sucessoObjetivos) { <p role="status" class="ym-chip ym-positive">{{ sucessoObjetivos }}</p> }
+      </section>
+    }
+
+    @if (secao === 'cobranca') {
+      <section class="ym-card ym-card-pad billing-settings" aria-labelledby="billingTitle">
+        <div class="ym-section-header">
+          <div>
+            <h2 id="billingTitle" class="ym-section-title">Plano e cobrança</h2>
+            <p>Consulte sua assinatura e veja as condições antes de iniciar um pagamento.</p>
+          </div>
+          <button type="button" class="ym-button secondary" (click)="carregarCobranca()" [disabled]="carregandoCobranca">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>{{ carregandoCobranca ? 'Atualizando...' : 'Atualizar' }}
+          </button>
+        </div>
+
+        @if (avisoRetornoCobranca) { <p class="ym-chip ym-warning" role="status" aria-live="polite">{{ avisoRetornoCobranca }}</p> }
+        @if (erroCobranca) { <p class="ym-chip ym-negative" role="alert">{{ erroCobranca }}</p> }
+        @if (carregandoCobranca && !cobranca) { <p role="status">Carregando sua situação de cobrança...</p> }
+        @else if (cobranca) {
+          @if (cobranca.assinatura) {
+            <div class="billing-status" aria-live="polite">
+              <p><strong>Situação:</strong> {{ rotuloStatusCobranca(cobranca.assinatura.status) }}</p>
+              @if (cobranca.assinatura.situacaoPagamento !== 'nao_iniciado') {
+                <p><strong>Última cobrança:</strong> {{ rotuloPagamentoCobranca(cobranca.assinatura.situacaoPagamento) }}</p>
+              }
+              <p><strong>Valor:</strong> {{ cobranca.assinatura.valor | currency:'BRL':'symbol':'1.2-2':'pt-BR' }} por mês</p>
+              @if (cobranca.assinatura.proximaCobranca && cobranca.assinatura.status !== 'cancelada') {
+                <p><strong>Próxima cobrança:</strong> {{ cobranca.assinatura.proximaCobranca | date:'dd/MM/yyyy':'':'pt-BR' }}</p>
+              }
+              @if (cobranca.assinatura.status === 'cancelada') {
+                <p role="status">Assinatura encerrada. Cobranças pendentes ou vencidas da recorrência foram removidas pelo Asaas. Pagamentos já confirmados permanecem registrados.</p>
+              }
+              @if (cobranca.assinatura.status === 'aguardando_pagamento') {
+                <p>O pagamento ainda não foi confirmado. Se você já concluiu o Checkout, aguarde a atualização.</p>
+                @if (cobranca.cobrancaDisponivel) {
+                  <button type="button" class="ym-button primary" (click)="iniciarCheckout()" [disabled]="iniciandoCheckout">
+                    {{ iniciandoCheckout ? 'Abrindo...' : 'Retomar pagamento' }}
+                  </button>
+                }
+              }
+              @if (cobranca.assinatura.status === 'aguardando_assinatura') {
+                <p>Recebemos o resultado do pagamento e estamos confirmando a assinatura. Não inicie outro pagamento agora.</p>
+              }
+              @if (cobranca.assinatura.status === 'criacao_inconclusiva') {
+                <p>O provedor ainda não confirmou se o pagamento foi iniciado. Não tente pagar novamente; entre em contato com o suporte se essa mensagem continuar.</p>
+              }
+              @if (cobranca.assinatura.status === 'cancelamento_pendente') {
+                <p>Recebemos seu pedido e estamos aguardando a confirmação de que a renovação foi interrompida.</p>
+              }
+              @if (cobranca.assinatura.situacaoPagamento === 'em_atraso' || cobranca.assinatura.situacaoPagamento === 'recusado') {
+                <p>A cobrança não foi concluída. Consulte os detalhes do pagamento no Asaas ou fale com o suporte do YourMoney.</p>
+                @if (cobranca.assinatura.linkPagamento && checkoutAsaasSeguro(cobranca.assinatura.linkPagamento)) {
+                  <a class="ym-button secondary" [href]="cobranca.assinatura.linkPagamento" target="_blank" rel="noopener noreferrer">Abrir detalhes no Asaas</a>
+                }
+              }
+              @if (cobranca.assinatura.status === 'ativa' && cobranca.assinatura.podeCancelar) {
+                <button type="button" class="ym-button secondary" (click)="solicitarCancelamento()" [disabled]="solicitandoCancelamento">
+                    {{ solicitandoCancelamento ? 'Enviando pedido...' : 'Encerrar assinatura' }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (cobranca.oferta) {
+            <div class="billing-offer">
+              <h3>Assinatura mensal</h3>
+              <p class="billing-offer__price">{{ cobranca.oferta.valor | currency:'BRL':'symbol':'1.2-2':'pt-BR' }} por mês</p>
+              <p>{{ cobranca.oferta.descricao }}. A cobrança se renova todo mês no cartão de crédito.</p>
+              <p>Primeira cobrança prevista para {{ cobranca.oferta.primeiraCobranca | date:'dd/MM/yyyy':'':'pt-BR' }}. Você pode pedir o cancelamento da renovação nas Configurações.</p>
+              <p>O pagamento é feito em uma página segura do Asaas. O YourMoney não recebe os dados completos do seu cartão.</p>
+              <button type="button" class="ym-button primary" (click)="iniciarCheckout()" [disabled]="iniciandoCheckout">
+                {{ iniciandoCheckout ? 'Abrindo pagamento...' : 'Continuar para pagamento' }}
+              </button>
+            </div>
+          } @else if (!cobranca.assinatura) {
+            <div class="billing-unavailable" role="status">
+              <h3>A contratação ainda não está disponível</h3>
+              <p>Quando estiver pronta, mostraremos o valor e as condições antes de você confirmar. Nenhuma cobrança foi iniciada.</p>
+            </div>
+          }
+        }
       </section>
     }
 

@@ -17,9 +17,11 @@ import { AuthService } from '../../../services/auth.service';
 import { ExternalAccountLinkStatus, PendingGoogleLink, OnboardingGoal } from '../../../models/auth.model';
 import { PluggyExpenseCategoryMapping, PluggyProviderCategory } from '../../../models/pluggy.model';
 import { OpenFinanceService } from '../../../services/openfinance';
+import { CobrancaService } from '../../../services/cobranca.service';
+import { CobrancaResumo } from '../../../models/cobranca.model';
 import { map, of, switchMap } from 'rxjs';
 
-type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos';
+type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos' | 'cobranca';
 
 @Component({
   selector: 'app-configuracao-page',
@@ -80,6 +82,12 @@ export class ConfiguracaoPageComponent implements OnInit {
   erroCorrespondencias = '';
   sucessoCorrespondencias = '';
   private correspondenciasCarregadas = false;
+  cobranca: CobrancaResumo | null = null;
+  carregandoCobranca = false;
+  iniciandoCheckout = false;
+  solicitandoCancelamento = false;
+  erroCobranca = '';
+  avisoRetornoCobranca = '';
 
   constructor(
     private readonly categoriaService: CategoriaService,
@@ -87,6 +95,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     private readonly feedback: FeedbackService,
     private readonly regraNegocioService: RegraNegocioService,
     private readonly authService: AuthService,
+    private readonly cobrancaService: CobrancaService,
     @Optional() private readonly route: ActivatedRoute | null = null,
     @Optional() private readonly router: Router | null = null,
     @Optional() private readonly openFinanceService: OpenFinanceService | null = null,
@@ -94,7 +103,11 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   ngOnInit(): void {
     const secaoSolicitada = this.route?.snapshot.queryParamMap.get('secao');
-    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca' || secaoSolicitada === 'objetivos') this.secao = secaoSolicitada;
+    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca' || secaoSolicitada === 'objetivos' || secaoSolicitada === 'cobranca') this.secao = secaoSolicitada;
+    const retornoCobranca = this.route?.snapshot.queryParamMap.get('asaas');
+    if (retornoCobranca === 'confirmando') this.avisoRetornoCobranca = 'Voltamos do pagamento. Estamos aguardando a confirmação do Asaas; não pague novamente agora.';
+    else if (retornoCobranca === 'cancelado') this.avisoRetornoCobranca = 'Você voltou sem concluir o pagamento. Nenhuma assinatura foi confirmada.';
+    else if (retornoCobranca === 'expirado') this.avisoRetornoCobranca = 'O link de pagamento expirou. Consulte a situação abaixo antes de iniciar outra tentativa.';
     if (secaoSolicitada === 'correspondencias' && this.regraAtiva('openfinance.visivel')) this.secao = 'correspondencias';
     const resultadoGoogle = this.route?.snapshot.queryParamMap.get('google');
     if (resultadoGoogle === 'pendente') this.carregarGooglePendente();
@@ -105,6 +118,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     else if (resultadoGoogle === 'erro') this.erroVinculoGoogle = 'Não foi possível conectar o Google. Sua conta e seus dados continuam inalterados. Tente novamente.';
     this.carregarStatusVinculoGoogle();
     if (this.secao === 'objetivos') this.carregarObjetivos();
+    if (this.secao === 'cobranca') this.carregarCobranca();
     this.carregarCategorias();
     this.carregarContas();
     this.carregarInstituicoesBancarias();
@@ -121,6 +135,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     if (secao === 'regras') this.carregarRegras();
     if (secao === 'seguranca') this.carregarStatusVinculoGoogle();
     if (secao === 'objetivos') this.carregarObjetivos();
+    if (secao === 'cobranca') this.carregarCobranca();
     if (secao === 'correspondencias' && !this.carregandoCategorias) this.carregarCorrespondenciasPluggy();
   }
 
@@ -152,6 +167,116 @@ export class ConfiguracaoPageComponent implements OnInit {
   }
 
   limparObjetivos(): void { this.objetivosIniciais = []; this.salvarObjetivos(); }
+
+  carregarCobranca(): void {
+    this.carregandoCobranca = true;
+    this.erroCobranca = '';
+    this.cobrancaService.obterResumo().subscribe({
+      next: resumo => { this.cobranca = resumo; this.carregandoCobranca = false; },
+      error: () => {
+        this.carregandoCobranca = false;
+        this.erroCobranca = 'Não foi possível consultar a cobrança agora. Tente novamente.';
+      },
+    });
+  }
+
+  iniciarCheckout(): void {
+    if (this.iniciandoCheckout) return;
+    this.iniciandoCheckout = true;
+    this.erroCobranca = '';
+    this.cobrancaService.iniciarCheckout().subscribe({
+      next: response => {
+        if (!this.checkoutAsaasSeguro(response.checkoutUrl)) {
+          this.iniciandoCheckout = false;
+          this.erroCobranca = 'O endereço de pagamento não pôde ser validado. Nenhum dado foi enviado. Tente novamente mais tarde.';
+          return;
+        }
+        window.location.assign(response.checkoutUrl);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.iniciandoCheckout = false;
+        const mensagem = error.status === 409
+          ? 'Já existe uma tentativa em andamento. Aguarde a confirmação antes de iniciar outra.'
+          : error.status === 503
+            ? 'A contratação ainda não está disponível. Tente novamente mais tarde.'
+            : 'Não foi possível abrir o pagamento. Tente novamente mais tarde.';
+        this.cobrancaService.obterResumo().subscribe({
+          next: resumo => { this.cobranca = resumo; this.erroCobranca = mensagem; },
+          error: () => { this.erroCobranca = mensagem; },
+        });
+      },
+    });
+  }
+
+  async solicitarCancelamento(): Promise<void> {
+    if (this.solicitandoCancelamento || !this.cobranca?.assinatura?.podeCancelar) return;
+    const confirmar = await this.feedback.confirm({
+      kind: 'confirmation',
+      title: 'Encerrar assinatura?',
+      message: 'O Asaas encerrará a assinatura e removerá cobranças pendentes ou vencidas. Pagamentos já confirmados não serão estornados. Seu acesso ao YourMoney não muda por causa deste pedido.',
+      confirmLabel: 'Encerrar assinatura',
+      cancelLabel: 'Manter assinatura',
+      destructive: true,
+    });
+    if (!confirmar) return;
+    this.solicitandoCancelamento = true;
+    this.erroCobranca = '';
+    this.cobrancaService.cancelar().subscribe({
+      next: () => {
+        this.solicitandoCancelamento = false;
+        this.avisoRetornoCobranca = 'Recebemos o pedido. A assinatura e as cobranças pendentes serão atualizadas quando o Asaas confirmar.';
+        this.carregarCobranca();
+      },
+      error: () => {
+        this.solicitandoCancelamento = false;
+        this.erroCobranca = 'Não foi possível confirmar o cancelamento. A renovação ainda pode estar ativa. Tente novamente ou fale com o suporte.';
+      },
+    });
+  }
+
+  rotuloStatusCobranca(status: string): string {
+    const rotulos: Record<string, string> = {
+      criando_checkout: 'Preparando o pagamento',
+      aguardando_pagamento: 'Aguardando pagamento',
+      aguardando_assinatura: 'Pagamento recebido; ativação em confirmação',
+      aguardando_confirmacao: 'Aguardando confirmação',
+      ativa: 'Ativa',
+      cancelamento_pendente: 'Encerramento em confirmação',
+      cancelada: 'Assinatura encerrada',
+      checkout_cancelado: 'Pagamento cancelado',
+      checkout_expirado: 'Link de pagamento expirado',
+      expirada: 'Expirada',
+      falha_confirmada: 'Não foi possível iniciar o pagamento',
+      criacao_inconclusiva: 'Estamos verificando o início do pagamento',
+    };
+    return rotulos[status] ?? 'Em confirmação';
+  }
+
+  rotuloPagamentoCobranca(status: string): string {
+    const rotulos: Record<string, string> = {
+      nao_iniciado: 'Nenhuma cobrança iniciada',
+      aguardando_pagamento: 'Aguardando pagamento',
+      em_analise: 'Pagamento em análise',
+      pago: 'Pagamento confirmado',
+      em_atraso: 'Pagamento em atraso',
+      recusado: 'Pagamento não aprovado',
+      estornado: 'Pagamento estornado',
+      estorno_parcial: 'Estorno parcial',
+      em_contestacao: 'Pagamento em contestação',
+      removido: 'Cobrança removida',
+    };
+    return rotulos[status] ?? 'Aguardando confirmação';
+  }
+
+  checkoutAsaasSeguro(value: string): boolean {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password
+        && ['asaas.com', 'www.asaas.com', 'sandbox.asaas.com'].includes(url.hostname);
+    } catch {
+      return false;
+    }
+  }
 
   carregarStatusVinculoGoogle(): void {
     this.carregandoVinculoGoogle = true;
