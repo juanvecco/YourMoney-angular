@@ -19,9 +19,10 @@ import { PluggyExpenseCategoryMapping, PluggyProviderCategory } from '../../../m
 import { OpenFinanceService } from '../../../services/openfinance';
 import { CobrancaService } from '../../../services/cobranca.service';
 import { CobrancaResumo } from '../../../models/cobranca.model';
+import { TextSizePreference, TextSizePreferenceService } from '../../../services/text-size-preference.service';
 import { map, of, switchMap } from 'rxjs';
 
-type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos' | 'cobranca';
+type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos' | 'cobranca' | 'acessibilidade';
 
 @Component({
   selector: 'app-configuracao-page',
@@ -41,6 +42,11 @@ export class ConfiguracaoPageComponent implements OnInit {
     { value: 'cartao', label: 'Conferir fatura' },
     { value: 'objetivos', label: 'Organizar objetivos' },
     { value: 'saldo', label: 'Entender o saldo do mês' },
+  ];
+  readonly opcoesTamanhoTexto: { value: TextSizePreference; label: string; description: string }[] = [
+    { value: 'standard', label: 'Padrão', description: 'Use o tamanho original do YourMoney.' },
+    { value: 'large', label: 'Grande', description: 'Aumente o texto e os controles.' },
+    { value: 'extraLarge', label: 'Muito grande', description: 'Use a maior ampliação disponível.' },
   ];
   objetivosIniciais: OnboardingGoal[] = [];
   carregandoObjetivos = false;
@@ -96,6 +102,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     private readonly regraNegocioService: RegraNegocioService,
     private readonly authService: AuthService,
     private readonly cobrancaService: CobrancaService,
+    readonly textSizePreference: TextSizePreferenceService,
     @Optional() private readonly route: ActivatedRoute | null = null,
     @Optional() private readonly router: Router | null = null,
     @Optional() private readonly openFinanceService: OpenFinanceService | null = null,
@@ -103,7 +110,7 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   ngOnInit(): void {
     const secaoSolicitada = this.route?.snapshot.queryParamMap.get('secao');
-    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca' || secaoSolicitada === 'objetivos' || secaoSolicitada === 'cobranca') this.secao = secaoSolicitada;
+    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca' || secaoSolicitada === 'objetivos' || secaoSolicitada === 'cobranca' || secaoSolicitada === 'acessibilidade') this.secao = secaoSolicitada;
     const retornoCobranca = this.route?.snapshot.queryParamMap.get('asaas');
     if (retornoCobranca === 'confirmando') this.avisoRetornoCobranca = 'Voltamos do pagamento. Estamos aguardando a confirmação do Asaas; não pague novamente agora.';
     else if (retornoCobranca === 'cancelado') this.avisoRetornoCobranca = 'Você voltou sem concluir o pagamento. Nenhuma assinatura foi confirmada.';
@@ -137,6 +144,14 @@ export class ConfiguracaoPageComponent implements OnInit {
     if (secao === 'objetivos') this.carregarObjetivos();
     if (secao === 'cobranca') this.carregarCobranca();
     if (secao === 'correspondencias' && !this.carregandoCategorias) this.carregarCorrespondenciasPluggy();
+  }
+
+  selecionarTamanhoTexto(value: TextSizePreference): void {
+    this.textSizePreference.setSize(value);
+  }
+
+  rotuloTamanhoTextoAtual(): string {
+    return this.opcoesTamanhoTexto.find(option => option.value === this.textSizePreference.currentSize())?.label ?? 'Padrão';
   }
 
   carregarObjetivos(): void {

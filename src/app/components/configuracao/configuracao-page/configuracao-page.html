@@ -10,6 +10,7 @@
       <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'conexoes'" [attr.aria-current]="secao === 'conexoes' ? 'page' : null" (click)="selecionarSecao('conexoes')"><i class="bi bi-bank" aria-hidden="true"></i>Conexões</button>
       <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null" (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
       <button type="button" [class.active]="secao === 'seguranca'" [attr.aria-current]="secao === 'seguranca' ? 'page' : null" (click)="selecionarSecao('seguranca')"><i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso</button>
+      <button type="button" [class.active]="secao === 'acessibilidade'" [attr.aria-current]="secao === 'acessibilidade' ? 'page' : null" (click)="selecionarSecao('acessibilidade')"><i class="bi bi-universal-access" aria-hidden="true"></i>Acessibilidade</button>
       <button type="button" [class.active]="secao === 'objetivos'" [attr.aria-current]="secao === 'objetivos' ? 'page' : null" (click)="selecionarSecao('objetivos')"><i class="bi bi-bullseye" aria-hidden="true"></i>Objetivos</button>
       <button type="button" [class.active]="secao === 'cobranca'" [attr.aria-current]="secao === 'cobranca' ? 'page' : null" (click)="selecionarSecao('cobranca')"><i class="bi bi-credit-card" aria-hidden="true"></i>Plano e cobrança</button>
     </nav>
@@ -18,6 +19,26 @@
       @if (mensagemErro) { <p class="ym-chip ym-negative" role="alert">{{ mensagemErro }}</p> }
       @if (mensagemSucesso) { <p class="ym-chip ym-positive" role="status">{{ mensagemSucesso }}</p> }
     </div>
+
+    @if (secao === 'acessibilidade') {
+      <section class="ym-card ym-card-pad settings-accessibility" aria-labelledby="accessibilityTitle">
+        <div>
+          <h2 id="accessibilityTitle" class="ym-section-title">Tamanho do texto</h2>
+          <p>Escolha o tamanho mais confortável para ler. A escolha vale em todas as telas deste navegador e pode ser alterada quando quiser.</p>
+        </div>
+        <p class="settings-text-size-current" role="status" aria-live="polite">Tamanho atual: <strong>{{ rotuloTamanhoTextoAtual() }}</strong></p>
+        <div class="settings-text-size-options" role="radiogroup" aria-label="Escolha o tamanho do texto">
+          @for (option of opcoesTamanhoTexto; track option.value) {
+            <label class="settings-text-size-option" [class.active]="textSizePreference.currentSize() === option.value">
+              <input type="radio" name="textSizePreference" [value]="option.value"
+                [checked]="textSizePreference.currentSize() === option.value"
+                (change)="selecionarTamanhoTexto(option.value)">
+              <span class="settings-text-size-option__copy"><strong>{{ option.label }}</strong><small>{{ option.description }}</small></span>
+            </label>
+          }
+        </div>
+      </section>
+    }
 
     @if (secao === 'objetivos') {
       <section class="ym-card ym-card-pad" aria-labelledby="objectivesTitle">

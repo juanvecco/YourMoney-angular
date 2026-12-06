@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { MenuComponent } from './navegacao/menu/menu';
 import { FooterComponent } from './navegacao/footer/footer';
+import { TextSizePreferenceService } from './services/text-size-preference.service';
 
 @Component({
   selector: 'app-root',
@@ -19,7 +20,12 @@ import { FooterComponent } from './navegacao/footer/footer';
 export class AppComponent {
   readonly isAuthPage = signal(false);
 
-  constructor(private readonly router: Router, destroyRef: DestroyRef) {
+  constructor(
+    private readonly router: Router,
+    destroyRef: DestroyRef,
+    textSizePreference: TextSizePreferenceService,
+  ) {
+    textSizePreference.initialize();
     this.updateAuthPage(this.router.url);
     this.router.events
       .pipe(

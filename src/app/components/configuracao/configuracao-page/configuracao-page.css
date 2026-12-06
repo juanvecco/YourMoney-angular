@@ -3,6 +3,16 @@
 .settings-tabs button { min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; gap: .5rem; padding: .6rem 1rem; border: 0; border-radius: var(--ym-radius-sm); color: var(--ym-muted); background: transparent; font-size: 1.125rem; font-weight: 700; white-space: nowrap; }
 .settings-tabs button.active { color: var(--ym-inverse); background: var(--ym-primary); }
 .settings-feedback { min-height: 2rem; }
+.settings-accessibility { display: grid; gap: 1rem; font-size: 1.125rem; }
+.settings-accessibility > div:first-child p { margin: .4rem 0 0; color: var(--ym-muted); line-height: 1.6; }
+.settings-text-size-current { margin: 0; }
+.settings-text-size-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.settings-text-size-option { display: flex; align-items: flex-start; gap: .75rem; min-height: 5rem; padding: 1rem; border: 2px solid var(--ym-border); border-radius: var(--ym-radius-sm); background: var(--ym-surface); cursor: pointer; }
+.settings-text-size-option.active { border-color: var(--ym-primary); background: color-mix(in srgb, var(--ym-primary) 10%, var(--ym-surface)); }
+.settings-text-size-option input { width: 1.35rem; height: 1.35rem; flex: none; margin-top: .15rem; accent-color: var(--ym-primary); }
+.settings-text-size-option__copy { display: grid; gap: .35rem; }
+.settings-text-size-option__copy strong { font-size: 1.125rem; }
+.settings-text-size-option__copy small { color: var(--ym-muted); font-size: 1rem; line-height: 1.45; }
 .billing-settings { display: grid; gap: 1rem; font-size: 1.125rem; }
 .billing-status, .billing-offer, .billing-unavailable { display: grid; gap: .65rem; }
 .billing-status p, .billing-offer p, .billing-unavailable p { margin: 0; line-height: 1.6; }
@@ -71,6 +81,7 @@
 .cdk-drop-list-dragging .category-mapping-target-item:not(.cdk-drop-list-receiving) { border-style: dashed; }
 @media (max-width: 900px) { .category-mapping-workspace { grid-template-columns: 1fr; } .category-mapping-source-list, .category-mapping-target-list { max-height: 50vh; } }
 @media (max-width: 520px) { .category-mapping-intro, .category-mapping-column-heading { flex-direction: column; align-items: stretch; } .category-mapping-actions { grid-template-columns: 1fr; } .category-mapping-actions .ym-button.subtle { grid-column: auto; } }
+@media (max-width: 700px) { .settings-text-size-options { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
   .settings-grid { grid-template-columns: 1fr; }
   .connection-card { grid-template-columns: auto minmax(0, 1fr); }

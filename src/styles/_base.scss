@@ -1,5 +1,7 @@
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-padding-top: 5.5rem; }
+html[data-ym-text-size='large'] { zoom: 1.12; }
+html[data-ym-text-size='extraLarge'] { zoom: 1.25; }
 html, body { min-height: 100%; }
 body {
   margin: 0;
