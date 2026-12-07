@@ -13,6 +13,9 @@ export interface Receita {
   valorAbatidoEmDespesa: number;
   idContaFinanceira?: string | null;
   contaDescricao?: string | null;
+  idCategoria?: string | null;
+  categoriaDescricao?: string | null;
+  categoriaIcone?: string | null;
 }
 
 export interface CriarReceitaRequest {
@@ -23,6 +26,7 @@ export interface CriarReceitaRequest {
   natureza: NaturezaReceita;
   despesaVinculadaId?: string | null;
   idContaFinanceira?: string | null;
+  idCategoria?: string | null;
 }
 
 export interface CriarReceitaResponse extends Receita {

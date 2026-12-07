@@ -8,7 +8,7 @@ import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
 import { AuthService } from '../../../services/auth.service';
 import Swal from 'sweetalert2';
 import { CriarReceitaResponse, Receita } from '../../../models/receita.model';
-import { Despesa } from '../../../models/despesa.model';
+import { Categoria, Despesa } from '../../../models/despesa.model';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
 
@@ -54,7 +54,7 @@ describe('ReceitaPageComponent', () => {
       'atualizarReceita',
       'deletarReceita'
     ]);
-    despesaService = jasmine.createSpyObj<DespesaService>('DespesaService', ['obterPorReferencia', 'listarContas']);
+    despesaService = jasmine.createSpyObj<DespesaService>('DespesaService', ['obterPorReferencia', 'listarContas', 'listarCategorias']);
     receitaRecorrenteService = jasmine.createSpyObj<ReceitaRecorrenteService>('ReceitaRecorrenteService', [
       'listar',
       'obterPorId',
@@ -72,6 +72,7 @@ describe('ReceitaPageComponent', () => {
     receitaService.obterPorReferencia.and.returnValue(of([]));
     despesaService.obterPorReferencia.and.returnValue(of([]));
     despesaService.listarContas.and.returnValue(of([]));
+    despesaService.listarCategorias.and.returnValue(of([]));
     receitaRecorrenteService.listar.and.returnValue(of({ itens: [] }));
     receitaRecorrenteService.listarSugestoes.and.returnValue(of({ mes: 7, ano: 2026, itens: [] }));
     receitaRecorrenteService.obterProjecaoReserva.and.returnValue(of({ itens: [] }));
@@ -119,6 +120,29 @@ describe('ReceitaPageComponent', () => {
     expect(component.estadoCarregamento).toBe('loadedWithData');
   });
 
+  it('loads only income categories and sends the selected category with a manual entry', () => {
+    const categorias: Categoria[] = [
+      { id: 'income-beneficio', descricao: 'Benefício', tipoTransacao: 1, tipoMovimentacao: 'Receita', icone: 'saude' },
+      { id: 'expense-home', descricao: 'Casa', tipoTransacao: 1, tipoMovimentacao: 'Despesa' },
+    ];
+    despesaService.listarCategorias.and.returnValue(of(categorias));
+    component.ngOnInit();
+    expect(component.categoriasReceita.map(item => item.id)).toEqual(['income-beneficio']);
+
+    spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+    receitaService.criarReceita.and.returnValue(of({
+      ...criarReceitaMock(), id: 'income-1', mesReferencia: '2026-07-01', idCategoria: 'income-beneficio'
+    } as CriarReceitaResponse));
+    component.novaReceita = {
+      id: '', descricao: 'Benefício', idContaFinanceira: '', idCategoria: 'income-beneficio',
+      valor: 1500, data: '2026-07-05', mesReferencia: '2026-07', natureza: 'RendaDisponivel', despesaVinculadaId: ''
+    };
+    component.salvarReceita();
+
+    expect(receitaService.criarReceita).toHaveBeenCalledWith(jasmine.objectContaining({ idCategoria: 'income-beneficio' }));
+    component.ngOnDestroy();
+  });
+
   it('shows empty-period and load-error states for receitas', () => {
     component.mesAtual = new Date(2026, 4, 1);
     receitaService.obterPorReferencia.and.returnValue(of([]));
@@ -161,7 +185,8 @@ describe('ReceitaPageComponent', () => {
       data: '2026-06-05',
       mesReferencia: '2026-05',
       natureza: 'RendaDisponivel',
-      despesaVinculadaId: ''
+      despesaVinculadaId: '',
+      idCategoria: ''
     };
 
     component.salvarReceita();
@@ -173,6 +198,7 @@ describe('ReceitaPageComponent', () => {
       mesReferencia: '2026-05-01',
       natureza: 'RendaDisponivel',
       idContaFinanceira: null,
+      idCategoria: null,
       despesaVinculadaId: null
     });
     expect(component.mesAtual.getMonth()).toBe(4);
@@ -198,7 +224,8 @@ describe('ReceitaPageComponent', () => {
       data: '2026-06-05',
       mesReferencia: '2026-06',
       natureza: 'Reembolso',
-      despesaVinculadaId: 'despesa-1'
+      despesaVinculadaId: 'despesa-1',
+      idCategoria: ''
     };
 
     component.salvarReceita();
@@ -210,6 +237,7 @@ describe('ReceitaPageComponent', () => {
       mesReferencia: '2026-06-01',
       natureza: 'Reembolso',
       idContaFinanceira: null,
+      idCategoria: null,
       despesaVinculadaId: 'despesa-1'
     });
   });
@@ -224,7 +252,8 @@ describe('ReceitaPageComponent', () => {
       data: '2026-06-05',
       mesReferencia: '2026-06',
       natureza: 'Reembolso',
-      despesaVinculadaId: ''
+      despesaVinculadaId: '',
+      idCategoria: ''
     };
 
     component.salvarReceita();
@@ -268,7 +297,8 @@ describe('ReceitaPageComponent', () => {
       data: '2026-06-05',
       mesReferencia: '2026-05',
       natureza: 'RendaDisponivel',
-      despesaVinculadaId: ''
+      despesaVinculadaId: '',
+      idCategoria: ''
     };
 
     component.salvarReceita();
@@ -292,7 +322,8 @@ describe('ReceitaPageComponent', () => {
       data: '2026-06-05',
       mesReferencia: '2026-05',
       natureza: 'RendaDisponivel',
-      despesaVinculadaId: ''
+      despesaVinculadaId: '',
+      idCategoria: ''
     };
 
     component.salvarReceita();
@@ -320,7 +351,8 @@ describe('ReceitaPageComponent', () => {
         data: '2026-06-05',
         mesReferencia: '2026-05',
         natureza: 'RendaDisponivel',
-        despesaVinculadaId: ''
+        despesaVinculadaId: '',
+        idCategoria: ''
       };
 
       component.salvarReceita();
@@ -356,7 +388,8 @@ describe('ReceitaPageComponent', () => {
       consideraReservaEmergencia: false,
       dataRecebimento: '2026-07-05',
       dataInicio: '2026-07-01',
-      dataTermino: ''
+      dataTermino: '',
+      idCategoria: 'income-beneficio'
     };
 
     component.salvarRecorrencia();
@@ -365,6 +398,7 @@ describe('ReceitaPageComponent', () => {
       descricao: 'Salário principal',
       ehSalario: true,
       consideraReservaEmergencia: false,
+      idCategoria: 'income-beneficio',
       dataTermino: null
     }));
     expect(receitaRecorrenteService.obterProjecaoReserva).toHaveBeenCalled();

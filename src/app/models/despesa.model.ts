@@ -28,8 +28,13 @@ export interface Categoria {
   id: string;
   descricao: string;
   tipoTransacao: number;
+  tipoMovimentacao?: TipoMovimentacaoCategoria;
+  icone?: CategoriaIcone;
   categoriaPaiId?: string | null;
 }
+
+export type TipoMovimentacaoCategoria = 'Despesa' | 'Receita';
+export type CategoriaIcone = 'casa' | 'saude' | 'alimentacao' | 'transporte' | 'outros';
 
 export interface CriarDespesaRequest {
   descricao: string;

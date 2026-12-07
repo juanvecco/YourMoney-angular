@@ -565,6 +565,10 @@
                                 <option value="" disabled>Selecione</option>
                                 <option *ngFor="let cat of categoriasEspecificas" [value]="cat.id">{{ cat.descricao }}</option>
                             </select>
+                            <div class="categoria-selection-preview" *ngIf="categoriaSelecionadaNoLancamento(novaDespesa.idCategoriaEspecifica) as categoria">
+                                <i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i>
+                                <span>{{ categoria.descricao }}</span>
+                            </div>
                         </div>
                         <div class="col-12" *ngIf="transacaoOpenFinanceEmRevisao">
                             <button type="button" class="ym-button" (click)="usarNovaCategoriaOpenFinanceAgora()">
@@ -773,6 +777,10 @@
                                 <option value="">Usar natureza</option>
                                 <option *ngFor="let cat of categoriasRecorrencia" [value]="cat.id">{{ cat.descricao }}</option>
                             </select>
+                            <div class="categoria-selection-preview" *ngIf="categoriaSelecionadaNoLancamento(novaRecorrencia.idCategoriaEspecifica) as categoria">
+                                <i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i>
+                                <span>{{ categoria.descricao }}</span>
+                            </div>
                         </div>
                     </div>
                 </form>

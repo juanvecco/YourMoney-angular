@@ -10,6 +10,7 @@ export interface ReceitaRecorrenteRequest {
   dataRecebimento: string;
   dataInicio: string;
   dataTermino?: string | null;
+  idCategoria?: string | null;
 }
 
 export interface ReceitaRecorrenteResponse {
@@ -25,6 +26,9 @@ export interface ReceitaRecorrenteResponse {
   dataInicio: string;
   dataTermino?: string | null;
   ativa: boolean;
+  idCategoria?: string | null;
+  categoriaDescricao?: string | null;
+  categoriaIcone?: string | null;
 }
 
 export interface ListarReceitasRecorrentesResponse {

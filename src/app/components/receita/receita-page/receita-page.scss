@@ -302,3 +302,5 @@
         flex-direction: column;
     }
 }
+.categoria-selection-preview { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin-top: 8px; padding: 6px 12px; border: 1px solid var(--ym-border); border-radius: 12px; color: var(--ym-text); background: var(--ym-surface-strong); font-size: 15px; font-weight: 650; }
+.categoria-selection-preview i { color: var(--ym-primary); font-size: 17px; }

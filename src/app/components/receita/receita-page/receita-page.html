@@ -380,6 +380,18 @@
                                 <option value="Reembolso">Reembolso</option>
                             </select>
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="receita-categoria">Categoria (opcional)</label>
+                            <select id="receita-categoria" class="form-select" [(ngModel)]="novaReceita.idCategoria" name="receitaCategoria">
+                                <option value="">Sem categoria</option>
+                                <option *ngFor="let categoria of categoriasReceita" [value]="categoria.id">{{ categoria.descricao }}</option>
+                            </select>
+                            <div class="categoria-selection-preview" *ngIf="categoriaReceitaSelecionada(novaReceita.idCategoria) as categoria">
+                                <i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i>
+                                <span>{{ categoria.descricao }}</span>
+                            </div>
+                            <small class="form-text">Ajuda a reconhecer a origem desta receita nos seus resumos.</small>
+                        </div>
                         <div class="col-md-6" *ngIf="novaReceita.natureza === 'Reembolso'">
                             <label class="form-label" for="receita-despesaVinculada">Despesa vinculada <span class="ym-required" aria-hidden="true">*</span></label>
                               <select id="receita-despesaVinculada" class="form-select" [(ngModel)]="novaReceita.despesaVinculadaId"
@@ -451,6 +463,18 @@
                                 <option value="RendaDisponivel">Renda disponível</option>
                                 <option value="EntradaVinculadaDespesa">Destinada a despesa</option>
                             </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="recorrenciaCategoria">Categoria (opcional)</label>
+                            <select id="recorrenciaCategoria" class="form-select" [(ngModel)]="novaRecorrencia.idCategoria" name="recorrenciaCategoria">
+                                <option value="">Sem categoria</option>
+                                <option *ngFor="let categoria of categoriasReceita" [value]="categoria.id">{{ categoria.descricao }}</option>
+                            </select>
+                            <div class="categoria-selection-preview" *ngIf="categoriaReceitaSelecionada(novaRecorrencia.idCategoria) as categoria">
+                                <i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i>
+                                <span>{{ categoria.descricao }}</span>
+                            </div>
+                            <small class="form-text">As receitas confirmadas desta recorrência manterão esta categoria.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="recorrenciaRecebimento">Data-base de recebimento <span class="ym-required" aria-hidden="true">*</span></label>

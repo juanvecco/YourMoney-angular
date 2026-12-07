@@ -1,42 +1,84 @@
-<div class="modal fade show d-block ym-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="categoriaModalTitulo" (keydown.escape)="fecharModal()">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="categoriaModalTitulo" class="modal-title">{{ editando ? 'Editar categoria específica' : 'Nova categoria específica' }}</h2>
-                <button type="button" class="btn-close" aria-label="Fechar diálogo de categoria" (click)="fecharModal()"></button>
-            </div>
+<div class="ym-modal" role="dialog" aria-modal="true" aria-labelledby="categoriaModalTitulo" aria-describedby="categoriaModalDescricao" tabindex="-1" (keydown)="gerenciarTeclado($event)">
+  <section class="categoria-dialog">
+    <header class="categoria-dialog__header">
+      <div class="categoria-dialog__heading">
+        <span class="categoria-dialog__eyebrow">Organize seus lançamentos</span>
+        <h2 id="categoriaModalTitulo">{{ editando ? 'Editar categoria' : 'Nova categoria' }}</h2>
+        <p id="categoriaModalDescricao">Crie um nome fácil de reconhecer e escolha um símbolo para encontrá-la rapidamente.</p>
+      </div>
+      <button type="button" class="categoria-dialog__close" aria-label="Fechar diálogo de categoria" [disabled]="salvando" (click)="fecharModal()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
 
-            <div class="modal-body">
-                <p class="ym-form-hint">Campos com * são obrigatórios.</p>
-                <div class="mb-3">
-                    <label class="form-label" for="categoriaTipo">Tipo <span class="ym-required" aria-hidden="true">*</span></label>
-                      <select id="categoriaTipo" class="form-select" [(ngModel)]="tipoId" (ngModelChange)="atualizarNaturezas()" required>
-                        <option value="" disabled>Selecione</option>
-                        <option *ngFor="let tipo of tiposDespesa" [value]="tipo.id">{{ tipo.descricao }}</option>
-                    </select>
-                </div>
+    <form class="categoria-form" (ngSubmit)="salvarCategoria()" novalidate>
+      <div class="categoria-field">
+        <label for="categoriaDescricao">Nome da categoria <span aria-hidden="true">*</span></label>
+        <input id="categoriaDescricao" name="descricao" type="text" [(ngModel)]="descricao" maxlength="80" autocomplete="off"
+          [attr.aria-invalid]="!!erroDescricao" [attr.aria-describedby]="erroDescricao ? 'categoriaDescricaoErro' : 'categoriaDescricaoAjuda'" />
+        <small id="categoriaDescricaoAjuda">Exemplo: Manutenção da casa</small>
+        <small *ngIf="erroDescricao" id="categoriaDescricaoErro" class="categoria-error" role="alert">{{ erroDescricao }}</small>
+      </div>
 
-                <div class="mb-3">
-                    <label class="form-label" for="categoriaNatureza">Natureza <span class="ym-required" aria-hidden="true">*</span></label>
-                      <select id="categoriaNatureza" class="form-select" [(ngModel)]="naturezaId" [disabled]="naturezasDespesa.length === 0" required>
-                        <option value="" disabled>Selecione</option>
-                        <option *ngFor="let natureza of naturezasDespesa" [value]="natureza.id">{{ natureza.descricao }}</option>
-                    </select>
-                </div>
-
-                <div class="mb-0">
-                    <label class="form-label" for="categoriaDescricao">Categoria específica <span class="ym-required" aria-hidden="true">*</span></label>
-                      <input id="categoriaDescricao" type="text" class="form-control" [(ngModel)]="descricao" maxlength="120" required autofocus />
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="ym-button" (click)="fecharModal()">Cancelar</button>
-                <button type="button" class="ym-button primary" (click)="salvarCategoria()" [disabled]="!descricao.trim() || !naturezaId">
-                    <i class="bi bi-check-lg"></i>
-                    Salvar
-                </button>
-            </div>
+      <fieldset class="categoria-field categoria-type-field">
+        <legend>O que você quer organizar? <span aria-hidden="true">*</span></legend>
+        <div class="categoria-type-options" role="group" aria-label="Tipo de movimentação">
+          <button type="button" class="categoria-type-option" [class.is-selected]="tipoMovimentacao === 'Despesa'"
+            [attr.aria-pressed]="tipoMovimentacao === 'Despesa'" [disabled]="salvando || editando" (click)="selecionarTipo('Despesa')">
+            <span class="categoria-option-icon expense"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+            <span><strong>Despesa</strong><small>Dinheiro que saiu</small></span>
+          </button>
+          <button type="button" class="categoria-type-option" [class.is-selected]="tipoMovimentacao === 'Receita'"
+            [attr.aria-pressed]="tipoMovimentacao === 'Receita'" [disabled]="salvando || editando" (click)="selecionarTipo('Receita')">
+            <span class="categoria-option-icon income"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></span>
+            <span><strong>Receita</strong><small>Dinheiro que entrou</small></span>
+          </button>
         </div>
-    </div>
+        <small *ngIf="editando">O tipo é mantido para preservar os lançamentos existentes.</small>
+      </fieldset>
+
+      <div class="categoria-field" *ngIf="tipoMovimentacao === 'Despesa'">
+        <label for="categoriaNatureza">Grupo da despesa <span aria-hidden="true">*</span></label>
+        <select id="categoriaNatureza" name="naturezaId" [(ngModel)]="naturezaId" [disabled]="salvando || !naturezasPorTipo.length"
+          [attr.aria-invalid]="!!erroNatureza" [attr.aria-describedby]="erroNatureza ? 'categoriaNaturezaErro' : 'categoriaNaturezaAjuda'">
+          <option value="">Escolha um grupo</option>
+          <optgroup *ngFor="let grupo of naturezasPorTipo" [label]="grupo.tipo.descricao">
+            <option *ngFor="let natureza of grupo.naturezas" [value]="natureza.id">{{ natureza.descricao }}</option>
+          </optgroup>
+        </select>
+        <small id="categoriaNaturezaAjuda">Assim, fica fácil encontrar a despesa depois.</small>
+        <small *ngIf="erroNatureza" id="categoriaNaturezaErro" class="categoria-error" role="alert">{{ erroNatureza }}</small>
+        <small *ngIf="!naturezasPorTipo.length" class="categoria-error" role="status">Ainda não há grupos de despesa disponíveis.</small>
+      </div>
+
+      <fieldset class="categoria-field">
+        <legend>Escolha um símbolo</legend>
+        <div class="categoria-icon-options" role="group" aria-label="Símbolo da categoria">
+          <button *ngFor="let item of icones" type="button" class="categoria-icon-option" [class.is-selected]="icone === item.chave"
+            [attr.aria-pressed]="icone === item.chave" [attr.aria-label]="item.nome" [disabled]="salvando" (click)="selecionarIcone(item.chave)">
+            <i class="bi" [ngClass]="item.classe" aria-hidden="true"></i>
+          </button>
+        </div>
+      </fieldset>
+
+      <div class="categoria-preview" aria-live="polite">
+        <span class="categoria-preview__label">Prévia</span>
+        <span class="categoria-preview__item">
+          <span class="categoria-preview__icon"><i class="bi" [ngClass]="classeIcone(icone)" aria-hidden="true"></i></span>
+          <span>{{ descricao.trim() || 'Nome da categoria' }}</span>
+          <small>{{ tipoMovimentacao }}</small>
+        </span>
+      </div>
+
+      <p *ngIf="erroAoSalvar" class="categoria-error categoria-form-error" role="alert">{{ erroAoSalvar }}</p>
+      <p *ngIf="salvando" class="categoria-saving" role="status">Salvando categoria…</p>
+
+      <footer class="categoria-dialog__actions">
+        <button type="button" class="ym-button secondary" [disabled]="salvando" (click)="fecharModal()">Cancelar</button>
+        <button type="submit" class="ym-button primary" [disabled]="salvando || (tipoMovimentacao === 'Despesa' && !naturezasPorTipo.length)">
+          <i class="bi bi-check-lg" aria-hidden="true"></i>{{ salvando ? 'Salvando…' : (editando ? 'Salvar alterações' : 'Salvar categoria') }}
+        </button>
+      </footer>
+    </form>
+  </section>
 </div>

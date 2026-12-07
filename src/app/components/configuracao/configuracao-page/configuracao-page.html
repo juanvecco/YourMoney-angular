@@ -141,22 +141,36 @@
 
     @if (secao === 'categorias') {
       <section class="ym-card ym-card-pad">
-        <div class="ym-section-header"><div><h2 class="ym-section-title">Categorias específicas</h2><p>Detalhe despesas sem perder a hierarquia existente.</p></div>
+        <div class="ym-section-header"><div><h2 class="ym-section-title">Minhas categorias</h2><p>Organize suas despesas e receitas com nomes fáceis de reconhecer.</p></div>
           <button type="button" class="ym-button primary" (click)="abrirModalCategoria()" [disabled]="salvandoCategoria"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nova categoria</button>
         </div>
         @if (carregandoCategorias) { <app-view-state state="loading" message="Carregando categorias..."></app-view-state> }
-        @else if (!categoriasEspecificas.length) { <app-view-state state="emptyPeriod" message="Nenhuma categoria específica cadastrada."></app-view-state> }
         @else {
-          <div class="ym-list">
+          <h3 class="ym-section-subtitle">Despesas</h3>
+          @if (!categoriasEspecificas.length) { <p>Você ainda não criou categorias de despesa.</p> }
+          @else { <div class="ym-list">
             @for (categoria of categoriasEspecificas; track categoria.id) {
-              <article class="ym-list-item"><div class="ym-list-main"><p class="ym-list-title">{{ categoria.descricao }}</p><div class="ym-list-meta"><span>{{ obterCaminhoCategoria(categoria) }}</span></div></div>
+              <article class="ym-list-item"><div class="ym-list-main"><p class="ym-list-title"><i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i> {{ categoria.descricao }}</p><div class="ym-list-meta"><span>{{ obterCaminhoCategoria(categoria) }}</span></div></div>
                 <div class="ym-list-actions">
                   <button type="button" class="ym-icon-button" [attr.aria-label]="'Editar ' + categoria.descricao" (click)="editarCategoria(categoria)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
                   <button type="button" class="ym-icon-button" [attr.aria-label]="'Remover ' + categoria.descricao" (click)="removerCategoria(categoria)"><i class="bi bi-trash" aria-hidden="true"></i></button>
                 </div>
               </article>
             }
-          </div>
+          </div> }
+
+          <h3 class="ym-section-subtitle mt-4">Receitas</h3>
+          @if (!categoriasReceita.length) { <p>Você ainda não criou categorias de receita.</p> }
+          @else { <div class="ym-list">
+            @for (categoria of categoriasReceita; track categoria.id) {
+              <article class="ym-list-item"><div class="ym-list-main"><p class="ym-list-title"><i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i> {{ categoria.descricao }}</p><div class="ym-list-meta"><span>Receita</span></div></div>
+                <div class="ym-list-actions">
+                  <button type="button" class="ym-icon-button" [attr.aria-label]="'Editar ' + categoria.descricao" (click)="editarCategoria(categoria)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                  <button type="button" class="ym-icon-button" [attr.aria-label]="'Remover ' + categoria.descricao" (click)="removerCategoria(categoria)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                </div>
+              </article>
+            }
+          </div> }
         }
       </section>
     }
@@ -386,7 +400,7 @@
       </section>
     }
 
-    <app-criar-categoria *ngIf="mostrarModalCategoria" [editando]="!!categoriaEmEdicao"
+    <app-criar-categoria *ngIf="mostrarModalCategoria" [editando]="!!categoriaEmEdicao" [salvando]="salvandoCategoria" [erroAoSalvar]="erroCategoriaModal"
       [categoria]="categoriaEmEdicao" [categorias]="categorias" (salvar)="salvarCategoria($event)"
       (fechar)="fecharModalCategoria()"></app-criar-categoria>
   </div>

@@ -284,10 +284,10 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 next: (categorias) => {
                     this.despesaService.setCategorias(categorias);
                     this.tiposDespesa = categorias.filter(c =>
-                        c.categoriaPaiId === null && c.tipoTransacao === 1
+                        c.categoriaPaiId === null && this.eCategoriaDespesa(c)
                     );
                     this.categoriasPaiOpenFinance = categorias.filter(c =>
-                        c.tipoTransacao === 1 && this.obterProfundidadeCategoria(c, categorias) <= 1
+                        this.eCategoriaDespesa(c) && this.obterProfundidadeCategoria(c, categorias) <= 1
                     );
                     if (this.transacaoOpenFinanceEmRevisao && this.usarNovaCategoriaOpenFinance
                         && !this.categoriaOpenFinanceNovaParentId)
@@ -307,7 +307,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             .replace(/[^a-z0-9]/gi, '')
             .toLocaleLowerCase('pt-BR');
         const tipos = categorias
-            .filter(categoria => categoria.categoriaPaiId === null && categoria.tipoTransacao === 1)
+            .filter(categoria => categoria.categoriaPaiId === null && this.eCategoriaDespesa(categoria))
             .map(categoria => normalizar(categoria.descricao));
         const aliasesAntigos = new Set([
             'essenciais', 'despesasesenciais', 'despesaessencial', 'lazer', 'naoessencial',
@@ -1198,9 +1198,28 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const aliasGroup = Object.values(aliases).find(group => group.includes(normalizedSource));
         const acceptedNames = aliasGroup ?? [normalizedSource];
         return this.despesaService.todasCategorias.filter(category =>
-            category.tipoTransacao === 1
+            this.eCategoriaDespesa(category)
             && acceptedNames.includes(this.normalizarCategoriaOpenFinance(category.descricao))
         );
+    }
+
+    private eCategoriaDespesa(categoria: Categoria): boolean {
+        return categoria.tipoMovimentacao !== 'Receita';
+    }
+
+    categoriaSelecionadaNoLancamento(idCategoria?: string | null): Categoria | undefined {
+        return idCategoria ? this.despesaService.todasCategorias.find(categoria => categoria.id === idCategoria) : undefined;
+    }
+
+    classeIconeCategoria(icone?: Categoria['icone']): string {
+        const classes: Record<NonNullable<Categoria['icone']>, string> = {
+            casa: 'bi-house-door',
+            saude: 'bi-heart-pulse',
+            alimentacao: 'bi-basket2',
+            transporte: 'bi-car-front',
+            outros: 'bi-stars',
+        };
+        return classes[icone ?? 'outros'];
     }
 
     private normalizarCategoriaOpenFinance(value: string): string {

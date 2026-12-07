@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { CategoriaPayload } from './categoria';
 import {
   AtualizarDespesaRequest,
   Categoria,
@@ -116,11 +117,7 @@ export class DespesaService {
     return this.todasCategorias;
   }
 
-  criarCategoria(categoria: {
-    descricao: string;
-    tipoTransacao: number;
-    categoriaPaiId?: string;
-  }): Observable<Categoria> {
+  criarCategoria(categoria: CategoriaPayload): Observable<Categoria> {
     return this.http.post<Categoria>(`${this.baseUrl}/Categoria`, categoria);
   }
 }

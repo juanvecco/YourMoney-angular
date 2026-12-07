@@ -55,6 +55,7 @@ export class ConfiguracaoPageComponent implements OnInit {
   sucessoObjetivos = '';
   categorias: Categoria[] = [];
   categoriasEspecificas: Categoria[] = [];
+  categoriasReceita: Categoria[] = [];
   contas: ContaFinanceira[] = [];
   instituicoesBancarias: string[] = [];
   mostrarModalCategoria = false;
@@ -62,6 +63,7 @@ export class ConfiguracaoPageComponent implements OnInit {
   carregandoCategorias = false;
   carregandoContas = false;
   salvandoCategoria = false;
+  erroCategoriaModal = '';
   salvandoConta = false;
   mensagemErro = '';
   mensagemSucesso = '';
@@ -485,6 +487,8 @@ export class ConfiguracaoPageComponent implements OnInit {
         if (revision !== this.categoriaRevision) return;
         this.categorias = categorias;
         this.categoriasEspecificas = this.obterCategoriasEspecificas(categorias);
+        this.categoriasReceita = categorias.filter(categoria => categoria.tipoMovimentacao === 'Receita' && !categoria.categoriaPaiId)
+          .sort((a, b) => a.descricao.localeCompare(b.descricao));
         this.carregandoCategorias = false;
         if (this.secao === 'correspondencias') this.carregarCorrespondenciasPluggy();
       },
@@ -542,7 +546,7 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   get categoriasDestinoOpenFinance(): Categoria[] {
     return this.categorias
-      .filter(categoria => categoria.tipoTransacao === this.tipoTransacaoDespesa)
+      .filter(categoria => this.eCategoriaDespesa(categoria))
       .sort((a, b) => this.obterCaminhoCategoria(a).localeCompare(this.obterCaminhoCategoria(b))
         || a.descricao.localeCompare(b.descricao));
   }
@@ -754,11 +758,13 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   abrirModalCategoria(): void {
     if (this.salvandoCategoria) return;
+    this.erroCategoriaModal = '';
     this.categoriaEmEdicao = null;
     this.mostrarModalCategoria = true;
   }
 
   editarCategoria(categoria: Categoria): void {
+    this.erroCategoriaModal = '';
     this.categoriaEmEdicao = { ...categoria };
     this.mostrarModalCategoria = true;
   }
@@ -767,11 +773,13 @@ export class ConfiguracaoPageComponent implements OnInit {
     if (this.salvandoCategoria) return;
     this.mostrarModalCategoria = false;
     this.categoriaEmEdicao = null;
+    this.erroCategoriaModal = '';
   }
 
   salvarCategoria(evento: { id?: string; payload: CategoriaPayload }): void {
     if (this.salvandoCategoria) return;
     this.limparMensagens();
+    this.erroCategoriaModal = '';
     this.salvandoCategoria = true;
     const requisicao = evento.id
       ? this.categoriaService.atualizarCategoria(evento.id, evento.payload)
@@ -786,7 +794,7 @@ export class ConfiguracaoPageComponent implements OnInit {
       },
       error: () => {
         this.salvandoCategoria = false;
-        this.mensagemErro = 'Não foi possível salvar a categoria.';
+        this.erroCategoriaModal = 'Não foi possível salvar. Confira se já existe uma categoria com esse nome e tente novamente.';
       },
     });
   }
@@ -861,6 +869,17 @@ export class ConfiguracaoPageComponent implements OnInit {
     return [tipo?.descricao, natureza?.descricao].filter(Boolean).join(' / ');
   }
 
+  classeIconeCategoria(icone?: Categoria['icone']): string {
+    const classes: Record<NonNullable<Categoria['icone']>, string> = {
+      casa: 'bi-house-door',
+      saude: 'bi-heart-pulse',
+      alimentacao: 'bi-basket2',
+      transporte: 'bi-car-front',
+      outros: 'bi-stars',
+    };
+    return classes[icone ?? 'outros'];
+  }
+
   private limparMensagens(): void {
     this.mensagemErro = '';
     this.mensagemSucesso = '';
@@ -870,7 +889,11 @@ export class ConfiguracaoPageComponent implements OnInit {
     return categorias.filter(categoria => {
       const natureza = categorias.find(c => c.id === categoria.categoriaPaiId);
       const tipo = categorias.find(c => c.id === natureza?.categoriaPaiId);
-      return categoria.tipoTransacao === this.tipoTransacaoDespesa && !!natureza && !!tipo && !tipo.categoriaPaiId;
+      return this.eCategoriaDespesa(categoria) && !!natureza && !!tipo && !tipo.categoriaPaiId;
     }).sort((a, b) => a.descricao.localeCompare(b.descricao));
+  }
+
+  private eCategoriaDespesa(categoria: Categoria): boolean {
+    return categoria.tipoMovimentacao !== 'Receita';
   }
 }
