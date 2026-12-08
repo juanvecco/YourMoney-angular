@@ -58,6 +58,11 @@
 .ym-expense-edit-form input, .ym-expense-edit-form select { width: 100%; min-height: 2.65rem; padding: .55rem .7rem; border: 1px solid var(--ym-border); border-radius: var(--ym-radius-sm); color: var(--ym-text); background: var(--ym-surface-strong); font: inherit; }
 .ym-expense-edit-form input:focus, .ym-expense-edit-form select:focus { outline: 2px solid color-mix(in srgb, var(--ym-primary) 55%, transparent); outline-offset: 1px; }
 .ym-expense-edit-form__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.ym-expense-category-picker { display: grid; gap: .55rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ym-expense-category-picker legend { float: none; width: auto; margin: 0; padding: 0; color: var(--ym-text); font-size: .84rem; font-weight: 700; }
+.ym-expense-category-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+.ym-expense-category-picker__selection { margin: 0; color: var(--ym-muted); font-size: .78rem; overflow-wrap: anywhere; }
+.ym-expense-category-picker__selection strong { color: var(--ym-text); }
 .ym-expense-edit-error { margin: 0; padding: .65rem .75rem; border-radius: var(--ym-radius-sm); color: var(--ym-danger); background: color-mix(in srgb, var(--ym-danger) 8%, var(--ym-surface-strong)); font-size: .875rem; }
 .ym-expense-edit-dialog__actions { display: flex; justify-content: flex-end; gap: .6rem; padding-top: .85rem; border-top: 1px solid var(--ym-border); }
 .ym-expense-edit-dialog__actions .ym-button { min-width: 8rem; }
@@ -67,6 +72,7 @@
   .ym-nature-expense { grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
   .ym-expense-edit-button { grid-column: 1 / -1; justify-self: end; }
   .ym-expense-edit-form__pair { grid-template-columns: 1fr; }
+  .ym-expense-category-levels { grid-template-columns: 1fr; gap: .55rem; }
   .ym-expense-edit-dialog { padding: 1rem; }
   .ym-expense-edit-dialog__actions { flex-wrap: wrap; }
   .ym-expense-edit-dialog__actions .ym-button { flex: 1 1 auto; }

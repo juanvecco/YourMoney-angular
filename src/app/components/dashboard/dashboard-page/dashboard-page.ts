@@ -72,6 +72,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     naturezaExpandidaId: string | null = null;
     subcategoriaExpandidaId: string | null = null;
     formularioEdicaoDespesa: AtualizarDespesaRequest | null = null;
+    categoriaCaminhoEdicao: string[] = [];
+    niveisCategoriaEdicao: number[] = [0];
     contasEdicaoDespesa: ContaFinanceira[] = [];
     carregandoContasEdicaoDespesa = false;
     salvandoEdicaoDespesa = false;
@@ -447,6 +449,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
             idContaFinanceira: despesa.idContaFinanceira || '',
             idCategoria: despesa.idCategoria,
         };
+        this.categoriaCaminhoEdicao = this.obterCaminhoCategoria(despesa.idCategoria).map(categoria => categoria.id);
+        this.atualizarNiveisCategoriaEdicao();
         this.erroEdicaoDespesa = '';
         this.dialogEdicaoDespesa?.nativeElement.showModal();
         this.carregarContasParaEdicao();
@@ -456,6 +460,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         const dialog = this.dialogEdicaoDespesa?.nativeElement;
         if (dialog?.open) dialog.close();
         this.formularioEdicaoDespesa = null;
+        this.categoriaCaminhoEdicao = [];
+        this.niveisCategoriaEdicao = [0];
         this.erroEdicaoDespesa = '';
     }
 
@@ -488,8 +494,43 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         });
     }
 
-    categoriasDespesaParaEdicao(): Categoria[] {
-        return this.categorias.filter(categoria => categoria.tipoMovimentacao !== 'Receita');
+    categoriasNoNivelEdicao(nivel: number): Categoria[] {
+        const categoriaPaiId = nivel === 0 ? null : this.categoriaCaminhoEdicao[nivel - 1];
+        if (nivel > 0 && !categoriaPaiId) return [];
+
+        return this.categorias
+            .filter(categoria => {
+                const paiCorresponde = categoriaPaiId
+                    ? categoria.categoriaPaiId === categoriaPaiId
+                    : !categoria.categoriaPaiId;
+                return paiCorresponde && categoria.tipoMovimentacao !== 'Receita';
+            })
+            .sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR', { sensitivity: 'base' }));
+    }
+
+    rotuloCategoriaEdicao(nivel: number): string {
+        if (nivel === 0) return 'Tipo da despesa';
+        if (nivel === 1) return 'Natureza';
+        if (nivel === 2) return 'Categoria';
+        return `Subcategoria ${nivel - 2}`;
+    }
+
+    selecionarCategoriaEdicao(nivel: number, categoriaId: string): void {
+        const caminho = this.categoriaCaminhoEdicao.slice(0, nivel);
+        if (categoriaId && this.categoriasNoNivelEdicao(nivel).some(categoria => categoria.id === categoriaId)) {
+            caminho[nivel] = categoriaId;
+        }
+
+        this.categoriaCaminhoEdicao = caminho;
+        if (this.formularioEdicaoDespesa) {
+            this.formularioEdicaoDespesa.idCategoria = caminho[caminho.length - 1] ?? '';
+        }
+        this.atualizarNiveisCategoriaEdicao();
+    }
+
+    descricaoCategoriaSelecionadaEdicao(): string {
+        const categoria = this.categorias.find(item => item.id === this.formularioEdicaoDespesa?.idCategoria);
+        return categoria ? this.descricaoCategoriaParaEdicao(categoria) : 'Escolha uma categoria';
     }
 
     descricaoCategoriaParaEdicao(categoria: Categoria): string {
@@ -523,6 +564,19 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
             categoria = categoriaPaiId ? this.categorias.find(item => item.id === categoriaPaiId) : undefined;
         }
         return caminho;
+    }
+
+    private atualizarNiveisCategoriaEdicao(): void {
+        const niveis = [0];
+        for (let nivel = 0; nivel < this.categoriaCaminhoEdicao.length; nivel++) {
+            const categoriaSelecionada = this.categoriaCaminhoEdicao[nivel];
+            if (!categoriaSelecionada || !this.categoriasNoNivelEdicao(nivel).some(categoria => categoria.id === categoriaSelecionada)) {
+                break;
+            }
+            if (!this.categoriasNoNivelEdicao(nivel + 1).length) break;
+            niveis.push(nivel + 1);
+        }
+        this.niveisCategoriaEdicao = niveis;
     }
 
     private mapParaListaOrdenada(totalMap: Map<string, number>): { descricao: string; valor: number }[] {

@@ -313,14 +313,25 @@
                 </select>
             </label>
         </div>
-        <label>
-            <span>Categoria</span>
-            <select name="categoriaEdicao" [(ngModel)]="form.idCategoria" required>
-                <option *ngFor="let categoria of categoriasDespesaParaEdicao()" [value]="categoria.id">
-                    {{ descricaoCategoriaParaEdicao(categoria) }}
-                </option>
-            </select>
-        </label>
+        <fieldset class="ym-expense-category-picker">
+            <legend>Categoria</legend>
+            <div class="ym-expense-category-levels">
+                <label *ngFor="let nivel of niveisCategoriaEdicao">
+                    <span>{{ rotuloCategoriaEdicao(nivel) }}</span>
+                    <select [name]="'categoriaEdicaoNivel' + nivel"
+                        [ngModel]="categoriaCaminhoEdicao[nivel] || ''"
+                        (ngModelChange)="selecionarCategoriaEdicao(nivel, $event)">
+                        <option value="">Selecione {{ rotuloCategoriaEdicao(nivel).toLowerCase() }}</option>
+                        <option *ngFor="let categoria of categoriasNoNivelEdicao(nivel)" [value]="categoria.id">
+                            {{ categoria.descricao }}
+                        </option>
+                    </select>
+                </label>
+            </div>
+            <p class="ym-expense-category-picker__selection" aria-live="polite">
+                Categoria selecionada: <strong>{{ descricaoCategoriaSelecionadaEdicao() }}</strong>
+            </p>
+        </fieldset>
         <p *ngIf="erroEdicaoDespesa" class="ym-expense-edit-error" role="alert">{{ erroEdicaoDespesa }}</p>
         <footer class="ym-expense-edit-dialog__actions">
             <button type="button" class="ym-button" (click)="fecharEdicaoDespesa()">Cancelar</button>
