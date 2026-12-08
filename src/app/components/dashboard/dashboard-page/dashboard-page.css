@@ -75,7 +75,7 @@
 }
 
 .ym-start-guide__dismiss { white-space: nowrap; }
-.ym-start-guide__reopen { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 1rem; padding: .35rem 0; }
+.ym-start-guide__reopen { display: inline-flex; align-items: center; gap: .4rem; margin: 0 0 .25rem; padding: .2rem 0; }
 .ym-start-guide__steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -106,8 +106,68 @@
 .ym-start-guide button:focus-visible,
 .ym-start-guide__reopen:focus-visible { outline: 2px solid var(--ym-primary); outline-offset: 3px; }
 
-.ym-chart-card {
-    grid-column: 1 / -1;
+.ym-dashboard-grid .ym-chart-content {
+    grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+}
+
+.ym-dashboard-grid .ym-history-chart-wrap {
+    height: 160px;
+}
+
+.ym-dashboard-grid .ym-chart-canvas-wrap {
+    height: 160px;
+}
+
+.ym-dashboard-grid .ym-chart-legend {
+    gap: 4px;
+}
+
+.ym-dashboard-grid .ym-chart-legend-row {
+    column-gap: 8px;
+    padding: 6px 0;
+}
+
+.ym-dashboard-grid .ym-expense-type-card .ym-metric-row {
+    min-height: 58px;
+    padding: 10px 4px;
+}
+
+.ym-dashboard-kpis {
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.ym-dashboard-kpis .ym-kpi {
+    min-height: 128px;
+    padding: 8px 12px;
+}
+
+.ym-dashboard-kpis .ym-kpi-label {
+    margin: 0 30px 4px 0;
+    font-size: 11px;
+}
+
+.ym-dashboard-kpis .ym-kpi-value {
+    font-size: clamp(1.3rem, 1.55vw, 1.6rem);
+}
+
+.ym-dashboard-kpis .ym-kpi-meta {
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.2;
+}
+
+.ym-dashboard-kpis .ym-button {
+    min-height: 32px;
+    margin-top: 5px;
+    padding: 4px 10px;
+}
+
+.ym-nature-list {
+    max-height: none;
+    overflow: visible;
 }
 
 .ym-history-chart-wrap {
@@ -274,6 +334,7 @@
         margin-top: 0.5rem;
     }
 }
+
 .ym-open-finance-dialog {
     position: fixed;
     width: min(850px, calc(100vw - 1.5rem));
@@ -368,4 +429,3 @@
     .ym-open-finance-dialog-content h2 { max-width: 20ch; }
     .ym-open-finance-dialog-close { color: #fff; background: rgba(255, 255, 255, .2); }
 }
-

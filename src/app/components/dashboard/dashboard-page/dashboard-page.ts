@@ -40,6 +40,7 @@ interface DespesaPorSubcategoriaItem {
     id: string;
     descricao: string;
     valor: number;
+    percentual: number;
     despesas: Despesa[];
 }
 
@@ -405,7 +406,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
             }
             let resumoSubcategoria = subcategorias.get(subcategoria.id);
             if (!resumoSubcategoria) {
-                resumoSubcategoria = { id: subcategoria.id, descricao: subcategoria.descricao, valor: 0, despesas: [] };
+                resumoSubcategoria = { id: subcategoria.id, descricao: subcategoria.descricao, valor: 0, percentual: 0, despesas: [] };
                 subcategorias.set(subcategoria.id, resumoSubcategoria);
             }
             resumoSubcategoria.valor += despesa.valor;
@@ -421,6 +422,10 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
             percentual: totalDespesas > 0 ? Math.max(0, (item.valor / totalDespesas) * 100) : 0,
             subcategorias: Array.from(subcategoriasPorNatureza.get(item.id)?.values() ?? [])
                 .sort((a, b) => b.valor - a.valor)
+                .map(subcategoria => ({
+                    ...subcategoria,
+                    percentual: item.valor > 0 ? Math.max(0, (subcategoria.valor / item.valor) * 100) : 0
+                }))
         }));
     }
 
