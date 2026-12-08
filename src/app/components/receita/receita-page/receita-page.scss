@@ -12,6 +12,46 @@
 .ym-revenue-item__summary .ym-list-title { min-width: 0; overflow-wrap: anywhere; }
 .ym-revenue-item__hint { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--ym-primary); font-size: 12px; font-weight: 700; }
 
+.ym-revenue-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+
+    &--with-review {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+}
+
+.ym-recurring-review {
+    min-width: 0;
+    align-content: start;
+}
+
+.ym-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.ym-page-button {
+    min-width: 38px;
+    height: 38px;
+    border: 1px solid var(--ym-border);
+    border-radius: var(--ym-radius-sm);
+    color: var(--ym-text);
+    background: rgba(255, 255, 255, 0.06);
+    font-weight: 800;
+
+    &.active {
+        color: #fff;
+        border-color: var(--ym-success);
+        background: var(--ym-success);
+    }
+}
+
 .ym-revenue-openfinance {
     display: grid;
     gap: 14px;
@@ -49,9 +89,11 @@
 .ym-text-button { padding: 0; border: 0; color: var(--ym-primary); background: transparent; text-decoration: underline; }
 
 @media (max-width: 600px) {
+    .ym-revenue-overview--with-review { grid-template-columns: minmax(0, 1fr); }
     .ym-revenue-openfinance__toggle-row { align-items: flex-start; flex-direction: column; }
     .ym-revenue-openfinance__state.error { align-items: flex-start; flex-direction: column; }
     .ym-revenue-openfinance__item-main { flex-direction: column; }
+    .ym-pagination { justify-content: center; flex-wrap: wrap; }
 }
 
 .natureza-disponivel {

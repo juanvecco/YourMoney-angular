@@ -65,6 +65,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
 
     // === DADOS ===
     receitas: Receita[] = [];
+    readonly tamanhoPaginaReceitas = 10;
+    paginaAtualReceitas = 1;
     receitaDetalhadaId: string | null = null;
     despesasVinculaveis: Despesa[] = [];
     mesAtual: Date = new Date();
@@ -416,6 +418,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         const revision = ++this.loadRevision;
         const mes = this.mesAtual.getMonth() + 1;
         const ano = this.mesAtual.getFullYear();
+        this.paginaAtualReceitas = 1;
+        this.receitaDetalhadaId = null;
         this.receitas = [];
         this.totalReceitas = 0;
         this.estadoCarregamento = 'loading';
@@ -973,6 +977,38 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         return this.sugestoesRecorrentes
             .filter(sugestao => sugestao.status === 'Pendente')
             .reduce((total, sugestao) => total + sugestao.valorPrevisto, 0);
+    }
+
+    get temReceitaRecorrenteAtiva(): boolean {
+        return this.recorrencias.some(recorrencia => recorrencia.ativa);
+    }
+
+    get sugestoesPendentes(): SugestaoReceitaRecorrenteResponse[] {
+        return this.sugestoesRecorrentes.filter(sugestao => sugestao.status === 'Pendente');
+    }
+
+    get receitasDaPagina(): Receita[] {
+        const inicio = (this.paginaAtualReceitas - 1) * this.tamanhoPaginaReceitas;
+        return this.receitas.slice(inicio, inicio + this.tamanhoPaginaReceitas);
+    }
+
+    get totalPaginasReceitas(): number {
+        return Math.ceil(this.receitas.length / this.tamanhoPaginaReceitas);
+    }
+
+    irParaPaginaReceitas(pagina: number): void {
+        if (pagina < 1 || pagina > this.totalPaginasReceitas || pagina === this.paginaAtualReceitas) return;
+
+        this.paginaAtualReceitas = pagina;
+        this.receitaDetalhadaId = null;
+    }
+
+    paginasVisiveisReceitas(): number[] {
+        if (this.totalPaginasReceitas <= 1) return [];
+
+        const inicio = Math.max(1, this.paginaAtualReceitas - 2);
+        const fim = Math.min(this.totalPaginasReceitas, inicio + 4);
+        return Array.from({ length: fim - inicio + 1 }, (_, indice) => inicio + indice);
     }
 
     get totalReservaMensal(): number {
