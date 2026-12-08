@@ -64,8 +64,7 @@ describe('ReceitaPageComponent', () => {
       'encerrar',
       'listarSugestoes',
       'confirmarSugestao',
-      'ignorarSugestao',
-      'obterProjecaoReserva'
+      'ignorarSugestao'
     ]);
     authService = jasmine.createSpyObj<AuthService>('AuthService', ['logout']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
@@ -75,7 +74,6 @@ describe('ReceitaPageComponent', () => {
     despesaService.listarCategorias.and.returnValue(of([]));
     receitaRecorrenteService.listar.and.returnValue(of({ itens: [] }));
     receitaRecorrenteService.listarSugestoes.and.returnValue(of({ mes: 7, ano: 2026, itens: [] }));
-    receitaRecorrenteService.obterProjecaoReserva.and.returnValue(of({ itens: [] }));
     (window as any).bootstrap = {
       Modal: {
         getInstance: () => ({ hide: () => undefined })
@@ -91,7 +89,7 @@ describe('ReceitaPageComponent', () => {
     );
   });
 
-  it('loads recurring revenue and reserve projection once after business rules are available', () => {
+  it('loads recurring revenue once after business rules are available', () => {
     const regras = jasmine.createSpyObj<RegraNegocioService>('RegraNegocioService', ['carregar', 'estaAtiva']);
     regras.carregar.and.returnValue(of([]));
     regras.estaAtiva.and.returnValue(true);
@@ -102,7 +100,6 @@ describe('ReceitaPageComponent', () => {
 
     expect(receitaRecorrenteService.listar).toHaveBeenCalledTimes(1);
     expect(receitaRecorrenteService.listarSugestoes).toHaveBeenCalledTimes(1);
-    expect(receitaRecorrenteService.obterProjecaoReserva).toHaveBeenCalledTimes(1);
     component.ngOnDestroy();
   });
 
@@ -401,52 +398,6 @@ describe('ReceitaPageComponent', () => {
       idCategoria: 'income-beneficio',
       dataTermino: null
     }));
-    expect(receitaRecorrenteService.obterProjecaoReserva).toHaveBeenCalled();
-  });
-
-  it('loads separate reserve projections without combining equal descriptions', () => {
-    receitaRecorrenteService.obterProjecaoReserva.and.returnValue(of({
-      itens: [
-        {
-          receitaRecorrenteId: 'rec-1',
-          descricao: 'Salário',
-          contaDescricao: 'Principal',
-          ehSalario: true,
-          dataInicio: '2027-02-01T00:00:00',
-          aindaNaoComecou: true,
-          valorMensal: 5000,
-          valorSeisMeses: 30000,
-          valorDozeMeses: 60000
-        },
-        {
-          receitaRecorrenteId: 'rec-2',
-          descricao: 'Salário',
-          contaDescricao: 'Família',
-          ehSalario: true,
-          dataInicio: '2026-01-01T00:00:00',
-          aindaNaoComecou: false,
-          valorMensal: 3500,
-          valorSeisMeses: 21000,
-          valorDozeMeses: 42000
-        }
-      ]
-    }));
-
-    component.carregarProjecaoReserva();
-
-    expect(component.projecoesReserva.length).toBe(2);
-    expect(component.projecoesReserva[0].valorSeisMeses).toBe(30000);
-    expect(component.projecoesReserva[0].aindaNaoComecou).toBeTrue();
-    expect(component.projecoesReserva[0].dataInicio).toBe('2027-02-01T00:00:00');
-    expect(component.projecoesReserva[1].valorDozeMeses).toBe(42000);
-    expect(component.totalReservaMensal).toBe(8500);
-    expect(component.totalReservaSeisMeses).toBe(51000);
-    expect(component.totalReservaDozeMeses).toBe(102000);
-  });
-
-  it('formats future reserve start month in Brazilian Portuguese without a timezone shift', () => {
-    expect(component.formatarMesInicio('2027-02-01T00:00:00')).toBe('fevereiro de 2027');
-    expect(component.formatarMesInicio('invalid')).toBe('');
   });
 
   it('confirms a monthly suggestion only after explicit action and reloads receitas', () => {

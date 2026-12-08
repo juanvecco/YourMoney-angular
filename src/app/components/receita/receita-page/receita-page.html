@@ -7,10 +7,10 @@
         <app-view-state [state]="estadoCarregamento" [message]="mensagemCarregamento" skeleton="summary"
             [retryAvailable]="estadoCarregamento === 'loadError'" (retry)="carregarReceitas()"></app-view-state>
 
-        <section class="ym-grid">
+        <section class="ym-grid ym-revenue-page-layout">
             <div class="ym-stack">
                 <div class="ym-revenue-overview"
-                    [class.ym-revenue-overview--with-review]="regraAtiva('receitas.recorrencia') && temReceitaRecorrenteAtiva">
+                    [class.ym-revenue-overview--with-recurring]="regraAtiva('receitas.recorrencia')">
                     <article class="ym-card ym-kpi accent-success" *ngIf="estadoCarregamento !== 'loading'">
                         <i class="ym-kpi-icon bi bi-cash-stack" aria-hidden="true"></i>
                         <h2 class="ym-kpi-label">Total de receitas</h2>
@@ -18,11 +18,69 @@
                         <p class="ym-kpi-meta">Referência: {{ mesAtual | date:'MMMM yyyy':'pt-BR' }}</p>
                     </article>
 
-                    <section *ngIf="regraAtiva('receitas.recorrencia') && temReceitaRecorrenteAtiva" class="ym-card ym-card-pad ym-recurring-review" aria-labelledby="tituloEntradasAConfirmar">
+                    <aside *ngIf="regraAtiva('receitas.recorrencia')" class="ym-card ym-card-pad">
+                        <div class="ym-section-header">
+                            <h2 class="ym-section-title">Receitas recorrentes</h2>
+                            <button class="ym-icon-button" type="button" (click)="abrirModalRecorrencia()"
+                                title="Nova recorrência" aria-label="Nova receita recorrente">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+
+                        <div *ngIf="carregandoRecorrencias" class="ym-empty compact">Carregando recorrências...</div>
+                        <div *ngIf="!carregandoRecorrencias && erroRecorrencias" class="ym-empty compact ym-state-error">
+                            Não foi possível carregar as recorrências.
+                        </div>
+                        <div *ngIf="!carregandoRecorrencias && !erroRecorrencias && recorrencias.length === 0"
+                            class="ym-empty compact">Nenhuma recorrência cadastrada.</div>
+
+                        <div class="ym-recurring-config-list"
+                            *ngIf="!carregandoRecorrencias && !erroRecorrencias && recorrencias.length > 0">
+                            <article class="ym-recurring-config" *ngFor="let recorrencia of recorrencias">
+                                <div>
+                                    <h3 class="ym-list-title">{{ recorrencia.descricao }}</h3>
+                                    <div class="ym-list-meta">
+                                        <span>Dia {{ recorrencia.diaRecebimento }}</span>
+                                        <span>{{ recorrencia.contaDescricao }}</span>
+                                        <span class="ym-chip" [ngClass]="recorrencia.ativa ? 'ym-status-confirmada' : 'ym-status-ignorada'">
+                                            {{ recorrencia.ativa ? 'Ativa' : 'Inativa' }}
+                                        </span>
+                                        <span class="ym-chip" *ngIf="regraAtiva('investimentos.renda-salarial') && recorrencia.ehSalario">Salário</span>
+                                        <span class="ym-chip" *ngIf="regraAtiva('receitas.reserva-emergencia') && recorrencia.consideraReservaEmergencia">Base da reserva</span>
+                                    </div>
+                                </div>
+                                <div class="ym-recurring-config-footer accent-success">
+                                    <strong class="ym-amount">{{ recorrencia.valorPrevisto | financialValue }}</strong>
+                                    <div class="ym-list-actions">
+                                        <button class="ym-icon-button" type="button" (click)="abrirModalRecorrencia(recorrencia)"
+                                            title="Editar recorrência" aria-label="Editar receita recorrente">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="ym-icon-button" type="button" (click)="encerrarRecorrencia(recorrencia)"
+                                            [disabled]="!recorrencia.ativa" title="Encerrar recorrência"
+                                            aria-label="Encerrar receita recorrente">
+                                            <i class="bi bi-calendar-x"></i>
+                                        </button>
+                                        <button class="ym-icon-button" type="button" (click)="desativarRecorrencia(recorrencia)"
+                                            [disabled]="!recorrencia.ativa" title="Desativar recorrência"
+                                            aria-label="Desativar receita recorrente">
+                                            <i class="bi bi-slash-circle"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </aside>
+                </div>
+
+                <ng-template #sugestoesEntradas>
+                    <section *ngIf="regraAtiva('receitas.recorrencia') && temReceitaRecorrenteAtiva"
+                        class="ym-card ym-card-pad ym-recurring-review" aria-labelledby="tituloEntradasAConfirmar">
                         <div class="ym-section-header ym-section-header-compact">
                             <div>
-                                <h2 class="ym-section-title" id="tituloEntradasAConfirmar">Entradas a confirmar</h2>
+                                <h2 class="ym-section-title" id="tituloEntradasAConfirmar">Entradas recorrentes a confirmar</h2>
                                 <p class="ym-subtitle">{{ mesAtual | date:'MMMM yyyy':'pt-BR' }}</p>
+                                <p class="ym-subtitle">Sugestões geradas pelas receitas recorrentes cadastradas.</p>
                             </div>
                             <span class="ym-chip ym-recurring-total" *ngIf="obterTotalSugestoesPendentes() > 0">
                                 {{ obterTotalSugestoesPendentes() | financialValue }}
@@ -113,7 +171,7 @@
                             </article>
                         </div>
                     </section>
-                </div>
+                </ng-template>
 
                 <section *ngIf="regraAtiva('openfinance.visivel')" class="ym-revenue-openfinance" aria-labelledby="receitaOpenFinanceTitle">
                     <div class="ym-revenue-openfinance__toggle-row">
@@ -172,126 +230,15 @@
                     </div>
                 </section>
 
+                <ng-container *ngTemplateOutlet="sugestoesEntradas"></ng-container>
 
 
 
-            </div>
 
-            <aside *ngIf="regraAtiva('receitas.recorrencia')" class="ym-card ym-card-pad">
-                <div class="ym-section-header">
-                    <h2 class="ym-section-title">Receitas recorrentes</h2>
-                    <button class="ym-icon-button" type="button" (click)="abrirModalRecorrencia()"
-                        title="Nova recorrência" aria-label="Nova receita recorrente">
-                        <i class="bi bi-plus-lg"></i>
-                    </button>
-                </div>
-
-                <div *ngIf="carregandoRecorrencias" class="ym-empty compact">Carregando recorrências...</div>
-                <div *ngIf="!carregandoRecorrencias && erroRecorrencias" class="ym-empty compact ym-state-error">
-                    Não foi possível carregar as recorrências.
-                </div>
-                <div *ngIf="!carregandoRecorrencias && !erroRecorrencias && recorrencias.length === 0"
-                    class="ym-empty compact">Nenhuma recorrência cadastrada.</div>
-
-                <div class="ym-recurring-config-list"
-                    *ngIf="!carregandoRecorrencias && !erroRecorrencias && recorrencias.length > 0">
-                    <article class="ym-recurring-config" *ngFor="let recorrencia of recorrencias">
-                        <div>
-                            <h3 class="ym-list-title">{{ recorrencia.descricao }}</h3>
-                            <div class="ym-list-meta">
-                                <span>Dia {{ recorrencia.diaRecebimento }}</span>
-                                <span>{{ recorrencia.contaDescricao }}</span>
-                                <span class="ym-chip" [ngClass]="recorrencia.ativa ? 'ym-status-confirmada' : 'ym-status-ignorada'">
-                                    {{ recorrencia.ativa ? 'Ativa' : 'Inativa' }}
-                                </span>
-                                <span class="ym-chip" *ngIf="regraAtiva('investimentos.renda-salarial') && recorrencia.ehSalario">Salário</span>
-                                <span class="ym-chip" *ngIf="regraAtiva('receitas.reserva-emergencia') && recorrencia.consideraReservaEmergencia">Base da reserva</span>
-                            </div>
-                        </div>
-                        <div class="ym-recurring-config-footer accent-success">
-                            <strong class="ym-amount">{{ recorrencia.valorPrevisto | financialValue }}</strong>
-                            <div class="ym-list-actions">
-                                <button class="ym-icon-button" type="button" (click)="abrirModalRecorrencia(recorrencia)"
-                                    title="Editar recorrência" aria-label="Editar receita recorrente">
-                                    <i class="bi bi-pencil"></i>
-                                </button>
-                                <button class="ym-icon-button" type="button" (click)="encerrarRecorrencia(recorrencia)"
-                                    [disabled]="!recorrencia.ativa" title="Encerrar recorrência"
-                                    aria-label="Encerrar receita recorrente">
-                                    <i class="bi bi-calendar-x"></i>
-                                </button>
-                                <button class="ym-icon-button" type="button" (click)="desativarRecorrencia(recorrencia)"
-                                    [disabled]="!recorrencia.ativa" title="Desativar recorrência"
-                                    aria-label="Desativar receita recorrente">
-                                    <i class="bi bi-slash-circle"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </article>
-                </div>
-            </aside>
-        </section>
-
-        <section *ngIf="regraAtiva('receitas.reserva-emergencia')" class="ym-reserve-band" aria-labelledby="tituloReservaEmergencia">
-            <div class="ym-section-header">
-                <div>
-                    <p class="ym-eyebrow">Planejamento</p>
-                    <h2 class="ym-section-title" id="tituloReservaEmergencia">Reserva de emergência</h2>
-                </div>
-                <button class="ym-icon-button" type="button" (click)="carregarProjecaoReserva()"
-                    [disabled]="carregandoProjecaoReserva" title="Atualizar projeção" aria-label="Atualizar projeção da reserva">
-                    <i class="bi bi-arrow-clockwise"></i>
-                </button>
-            </div>
-
-            <div *ngIf="carregandoProjecaoReserva" class="ym-empty compact">Calculando projeções...</div>
-            <div *ngIf="!carregandoProjecaoReserva && erroProjecaoReserva" class="ym-empty compact ym-state-error">
-                Não foi possível carregar a projeção da reserva.
-            </div>
-            <div *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length === 0"
-                class="ym-empty compact">Marque uma receita recorrente como base da reserva para visualizar a projeção.</div>
-
-            <div class="ym-reserve-totals"
-                *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length > 0"
-                aria-label="Totais da reserva de emergência">
-                <div class="ym-reserve-total-item">
-                    <span>Renda mensal considerada</span>
-                    <strong>{{ totalReservaMensal | financialValue }}</strong>
-                </div>
-                <div class="ym-reserve-total-item">
-                    <span>Total para 6 meses</span>
-                    <strong>{{ totalReservaSeisMeses | financialValue }}</strong>
-                </div>
-                <div class="ym-reserve-total-item emphasis">
-                    <span>Total para 12 meses</span>
-                    <strong>{{ totalReservaDozeMeses | financialValue }}</strong>
-                </div>
-            </div>
-
-            <div class="ym-reserve-grid" role="table" aria-label="Projeções individuais de reserva de emergência"
-                *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length > 0">
-                <div class="ym-reserve-header" role="row">
-                    <span role="columnheader">Receita</span>
-                    <span role="columnheader">Mensal</span>
-                    <span role="columnheader">6 meses</span>
-                    <span role="columnheader">12 meses</span>
-                </div>
-                <div class="ym-reserve-row" role="row" *ngFor="let projecao of projecoesReserva">
-                    <div class="ym-reserve-income" role="cell">
-                        <strong>{{ projecao.descricao }}</strong>
-                        <span>
-                            {{ projecao.contaDescricao }}<ng-container *ngIf="projecao.ehSalario"> · Salário</ng-container>
-                            <ng-container *ngIf="projecao.aindaNaoComecou"> · começa em {{ formatarMesInicio(projecao.dataInicio) }}</ng-container>
-                        </span>
-                    </div>
-                    <span role="cell">{{ projecao.valorMensal | financialValue }}</span>
-                    <strong role="cell">{{ projecao.valorSeisMeses | financialValue }}</strong>
-                    <strong role="cell">{{ projecao.valorDozeMeses | financialValue }}</strong>
-                </div>
             </div>
         </section>
 
-        <section class="ym-card ym-card-pad">
+        <section class="ym-card ym-card-pad ym-revenue-recent">
             <div class="ym-section-header">
                 <h2 class="ym-section-title">Receitas recentes</h2>
                 <button class="ym-button primary accent-success" type="button" (click)="abrirModalReceita()">

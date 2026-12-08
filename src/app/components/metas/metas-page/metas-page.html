@@ -39,6 +39,67 @@
     </article>
   </section>
 
+  <section *ngIf="regraAtiva('receitas.reserva-emergencia')" class="metas-panel metas-reserve-panel"
+    aria-labelledby="tituloReservaEmergencia">
+    <div class="metas-panel-header">
+      <div>
+        <h2 id="tituloReservaEmergencia">Reserva de emergência</h2>
+        <p class="metas-reserve-description">Projeção baseada nas receitas recorrentes marcadas como base da reserva.</p>
+      </div>
+      <button class="metas-button" type="button" (click)="carregarProjecaoReserva()"
+        [disabled]="carregandoProjecaoReserva" title="Atualizar projeção da reserva">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar projeção
+      </button>
+    </div>
+
+    <div *ngIf="carregandoProjecaoReserva" class="metas-reserve-state">Calculando projeções...</div>
+    <div *ngIf="!carregandoProjecaoReserva && erroProjecaoReserva" class="metas-reserve-state error" role="alert">
+      Não foi possível carregar a projeção da reserva.
+    </div>
+    <div *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length === 0"
+      class="metas-reserve-state">
+      Marque uma receita recorrente como base da reserva para visualizar a projeção.
+    </div>
+
+    <ng-container *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length > 0">
+      <div class="metas-reserve-totals" aria-label="Totais da reserva de emergência">
+        <div class="metas-reserve-total-item">
+          <span>Renda mensal considerada</span>
+          <strong>{{ totalReservaMensal | financialValue }}</strong>
+        </div>
+        <div class="metas-reserve-total-item">
+          <span>Total para 6 meses</span>
+          <strong>{{ totalReservaSeisMeses | financialValue }}</strong>
+        </div>
+        <div class="metas-reserve-total-item emphasis">
+          <span>Total para 12 meses</span>
+          <strong>{{ totalReservaDozeMeses | financialValue }}</strong>
+        </div>
+      </div>
+
+      <div class="metas-reserve-grid" role="table" aria-label="Projeções individuais da reserva de emergência">
+        <div class="metas-reserve-header" role="row">
+          <span role="columnheader">Receita</span>
+          <span role="columnheader">Mensal</span>
+          <span role="columnheader">6 meses</span>
+          <span role="columnheader">12 meses</span>
+        </div>
+        <div class="metas-reserve-row" role="row" *ngFor="let projecao of projecoesReserva">
+          <div class="metas-reserve-income" role="cell">
+            <strong>{{ projecao.descricao }}</strong>
+            <span>
+              {{ projecao.contaDescricao }}<ng-container *ngIf="projecao.ehSalario"> · Salário</ng-container>
+              <ng-container *ngIf="projecao.aindaNaoComecou"> · começa em {{ formatarMesInicio(projecao.dataInicio) }}</ng-container>
+            </span>
+          </div>
+          <span role="cell">{{ projecao.valorMensal | financialValue }}</span>
+          <strong role="cell">{{ projecao.valorSeisMeses | financialValue }}</strong>
+          <strong role="cell">{{ projecao.valorDozeMeses | financialValue }}</strong>
+        </div>
+      </div>
+    </ng-container>
+  </section>
+
   <section class="metas-alerts" *ngIf="temAlertas">
     <p *ngFor="let alerta of resumo?.alertas">{{ alerta }}</p>
   </section>

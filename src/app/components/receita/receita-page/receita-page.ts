@@ -11,7 +11,6 @@ import { DespesaService } from '../../../services/despesa';
 import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
 import {
     ConfirmarSugestaoReceitaRecorrenteRequest,
-    ProjecaoReservaEmergenciaItem,
     ReceitaRecorrenteRequest,
     ReceitaRecorrenteResponse,
     SugestaoReceitaRecorrenteResponse
@@ -85,13 +84,10 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
 
     recorrencias: ReceitaRecorrenteResponse[] = [];
     sugestoesRecorrentes: SugestaoReceitaRecorrenteResponse[] = [];
-    projecoesReserva: ProjecaoReservaEmergenciaItem[] = [];
     carregandoRecorrencias = false;
     carregandoSugestoesRecorrentes = false;
-    carregandoProjecaoReserva = false;
     erroRecorrencias = false;
     erroSugestoesRecorrentes = false;
-    erroProjecaoReserva = false;
     salvandoRecorrencia = false;
     salvandoSugestaoRecorrente = false;
     recorrenciaEditandoId = '';
@@ -142,14 +138,12 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                 next: () => {
                     this.carregarRecorrencias();
                     this.carregarSugestoesRecorrentes();
-                    this.carregarProjecaoReserva();
                 },
                 error: () => {},
             });
         } else {
             this.carregarRecorrencias();
             this.carregarSugestoesRecorrentes();
-            this.carregarProjecaoReserva();
         }
     }
 
@@ -379,39 +373,6 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                     this.erroSugestoesRecorrentes = true;
                 }
             });
-    }
-
-    carregarProjecaoReserva() {
-        if (!this.regraAtiva('receitas.reserva-emergencia')) return;
-        this.carregandoProjecaoReserva = true;
-        this.erroProjecaoReserva = false;
-        this.receitaRecorrenteService.obterProjecaoReserva()
-            .pipe(takeUntil(this.destroy$))
-            .subscribe({
-                next: response => {
-                    this.projecoesReserva = response.itens ?? [];
-                    this.carregandoProjecaoReserva = false;
-                },
-                error: () => {
-                    this.projecoesReserva = [];
-                    this.carregandoProjecaoReserva = false;
-                    this.erroProjecaoReserva = true;
-                }
-            });
-    }
-
-    formatarMesInicio(dataInicio: string): string {
-        const match = /^(\d{4})-(\d{2})/.exec(dataInicio ?? '');
-        if (!match) return '';
-
-        const ano = Number(match[1]);
-        const mes = Number(match[2]);
-        if (mes < 1 || mes > 12) return '';
-
-        return new Intl.DateTimeFormat('pt-BR', {
-            month: 'long',
-            year: 'numeric'
-        }).format(new Date(ano, mes - 1, 1));
     }
 
     carregarReceitas() {
@@ -822,7 +783,6 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                 this.fecharModalPorId('modalReceitaRecorrente');
                 this.carregarRecorrencias();
                 this.carregarSugestoesRecorrentes();
-                this.carregarProjecaoReserva();
                 Swal.fire({
                     icon: 'success',
                     title: this.recorrenciaEditandoId ? 'Recorrência atualizada!' : 'Recorrência cadastrada!',
@@ -1011,18 +971,6 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         return Array.from({ length: fim - inicio + 1 }, (_, indice) => inicio + indice);
     }
 
-    get totalReservaMensal(): number {
-        return this.projecoesReserva.reduce((total, item) => total + item.valorMensal, 0);
-    }
-
-    get totalReservaSeisMeses(): number {
-        return this.projecoesReserva.reduce((total, item) => total + item.valorSeisMeses, 0);
-    }
-
-    get totalReservaDozeMeses(): number {
-        return this.projecoesReserva.reduce((total, item) => total + item.valorDozeMeses, 0);
-    }
-
     private criarFormularioRecorrencia(recorrencia?: ReceitaRecorrenteResponse): ReceitaRecorrenteForm {
         return {
             descricao: recorrencia?.descricao ?? '',
@@ -1082,7 +1030,6 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     private recarregarVisoesRecorrentes(mensagem: string) {
         this.carregarRecorrencias();
         this.carregarSugestoesRecorrentes();
-        this.carregarProjecaoReserva();
         Swal.fire({ icon: 'success', title: mensagem, timer: 1600, showConfirmButton: false });
     }
 
