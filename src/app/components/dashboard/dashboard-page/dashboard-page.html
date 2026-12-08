@@ -173,7 +173,7 @@
                 </div>
             </article>
 
-            <article class="ym-card ym-card-pad">
+            <article class="ym-card ym-card-pad ym-expense-breakdown-card">
                 <div class="ym-section-header">
                     <h2 class="ym-section-title">Despesas por tipo</h2>
                 </div>
@@ -188,7 +188,7 @@
                 </div>
             </article>
 
-            <article class="ym-card ym-card-pad">
+            <article class="ym-card ym-card-pad ym-expense-breakdown-card">
                 <div class="ym-section-header">
                     <h2 class="ym-section-title">Despesas por natureza</h2>
                 </div>
@@ -197,18 +197,18 @@
                     Nenhuma despesa registrada neste período.
                 </div>
 
-                <div *ngFor="let item of despesasPorNatureza">
+                <div *ngFor="let item of despesasPorNatureza" class="ym-nature-item">
                     <button type="button" class="ym-metric-row accent-warning ym-nature-toggle"
                         [attr.aria-expanded]="naturezaExpandidaId === item.id"
                         [attr.aria-controls]="'natureza-detalhes-' + item.id"
-                        [attr.aria-label]="'Despesas de ' + item.descricao + ': ' + (item.percentual | number:'1.0-1') + '% do total do mês. ' + (naturezaExpandidaId === item.id ? 'Ocultar detalhes' : 'Ver detalhes')"
+                        [attr.aria-label]="'Despesas de ' + item.descricao + ': ' + (item.percentual | number:'1.0-1') + '% do total do mês. ' + (naturezaExpandidaId === item.id ? (item.subcategorias.length ? 'Ocultar subcategorias' : 'Ocultar despesas') : (item.subcategorias.length ? 'Ver subcategorias' : 'Ver despesas'))"
                         (click)="alternarDetalhesNatureza(item)">
                         <span class="ym-nature-toggle__copy">
                             <strong>{{ item.descricao }}</strong>
                             <span class="ym-nature-share" aria-hidden="true">
                                 <span [style.width.%]="item.percentual"></span>
                             </span>
-                            <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }} · {{ naturezaExpandidaId === item.id ? 'recolher' : 'ver detalhes' }}</small>
+                            <small>{{ item.despesas.length }} {{ item.despesas.length === 1 ? 'despesa' : 'despesas' }} · {{ naturezaExpandidaId === item.id ? 'ocultar' : (item.subcategorias.length ? 'ver subcategorias' : 'ver despesas') }}</small>
                         </span>
                         <span class="ym-nature-toggle__stats">
                             <strong class="ym-amount">{{ item.valor | financialValue }}</strong>
@@ -217,20 +217,116 @@
                         <i class="bi" [ngClass]="naturezaExpandidaId === item.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
                     </button>
                     <div class="ym-nature-details" [id]="'natureza-detalhes-' + item.id"
-                        role="region" [attr.aria-label]="'Despesas de ' + item.descricao"
+                        role="region" [attr.aria-label]="(item.subcategorias.length ? 'Subcategorias de ' : 'Despesas de ') + item.descricao"
                         [hidden]="naturezaExpandidaId !== item.id">
-                        <ul class="ym-nature-expense-list">
-                            <li *ngFor="let despesa of item.despesas" class="ym-nature-expense">
-                                <span class="ym-nature-expense__copy">
-                                    <strong>{{ despesa.descricao }}</strong>
-                                    <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
+                        <p class="ym-subcategory-heading" *ngIf="item.subcategorias.length">Subcategorias</p>
+                        <div *ngFor="let subcategoria of item.subcategorias" class="ym-subcategory-item">
+                            <button type="button" class="ym-subcategory-toggle"
+                                [attr.aria-expanded]="subcategoriaExpandidaId === subcategoria.id"
+                                [attr.aria-controls]="'subcategoria-detalhes-' + subcategoria.id"
+                                (click)="alternarDetalhesSubcategoria(subcategoria)">
+                                <span class="ym-subcategory-toggle__copy">
+                                    <strong>{{ subcategoria.descricao }}</strong>
+                                    <small>{{ subcategoria.despesas.length }} {{ subcategoria.despesas.length === 1 ? 'despesa' : 'despesas' }} · {{ subcategoriaExpandidaId === subcategoria.id ? 'ocultar despesas' : 'ver despesas' }}</small>
                                 </span>
-                                <strong class="ym-amount">{{ despesa.valor | financialValue }}</strong>
-                            </li>
-                        </ul>
+                                <strong class="ym-amount">{{ subcategoria.valor | financialValue }}</strong>
+                                <i class="bi" [ngClass]="subcategoriaExpandidaId === subcategoria.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+                            </button>
+                            <ul class="ym-nature-expense-list" [id]="'subcategoria-detalhes-' + subcategoria.id"
+                                [hidden]="subcategoriaExpandidaId !== subcategoria.id">
+                                <li *ngFor="let despesa of subcategoria.despesas" class="ym-nature-expense">
+                                    <span class="ym-nature-expense__copy">
+                                        <strong>{{ despesa.descricao }}</strong>
+                                        <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
+                                    </span>
+                                    <strong class="ym-amount">{{ despesa.valor | financialValue }}</strong>
+                                    <button type="button" class="ym-expense-edit-button"
+                                        [attr.aria-label]="'Editar despesa ' + despesa.descricao"
+                                        (click)="abrirEdicaoDespesa(despesa)">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i><span>Editar</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="ym-direct-expenses" *ngIf="item.despesasDiretas.length">
+                            <p class="ym-subcategory-heading" *ngIf="item.subcategorias.length">Despesas sem subcategoria</p>
+                            <ul class="ym-nature-expense-list">
+                                <li *ngFor="let despesa of item.despesasDiretas" class="ym-nature-expense">
+                                    <span class="ym-nature-expense__copy">
+                                        <strong>{{ despesa.descricao }}</strong>
+                                        <time [attr.datetime]="despesa.data">{{ formatarDataDespesa(despesa.data) }}</time>
+                                    </span>
+                                    <strong class="ym-amount">{{ despesa.valor | financialValue }}</strong>
+                                    <button type="button" class="ym-expense-edit-button"
+                                        [attr.aria-label]="'Editar despesa ' + despesa.descricao"
+                                        (click)="abrirEdicaoDespesa(despesa)">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i><span>Editar</span>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </article>
         </section>
     </div>
 </div>
+
+<dialog #dialogEdicaoDespesa class="ym-expense-edit-dialog" aria-labelledby="expense-edit-title">
+    <header class="ym-expense-edit-dialog__header">
+        <div>
+            <p class="ym-expense-edit-dialog__eyebrow">Dashboard</p>
+            <h2 id="expense-edit-title">Editar despesa</h2>
+        </div>
+        <button type="button" class="ym-open-finance-dialog-close" aria-label="Fechar edição"
+            (click)="fecharEdicaoDespesa()"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+
+    <form *ngIf="formularioEdicaoDespesa as form" class="ym-expense-edit-form" (ngSubmit)="salvarEdicaoDespesa()">
+        <label>
+            <span>Descrição</span>
+            <input type="text" name="descricaoEdicao" [(ngModel)]="form.descricao" required maxlength="200" />
+        </label>
+        <div class="ym-expense-edit-form__pair">
+            <label>
+                <span>Valor (R$)</span>
+                <input type="number" name="valorEdicao" [(ngModel)]="form.valor" min="0.01" step="0.01" required />
+            </label>
+            <label>
+                <span>Data</span>
+                <input type="date" name="dataEdicao" [(ngModel)]="form.data" required />
+            </label>
+        </div>
+        <div class="ym-expense-edit-form__pair">
+            <label>
+                <span>Mês de referência</span>
+                <input type="month" name="mesReferenciaEdicao" [ngModel]="form.mesReferencia.substring(0, 7)"
+                    (ngModelChange)="form.mesReferencia = $event ? $event + '-01' : ''" required />
+            </label>
+            <label>
+                <span>Conta</span>
+                <select name="contaEdicao" [(ngModel)]="form.idContaFinanceira" required
+                    [disabled]="carregandoContasEdicaoDespesa">
+                    <option value="" disabled>{{ carregandoContasEdicaoDespesa ? 'Carregando contas...' : 'Selecione uma conta' }}</option>
+                    <option *ngFor="let conta of contasEdicaoDespesa" [value]="conta.id">{{ conta.descricao }}</option>
+                </select>
+            </label>
+        </div>
+        <label>
+            <span>Categoria</span>
+            <select name="categoriaEdicao" [(ngModel)]="form.idCategoria" required>
+                <option *ngFor="let categoria of categoriasDespesaParaEdicao()" [value]="categoria.id">
+                    {{ descricaoCategoriaParaEdicao(categoria) }}
+                </option>
+            </select>
+        </label>
+        <p *ngIf="erroEdicaoDespesa" class="ym-expense-edit-error" role="alert">{{ erroEdicaoDespesa }}</p>
+        <footer class="ym-expense-edit-dialog__actions">
+            <button type="button" class="ym-button" (click)="fecharEdicaoDespesa()">Cancelar</button>
+            <button type="submit" class="ym-button primary" [disabled]="salvandoEdicaoDespesa || carregandoContasEdicaoDespesa">
+                {{ salvandoEdicaoDespesa ? 'Salvando...' : 'Salvar alterações' }}
+            </button>
+        </footer>
+    </form>
+</dialog>

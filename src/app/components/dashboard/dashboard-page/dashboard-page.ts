@@ -1,12 +1,13 @@
 import { AfterViewInit, Component, effect, ElementRef, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
 import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import Chart from 'chart.js/auto';
 import type { ChartConfiguration } from 'chart.js';
 import { ReceitaService } from '../../../services/receita';
 import { Receita } from '../../../models/receita.model';
-import { DespesaService, Despesa, Categoria } from '../../../services/despesa';
+import { AtualizarDespesaRequest, Categoria, ContaFinanceira, Despesa, DespesaService } from '../../../services/despesa';
 import { InvestimentoService, Investimento } from '../../../services/investimento';
 import { ItemGraficoFinanceiro, ResumoGraficoDashboard } from '../../../models/dashboard-grafico.model';
 import { MonthPickerComponent } from '../../shared/month-picker/month-picker';
@@ -31,12 +32,21 @@ interface DespesasPorNaturezaItem {
     valor: number;
     percentual: number;
     despesas: Despesa[];
+    despesasDiretas: Despesa[];
+    subcategorias: DespesaPorSubcategoriaItem[];
+}
+
+interface DespesaPorSubcategoriaItem {
+    id: string;
+    descricao: string;
+    valor: number;
+    despesas: Despesa[];
 }
 
 @Component({
     selector: 'app-dashboard-page',
     standalone: true,
-    imports: [CommonModule, DecimalPipe, FinancialValuePipe, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
+    imports: [CommonModule, FormsModule, DecimalPipe, FinancialValuePipe, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
     templateUrl: './dashboard-page.html',
     styleUrls: ['./dashboard-page.css']
 })
@@ -44,6 +54,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     @ViewChild('graficoFinanceiroCanvas') graficoFinanceiroCanvas?: ElementRef<HTMLCanvasElement>;
     @ViewChild('graficoHistoricoCanvas') graficoHistoricoCanvas?: ElementRef<HTMLCanvasElement>;
     @ViewChild('openFinanceInviteDialog') openFinanceInviteDialog?: ElementRef<HTMLDialogElement>;
+    @ViewChild('dialogEdicaoDespesa') dialogEdicaoDespesa?: ElementRef<HTMLDialogElement>;
 
     readonly slidesOpenFinance = [
         { titulo: 'Bancos em um só lugar', descricao: 'Acompanhe as instituições que você escolher em uma visão mais clara.', icone: 'bi-bank' },
@@ -59,6 +70,12 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     despesasPorTipo: { descricao: string; valor: number }[] = [];
     despesasPorNatureza: DespesasPorNaturezaItem[] = [];
     naturezaExpandidaId: string | null = null;
+    subcategoriaExpandidaId: string | null = null;
+    formularioEdicaoDespesa: AtualizarDespesaRequest | null = null;
+    contasEdicaoDespesa: ContaFinanceira[] = [];
+    carregandoContasEdicaoDespesa = false;
+    salvandoEdicaoDespesa = false;
+    erroEdicaoDespesa = '';
     resumoGrafico: ResumoGraficoDashboard = this.criarResumoGrafico([], [], [], new Date(), 'carregando');
     historicoFinanceiro: HistoricoFinanceiroItem[] = [];
     estadoHistorico: FinancialViewState = 'loading';
@@ -70,6 +87,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     private graficoHistorico?: Chart;
     private viewInicializada = false;
     private loadRevision = 0;
+    private contasEdicaoCarregadas = false;
     private statusCarregamentoGrafico: Record<'receitas' | 'despesas' | 'investimentos', 'carregando' | 'pronto' | 'erro'> = {
         receitas: 'carregando',
         despesas: 'carregando',
@@ -204,6 +222,7 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         this.despesasPorTipo = [];
         this.despesasPorNatureza = [];
         this.naturezaExpandidaId = null;
+        this.subcategoriaExpandidaId = null;
         this.estadoResumo = 'loading';
         this.mensagemResumo = financialStateMessage('loading', this.mesAtual, 'o resumo financeiro');
         this.historicoFinanceiro = [];
@@ -302,6 +321,8 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                 this.despesas = [];
                 this.despesasPorTipo = [];
                 this.despesasPorNatureza = [];
+                this.naturezaExpandidaId = null;
+                this.subcategoriaExpandidaId = null;
                 this.statusCarregamentoGrafico.despesas = 'erro';
                 this.atualizarResumo();
                 this.atualizarResumoGrafico();
@@ -343,14 +364,16 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
     atualizarAgrupamentosDespesa() {
         const totalPorTipo = new Map<string, number>();
         const despesasPorNatureza = new Map<string, DespesasPorNaturezaItem>();
+        const subcategoriasPorNatureza = new Map<string, Map<string, DespesaPorSubcategoriaItem>>();
 
         this.despesas.forEach((despesa) => {
-            const hierarquia = this.obterHierarquiaCategoria(despesa.idCategoria);
-            const tipo = hierarquia.tipo?.descricao || 'Sem tipo';
-            const natureza = hierarquia.natureza;
+            const caminho = this.obterCaminhoCategoria(despesa.idCategoria);
+            const tipo = caminho[0];
+            const natureza = caminho[1];
             const naturezaId = natureza?.id || 'sem-natureza';
 
-            totalPorTipo.set(tipo, (totalPorTipo.get(tipo) || 0) + despesa.valor);
+            const descricaoTipo = tipo?.descricao || 'Sem tipo';
+            totalPorTipo.set(descricaoTipo, (totalPorTipo.get(descricaoTipo) || 0) + despesa.valor);
             let resumoNatureza = despesasPorNatureza.get(naturezaId);
             if (!resumoNatureza) {
                 resumoNatureza = {
@@ -359,11 +382,32 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
                     valor: 0,
                     percentual: 0,
                     despesas: [],
+                    despesasDiretas: [],
+                    subcategorias: [],
                 };
                 despesasPorNatureza.set(naturezaId, resumoNatureza);
             }
             resumoNatureza.valor += despesa.valor;
             resumoNatureza.despesas.push(despesa);
+
+            const subcategoria = caminho[2];
+            if (!subcategoria) {
+                resumoNatureza.despesasDiretas.push(despesa);
+                return;
+            }
+
+            let subcategorias = subcategoriasPorNatureza.get(naturezaId);
+            if (!subcategorias) {
+                subcategorias = new Map<string, DespesaPorSubcategoriaItem>();
+                subcategoriasPorNatureza.set(naturezaId, subcategorias);
+            }
+            let resumoSubcategoria = subcategorias.get(subcategoria.id);
+            if (!resumoSubcategoria) {
+                resumoSubcategoria = { id: subcategoria.id, descricao: subcategoria.descricao, valor: 0, despesas: [] };
+                subcategorias.set(subcategoria.id, resumoSubcategoria);
+            }
+            resumoSubcategoria.valor += despesa.valor;
+            resumoSubcategoria.despesas.push(despesa);
         });
 
         this.despesasPorTipo = this.mapParaListaOrdenada(totalPorTipo);
@@ -372,12 +416,19 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         const totalDespesas = this.somarValores(naturezasOrdenadas.map(item => item.valor));
         this.despesasPorNatureza = naturezasOrdenadas.map(item => ({
             ...item,
-            percentual: totalDespesas > 0 ? Math.max(0, (item.valor / totalDespesas) * 100) : 0
+            percentual: totalDespesas > 0 ? Math.max(0, (item.valor / totalDespesas) * 100) : 0,
+            subcategorias: Array.from(subcategoriasPorNatureza.get(item.id)?.values() ?? [])
+                .sort((a, b) => b.valor - a.valor)
         }));
     }
 
     alternarDetalhesNatureza(item: DespesasPorNaturezaItem): void {
         this.naturezaExpandidaId = this.naturezaExpandidaId === item.id ? null : item.id;
+        this.subcategoriaExpandidaId = null;
+    }
+
+    alternarDetalhesSubcategoria(item: DespesaPorSubcategoriaItem): void {
+        this.subcategoriaExpandidaId = this.subcategoriaExpandidaId === item.id ? null : item.id;
     }
 
     formatarDataDespesa(data: string): string {
@@ -385,23 +436,93 @@ export class DashboardPageComponent implements OnInit, AfterViewInit, OnDestroy 
         return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR');
     }
 
-    private obterHierarquiaCategoria(idCategoria: string): { tipo?: Categoria; natureza?: Categoria } {
-        const categoria = this.categorias.find(c => c.id === idCategoria);
-        if (!categoria) return {};
+    abrirEdicaoDespesa(despesa: Despesa): void {
+        const mesReferencia = despesa.mesReferencia || despesa.data;
+        this.formularioEdicaoDespesa = {
+            id: despesa.id,
+            descricao: despesa.descricao,
+            valor: despesa.valor,
+            data: despesa.data.substring(0, 10),
+            mesReferencia: `${mesReferencia.substring(0, 7)}-01`,
+            idContaFinanceira: despesa.idContaFinanceira || '',
+            idCategoria: despesa.idCategoria,
+        };
+        this.erroEdicaoDespesa = '';
+        this.dialogEdicaoDespesa?.nativeElement.showModal();
+        this.carregarContasParaEdicao();
+    }
 
-        if (!categoria.categoriaPaiId) {
-            return { tipo: categoria };
+    fecharEdicaoDespesa(): void {
+        const dialog = this.dialogEdicaoDespesa?.nativeElement;
+        if (dialog?.open) dialog.close();
+        this.formularioEdicaoDespesa = null;
+        this.erroEdicaoDespesa = '';
+    }
+
+    salvarEdicaoDespesa(): void {
+        const formulario = this.formularioEdicaoDespesa;
+        if (!formulario || this.salvandoEdicaoDespesa || this.carregandoContasEdicaoDespesa) return;
+        if (!formulario.descricao.trim() || !Number.isFinite(Number(formulario.valor)) || formulario.valor <= 0
+            || !formulario.data || !/^\d{4}-\d{2}-01$/.test(formulario.mesReferencia)
+            || !formulario.idContaFinanceira || !formulario.idCategoria) {
+            this.erroEdicaoDespesa = 'Preencha descrição, valor, data, mês de referência, conta e categoria.';
+            return;
         }
 
-        const pai = this.categorias.find(c => c.id === categoria.categoriaPaiId);
-        if (!pai) return {};
+        this.salvandoEdicaoDespesa = true;
+        this.erroEdicaoDespesa = '';
+        this.despesaService.atualizarDespesa({
+            ...formulario,
+            descricao: formulario.descricao.trim(),
+            valor: Number(formulario.valor),
+        }).subscribe({
+            next: () => {
+                this.salvandoEdicaoDespesa = false;
+                this.fecharEdicaoDespesa();
+                this.carregarDadosMesAtual();
+            },
+            error: () => {
+                this.salvandoEdicaoDespesa = false;
+                this.erroEdicaoDespesa = 'Não foi possível atualizar a despesa. Confira os dados e tente novamente.';
+            }
+        });
+    }
 
-        if (!pai.categoriaPaiId) {
-            return { tipo: pai, natureza: categoria };
+    categoriasDespesaParaEdicao(): Categoria[] {
+        return this.categorias.filter(categoria => categoria.tipoMovimentacao !== 'Receita');
+    }
+
+    descricaoCategoriaParaEdicao(categoria: Categoria): string {
+        return this.obterCaminhoCategoria(categoria.id).map(item => item.descricao).join(' › ');
+    }
+
+    private carregarContasParaEdicao(): void {
+        if (this.contasEdicaoCarregadas || this.carregandoContasEdicaoDespesa) return;
+        this.carregandoContasEdicaoDespesa = true;
+        this.despesaService.listarContas().subscribe({
+            next: contas => {
+                this.contasEdicaoDespesa = contas;
+                this.contasEdicaoCarregadas = true;
+                this.carregandoContasEdicaoDespesa = false;
+            },
+            error: () => {
+                this.carregandoContasEdicaoDespesa = false;
+                this.erroEdicaoDespesa = 'Não foi possível carregar as contas. Feche e abra a edição novamente.';
+            }
+        });
+    }
+
+    private obterCaminhoCategoria(idCategoria: string): Categoria[] {
+        const caminho: Categoria[] = [];
+        const visitadas = new Set<string>();
+        let categoria = this.categorias.find(item => item.id === idCategoria);
+        while (categoria && !visitadas.has(categoria.id)) {
+            visitadas.add(categoria.id);
+            caminho.unshift(categoria);
+            const categoriaPaiId = categoria.categoriaPaiId;
+            categoria = categoriaPaiId ? this.categorias.find(item => item.id === categoriaPaiId) : undefined;
         }
-
-        const avo = this.categorias.find(c => c.id === pai.categoriaPaiId);
-        return { tipo: avo, natureza: pai };
+        return caminho;
     }
 
     private mapParaListaOrdenada(totalMap: Map<string, number>): { descricao: string; valor: number }[] {

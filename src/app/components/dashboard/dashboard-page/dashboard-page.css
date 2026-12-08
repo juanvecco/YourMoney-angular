@@ -27,12 +27,7 @@
 .ym-nature-toggle__stats > strong { white-space: nowrap; }
 .ym-nature-toggle__percentage { color: var(--ym-warning); font-size: .8rem; font-weight: 700; }
 .ym-nature-toggle > i { flex: none; color: var(--ym-muted); }
-.ym-nature-details { padding: .2rem 0 .65rem; border-bottom: 1px solid var(--ym-border); }
-.ym-nature-expense-list { display: grid; gap: .25rem; margin: 0; padding: 0; list-style: none; }
-.ym-nature-expense { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .55rem .75rem; }
 .ym-nature-expense__copy strong { overflow-wrap: anywhere; }
-.ym-nature-expense > strong { flex: none; }
-.ym-nature-details[hidden] { display: none; }
 
 @media (max-width: 700px) {
     .ym-dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
