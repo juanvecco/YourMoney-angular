@@ -1,7 +1,21 @@
 @media (max-width: 768px) {
   .ym-page, .ym-shell { width: min(100% - 1rem, 1180px); padding-top: 1rem; }
-  .ym-route-content { padding-top: 4.25rem; }
+  .ym-route-content { padding-top: 4.25rem; padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .ym-route-content.ym-route-content--auth { min-height: 100vh; padding: 0; }
   .ym-grid, .row { min-width: 0; }
+}
+@media (max-width: 700px) {
+  app-despesas-page .ym-page-header { gap: .65rem; margin-bottom: .75rem; }
+  app-despesas-page .ym-page-header__eyebrow,
+  app-despesas-page .ym-page-header__description { display: none; }
+  app-despesas-page .ym-page-header h1 { font-size: 1.5rem; }
+  app-despesas-page .ym-page-header__actions,
+  app-despesas-page .ym-month-picker { width: 100%; }
+  app-despesas-page .ym-page-header__actions > app-month-picker { min-width: 0; }
+  app-despesas-page .ym-page-header .ym-month-picker {
+    min-width: 0;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

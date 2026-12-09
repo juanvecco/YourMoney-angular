@@ -1,11 +1,12 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ReceitaService } from '../../../services/receita';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 import { NaturezaReceita, Receita } from '../../../models/receita.model';
-import { ContaFinanceira, Despesa } from '../../../models/despesa.model';
+import { Categoria, ContaFinanceira, Despesa } from '../../../models/despesa.model';
 import { DespesaService } from '../../../services/despesa';
 import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
 import {
@@ -23,6 +24,11 @@ import { FinancialNavigationContextService } from '../../../services/financial-n
 import { MonthPickerComponent } from '../../shared/month-picker/month-picker';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { ViewStateComponent } from '../../shared/view-state/view-state';
+import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
+import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
+import { RegraNegocioService } from '../../../services/regra-negocio.service';
+import { OpenFinanceService } from '../../../services/openfinance';
+import { PluggyTransactionPreview } from '../../../models/pluggy.model';
 
 type ReceitaRecorrenteForm = {
     descricao: string;
@@ -34,6 +40,7 @@ type ReceitaRecorrenteForm = {
     dataRecebimento: string;
     dataInicio: string;
     dataTermino: string;
+    idCategoria: string;
 };
 
 type ConfirmacaoSugestaoReceitaForm = {
@@ -47,22 +54,32 @@ type ConfirmacaoSugestaoReceitaForm = {
 @Component({
     selector: 'app-receita-page',
     standalone: true,
-    imports: [CommonModule, FormsModule, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
+    imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
     templateUrl: './receita-page.html',
     styleUrls: ['./receita-page.scss']
 })
 export class ReceitaPageComponent implements OnInit, OnDestroy {
     private destroy$ = new Subject<void>();
     private loadRevision = 0;
+    private openFinanceRevision = 0;
 
     // === DADOS ===
     receitas: Receita[] = [];
+    receitaDetalhadaId: string | null = null;
     despesasVinculaveis: Despesa[] = [];
     mesAtual: Date = new Date();
     totalReceitas = 0;
     estadoCarregamento: FinancialViewState = 'loading';
     mensagemCarregamento = '';
     contas: ContaFinanceira[] = [];
+    categoriasReceita: Categoria[] = [];
+    mostrarOpenFinance = false;
+    transacoesOpenFinance: PluggyTransactionPreview[] = [];
+    contasOpenFinanceDisponiveis: number | null = null;
+    carregandoOpenFinance = false;
+    erroOpenFinance = '';
+    openFinanceConfiguracaoPendente = false;
+    transacaoOpenFinanceEmRevisao: PluggyTransactionPreview | null = null;
 
     recorrencias: ReceitaRecorrenteResponse[] = [];
     sugestoesRecorrentes: SugestaoReceitaRecorrenteResponse[] = [];
@@ -88,7 +105,9 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         data: new Date().toISOString().split('T')[0],
         mesReferencia: this.obterMesReferenciaInput(new Date()),
         natureza: 'RendaDisponivel' as NaturezaReceita,
-        despesaVinculadaId: ''
+        despesaVinculadaId: '',
+        idContaFinanceira: '',
+        idCategoria: ''
     };
 
     editando = false;
@@ -106,13 +125,30 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         private receitaRecorrenteService: ReceitaRecorrenteService,
         private authService: AuthService,
         private router: Router,
-        private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService()
+        private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService(),
+        @Optional() private readonly regras: RegraNegocioService | null = null,
+        @Optional() private readonly openFinanceService: OpenFinanceService | null = null,
+        @Optional() private readonly funnel: FunnelTelemetryService | null = null
     ) {
         this.mesAtual = this.financialContext.period().date;
     }
 
     ngOnInit() {
         this.carregarDadosIniciais();
+        if (this.regras) {
+            this.regras.carregar().pipe(takeUntil(this.destroy$)).subscribe({
+                next: () => {
+                    this.carregarRecorrencias();
+                    this.carregarSugestoesRecorrentes();
+                    this.carregarProjecaoReserva();
+                },
+                error: () => {},
+            });
+        } else {
+            this.carregarRecorrencias();
+            this.carregarSugestoesRecorrentes();
+            this.carregarProjecaoReserva();
+        }
     }
 
     ngOnDestroy() {
@@ -124,9 +160,173 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.carregarReceitas();
         this.carregarDespesasVinculaveis();
         this.carregarContas();
-        this.carregarRecorrencias();
-        this.carregarSugestoesRecorrentes();
-        this.carregarProjecaoReserva();
+        this.carregarCategoriasReceita();
+    }
+
+    private carregarCategoriasReceita(): void {
+        this.despesaService.listarCategorias().pipe(takeUntil(this.destroy$)).subscribe({
+            next: categorias => this.categoriasReceita = categorias
+                .filter(categoria => categoria.tipoMovimentacao === 'Receita' && !categoria.categoriaPaiId)
+                .sort((a, b) => a.descricao.localeCompare(b.descricao)),
+            error: () => this.categoriasReceita = [],
+        });
+    }
+
+    categoriaReceitaSelecionada(idCategoria?: string | null): Categoria | undefined {
+        return idCategoria ? this.categoriasReceita.find(categoria => categoria.id === idCategoria) : undefined;
+    }
+
+    classeIconeCategoria(icone?: Categoria['icone']): string {
+        const classes: Record<NonNullable<Categoria['icone']>, string> = {
+            casa: 'bi-house-door',
+            saude: 'bi-heart-pulse',
+            alimentacao: 'bi-basket2',
+            transporte: 'bi-car-front',
+            outros: 'bi-stars',
+        };
+        return classes[icone ?? 'outros'];
+    }
+
+    regraAtiva(codigo: string): boolean {
+        return this.regras?.estaAtiva(codigo) ?? true;
+    }
+
+    alternarOpenFinance(ativo: boolean): void {
+        this.mostrarOpenFinance = ativo;
+        if (ativo) {
+            this.carregarTransacoesOpenFinance();
+            return;
+        }
+
+        this.openFinanceRevision++;
+        this.transacoesOpenFinance = [];
+        this.contasOpenFinanceDisponiveis = null;
+        this.carregandoOpenFinance = false;
+        this.erroOpenFinance = '';
+        this.openFinanceConfiguracaoPendente = false;
+    }
+
+    carregarTransacoesOpenFinance(): void {
+        if (!this.mostrarOpenFinance || !this.openFinanceService) return;
+
+        const revision = ++this.openFinanceRevision;
+        const inicio = this.obterDataMesInput(this.mesAtual);
+        const fim = this.obterDataMesInput(new Date(this.mesAtual.getFullYear(), this.mesAtual.getMonth() + 1, 0));
+        this.carregandoOpenFinance = true;
+        this.erroOpenFinance = '';
+        this.openFinanceConfiguracaoPendente = false;
+
+        // Keep the complete provider classification set here: the revenue review list
+        // decides which credits to show below, and server-side target filtering can
+        // discard uncertain credits before the user gets a chance to review them.
+        this.openFinanceService.obterVisaoGeralPluggy({ from: inicio, to: fim })
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: overview => {
+                    if (revision !== this.openFinanceRevision || !this.mostrarOpenFinance) return;
+                    this.contasOpenFinanceDisponiveis = overview.accounts?.length ?? 0;
+                    const motivosNaoReceita = new Set([
+                        'CARD_BILL_PAYMENT', 'TRANSFER', 'REVERSAL'
+                    ]);
+                    this.transacoesOpenFinance = (overview.transactions ?? []).filter(transaction =>
+                        transaction.direction === 'CREDIT'
+                        && (transaction.classification === 'REVENUE' || transaction.classification === 'REVIEW')
+                        && transaction.registrationStatus !== 'REGISTERED'
+                        && transaction.importable
+                        && !motivosNaoReceita.has(transaction.classificationReason)
+                        && !['AUTHORIZED', 'AUTHORISED'].includes(transaction.status?.toUpperCase() ?? '')
+                    );
+                    this.carregandoOpenFinance = false;
+                },
+                error: error => {
+                    if (revision !== this.openFinanceRevision || !this.mostrarOpenFinance) return;
+                    this.carregandoOpenFinance = false;
+                    this.openFinanceConfiguracaoPendente = error?.status === 503;
+                    this.erroOpenFinance = this.mensagemErroOpenFinance(error);
+                }
+            });
+    }
+
+    abrirOpenFinance(): void {
+        this.router.navigate(['/openfinance']);
+    }
+
+    abrirRevisaoReceitaOpenFinance(transaction: PluggyTransactionPreview): void {
+        if (!this.podeRevisarReceitaOpenFinance(transaction)) return;
+
+        const data = this.dataCivilOpenFinance(transaction.date);
+        this.editando = false;
+        this.novaReceita = {
+            id: '',
+            descricao: transaction.description,
+            valor: this.valorReceitaOpenFinance(transaction),
+            data,
+            mesReferencia: data.slice(0, 7),
+            natureza: 'RendaDisponivel',
+            despesaVinculadaId: '',
+            idCategoria: '',
+            idContaFinanceira: this.contas.some(account => account.id === transaction.linkedContaFinanceiraId)
+                ? transaction.linkedContaFinanceiraId!
+                : ''
+        };
+        this.transacaoOpenFinanceEmRevisao = transaction;
+        this.abrirModal();
+    }
+
+    podeRevisarReceitaOpenFinance(transaction: PluggyTransactionPreview): boolean {
+        const motivosNaoReceita = ['CARD_BILL_PAYMENT', 'TRANSFER', 'REVERSAL'];
+        return transaction.direction === 'CREDIT'
+            && (transaction.classification === 'REVENUE' || transaction.classification === 'REVIEW')
+            && transaction.registrationStatus !== 'REGISTERED'
+            && transaction.importable
+            && !motivosNaoReceita.includes(transaction.classificationReason)
+            && !['AUTHORIZED', 'AUTHORISED'].includes(transaction.status?.toUpperCase() ?? '');
+    }
+
+    mensagemRevisaoReceitaOpenFinance(transaction: PluggyTransactionPreview): string {
+        switch (transaction.classificationReason) {
+            case 'REDEMPTION':
+                return 'A instituição identificou um possível resgate de investimento. Só confirme como receita se o crédito for rendimento, e não devolução do principal.';
+            case 'CONFLICTING_SIGNALS':
+                return 'Os dados da instituição trazem sinais diferentes sobre esta movimentação. Confira o extrato antes de confirmar como receita.';
+            case 'UNSUPPORTED_STATUS':
+                return 'A instituição informou um status fora do padrão. Confira se a entrada foi concluída antes de confirmar como receita.';
+            default:
+                return 'Não foi possível classificar esta movimentação com segurança. Confira o extrato antes de confirmar como receita.';
+        }
+    }
+
+    valorReceitaOpenFinance(transaction: PluggyTransactionPreview): number {
+        const value = transaction.suggestedAmountBrl
+            ?? (transaction.currencyCode?.toUpperCase() === 'BRL'
+                ? transaction.amount
+                : transaction.amountInAccountCurrency ?? 0);
+        return Math.abs(value);
+    }
+
+    dataCivilOpenFinance(value: string): string {
+        const datePart = value?.slice(0, 10) ?? '';
+        return /^\d{4}-\d{2}-\d{2}$/.test(datePart)
+            ? datePart
+            : new Date(value).toISOString().slice(0, 10);
+    }
+
+    formatarDataOpenFinance(value: string): string {
+        const [year, month, day] = this.dataCivilOpenFinance(value).split('-');
+        return `${day}/${month}/${year}`;
+    }
+
+    private obterDataMesInput(date: Date): string {
+        const ano = date.getFullYear();
+        const mes = String(date.getMonth() + 1).padStart(2, '0');
+        return `${ano}-${mes}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    private mensagemErroOpenFinance(error: any): string {
+        if (error?.status === 503) return error?.error?.message || 'O Open Finance ainda não está configurado para esta conta.';
+        if (error?.status === 409) return 'A autorização Open Finance precisa ser renovada. Confira a área Conexões.';
+        if (error?.status === 403) return 'Esta conexão Open Finance não está disponível para esta conta.';
+        return 'Não foi possível carregar as entradas Open Finance. Tente novamente.';
     }
 
     carregarContas() {
@@ -139,6 +339,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     }
 
     carregarRecorrencias() {
+        if (!this.regraAtiva('receitas.recorrencia')) return;
         this.carregandoRecorrencias = true;
         this.erroRecorrencias = false;
         this.receitaRecorrenteService.listar()
@@ -157,6 +358,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     }
 
     carregarSugestoesRecorrentes() {
+        if (!this.regraAtiva('receitas.recorrencia')) return;
         const mes = this.mesAtual.getMonth() + 1;
         const ano = this.mesAtual.getFullYear();
         this.carregandoSugestoesRecorrentes = true;
@@ -178,6 +380,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     }
 
     carregarProjecaoReserva() {
+        if (!this.regraAtiva('receitas.reserva-emergencia')) return;
         this.carregandoProjecaoReserva = true;
         this.erroProjecaoReserva = false;
         this.receitaRecorrenteService.obterProjecaoReserva()
@@ -193,6 +396,20 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                     this.erroProjecaoReserva = true;
                 }
             });
+    }
+
+    formatarMesInicio(dataInicio: string): string {
+        const match = /^(\d{4})-(\d{2})/.exec(dataInicio ?? '');
+        if (!match) return '';
+
+        const ano = Number(match[1]);
+        const mes = Number(match[2]);
+        if (mes < 1 || mes > 12) return '';
+
+        return new Intl.DateTimeFormat('pt-BR', {
+            month: 'long',
+            year: 'numeric'
+        }).format(new Date(ano, mes - 1, 1));
     }
 
     carregarReceitas() {
@@ -247,6 +464,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.carregarReceitas();
         this.carregarDespesasVinculaveis();
         this.carregarSugestoesRecorrentes();
+        if (this.mostrarOpenFinance) this.carregarTransacoesOpenFinance();
     }
 
     // === CALENDÁRIO ===
@@ -267,6 +485,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.carregarReceitas();
         this.carregarDespesasVinculaveis();
         this.carregarSugestoesRecorrentes();
+        if (this.mostrarOpenFinance) this.carregarTransacoesOpenFinance();
     }
 
     selecionarMes(periodo: Date): void {
@@ -275,6 +494,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.carregarReceitas();
         this.carregarDespesasVinculaveis();
         this.carregarSugestoesRecorrentes();
+        if (this.mostrarOpenFinance) this.carregarTransacoesOpenFinance();
     }
 
     logout(): void {
@@ -283,20 +503,28 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     }
 
     // === MODAL ===
+    alternarDetalhesReceita(id: string): void {
+        this.receitaDetalhadaId = this.receitaDetalhadaId === id ? null : id;
+    }
+
     abrirModalReceita() {
         this.editando = false;
+        this.transacaoOpenFinanceEmRevisao = null;
         this.resetForm();
         this.abrirModal();
     }
 
     abrirModalEditar(receita: Receita) {
         this.editando = true;
+        this.transacaoOpenFinanceEmRevisao = null;
         this.novaReceita = {
             ...receita,
             data: new Date(receita.data).toISOString().split('T')[0],
             mesReferencia: this.obterMesReferenciaInput(receita.mesReferencia || receita.data),
             natureza: receita.natureza ?? 'RendaDisponivel',
-            despesaVinculadaId: receita.despesaVinculadaId ?? ''
+            despesaVinculadaId: receita.despesaVinculadaId ?? '',
+            idContaFinanceira: receita.idContaFinanceira ?? '',
+            idCategoria: receita.idCategoria ?? ''
         };
         this.abrirModal();
     }
@@ -314,13 +542,20 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             data: new Date().toISOString().split('T')[0],
             mesReferencia: this.obterMesReferenciaInput(this.mesAtual),
             natureza: 'RendaDisponivel',
-            despesaVinculadaId: ''
+            despesaVinculadaId: '',
+            idContaFinanceira: '',
+            idCategoria: ''
         };
     }
 
     // === SALVAR ===
     salvarReceita() {
         if (this.salvandoReceita) return;
+
+        if (this.transacaoOpenFinanceEmRevisao) {
+            this.salvarReceitaOpenFinance();
+            return;
+        }
 
         if (!this.camposObrigatoriosPreenchidos()) {
             this.mostrarAlertaCamposObrigatorios();
@@ -333,6 +568,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             data: this.novaReceita.data,
             mesReferencia: this.converterMesReferenciaParaApi(this.novaReceita.mesReferencia),
             natureza: this.novaReceita.natureza,
+            idContaFinanceira: this.novaReceita.idContaFinanceira || null,
+            idCategoria: this.novaReceita.idCategoria || null,
             despesaVinculadaId: this.novaReceita.natureza === 'Reembolso'
                 ? this.novaReceita.despesaVinculadaId || null
                 : null
@@ -345,6 +582,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         this.salvandoReceita = true;
         request$.pipe(takeUntil(this.destroy$)).subscribe({
             next: (response: Receita | void) => {
+                if (!this.editando) this.funnel?.track('income_saved');
                 if (!this.editando && response?.mesReferencia) {
                     const referencia = this.obterMesReferenciaInput(response.mesReferencia);
                     const [ano, mes] = referencia.split('-').map(Number);
@@ -357,6 +595,51 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                 this.salvandoReceita = false;
             },
             error: (error: unknown) => {
+                this.salvandoReceita = false;
+                this.mostrarErro(error);
+            }
+        });
+    }
+
+    private salvarReceitaOpenFinance(): void {
+        const transaction = this.transacaoOpenFinanceEmRevisao;
+        if (!transaction || !this.openFinanceService) return;
+        if (!this.novaReceita.idContaFinanceira) {
+            Swal.fire({ icon: 'warning', title: 'Selecione uma conta', text: 'Escolha a conta do YourMoney para esta entrada.' });
+            return;
+        }
+        if (!this.camposObrigatoriosPreenchidos()) {
+            this.mostrarAlertaCamposObrigatorios();
+            return;
+        }
+
+        this.salvandoReceita = true;
+        this.openFinanceService.importarTransacaoPluggy({
+            transactionId: transaction.transactionId,
+            recordType: 'revenue',
+            reviewedClassification: transaction.classification === 'REVIEW' ? 'revenue' : null,
+            description: this.novaReceita.descricao.trim(),
+            amount: this.novaReceita.valor,
+            date: this.novaReceita.data,
+            idContaFinanceira: this.novaReceita.idContaFinanceira,
+            natureza: this.novaReceita.natureza,
+            despesaVinculadaId: this.novaReceita.natureza === 'Reembolso'
+                ? this.novaReceita.despesaVinculadaId || null
+                : null
+        }).pipe(takeUntil(this.destroy$)).subscribe({
+            next: () => {
+                this.funnel?.track('income_saved');
+                transaction.registrationStatus = 'REGISTERED';
+                transaction.registeredRecordType = 'revenue';
+                this.transacaoOpenFinanceEmRevisao = null;
+                this.salvandoReceita = false;
+                this.fecharModal();
+                this.carregarReceitas();
+                this.carregarDespesasVinculaveis();
+                this.carregarTransacoesOpenFinance();
+                this.mostrarSucesso();
+            },
+            error: error => {
                 this.salvandoReceita = false;
                 this.mostrarErro(error);
             }
@@ -488,6 +771,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                     .subscribe({
                         next: () => {
                             this.receitas = this.receitas.filter(d => d.id !== id);
+                            if (this.receitaDetalhadaId === id) this.receitaDetalhadaId = null;
                             this.totalReceitas = this.receitas.reduce((s, d) => s + d.valor, 0);
                             Swal.fire('Deletado!', '', 'success');
                         },
@@ -520,7 +804,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             consideraReservaEmergencia: this.novaRecorrencia.consideraReservaEmergencia,
             dataRecebimento: this.novaRecorrencia.dataRecebimento,
             dataInicio: this.novaRecorrencia.dataInicio,
-            dataTermino: this.novaRecorrencia.dataTermino || null
+            dataTermino: this.novaRecorrencia.dataTermino || null,
+            idCategoria: this.novaRecorrencia.idCategoria || null
         };
         const request$ = this.recorrenciaEditandoId
             ? this.receitaRecorrenteService.atualizar(this.recorrenciaEditandoId, payload)
@@ -708,6 +993,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             valorPrevisto: recorrencia?.valorPrevisto ?? 0,
             idContaFinanceira: recorrencia?.idContaFinanceira ?? '',
             natureza: recorrencia?.natureza ?? 'RendaDisponivel',
+            idCategoria: recorrencia?.idCategoria ?? '',
             ehSalario: recorrencia?.ehSalario ?? false,
             consideraReservaEmergencia: recorrencia?.consideraReservaEmergencia ?? false,
             dataRecebimento: recorrencia
@@ -782,4 +1068,5 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     private atualizarMensagemCarregamento(): void {
         this.mensagemCarregamento = financialStateMessage(this.estadoCarregamento, this.mesAtual, 'receitas');
     }
+
 }

@@ -19,6 +19,10 @@ export class CategoriaService {
         return this.http.get<Categoria[]>(this.apiUrl);
     }
 
+    aplicarCategoriasOpenFinance(): Observable<Categoria[]> {
+        return this.http.post<Categoria[]>(`${this.apiUrl}/openfinance-defaults`, {});
+    }
+
     criarCategoria(categoria: CategoriaPayload): Observable<Categoria> {
         return this.http.post<Categoria>(this.apiUrl, categoria);
     }

@@ -1,8 +1,9 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DespesaService, Despesa, Categoria, CriarParcelamentoRequest, ParcelaPreview } from '../../../services/despesa';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 import { DespesaRecorrenteService } from '../../../services/despesa-recorrente';
 import {
     ConfirmarSugestaoDespesaRecorrenteRequest,
@@ -11,13 +12,24 @@ import {
     SugestaoDespesaRecorrenteResponse
 } from '../../../models/despesa-recorrente.model';
 import Swal from 'sweetalert2';
-import { forkJoin, Subject, takeUntil } from 'rxjs';
+import { forkJoin, Observable, of, Subject, switchMap, takeUntil } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { FinancialViewState, financialStateMessage } from '../../../models/financial-view-state.model';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
 import { MonthPickerComponent } from '../../shared/month-picker/month-picker';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { ViewStateComponent } from '../../shared/view-state/view-state';
+import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
+import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
+import { OpenFinanceService } from '../../../services/openfinance';
+import { RegraNegocioService } from '../../../services/regra-negocio.service';
+import { ConciliacaoFaturaService } from '../../../services/conciliacao-fatura';
+import { ResumoFatura } from '../../../models/conciliacao-fatura.model';
+import {
+    PluggyDuplicateCandidate,
+    PluggyExpenseReconciliationRequest,
+    PluggyTransactionPreview
+} from '../../../models/pluggy.model';
 
 type DespesaLote = {
     descricao: string;
@@ -55,13 +67,18 @@ type SugestaoRecorrenteForm = {
 @Component({
     selector: 'app-despesas-page',
     standalone: true,
-    imports: [CommonModule, FormsModule, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
+    imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
     templateUrl: './despesas-page.html',
     styleUrls: ['./despesas-page.scss']
 })
 export class DespesasComponent implements OnInit, OnDestroy {
     private destroy$ = new Subject<void>();
     private loadRevision = 0;
+    private openFinanceRevision = 0;
+    private resumoFaturaRevision = 0;
+    private aguardandoResumoInicial = false;
+    private contasIniciaisCarregadas = false;
+    private regrasIniciaisCarregadas = false;
 
     // === FORMULÁRIO ===
     novaDespesa = {
@@ -86,12 +103,27 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     // === DADOS ===
     contas: any[] = [];
+    contaConciliacaoId = '';
+    conciliacaoMobileAberta = false;
+    resumoFatura: ResumoFatura | null = null;
+    valorFaturaInput: number | null = null;
+    carregandoResumoFatura = false;
+    salvandoValorFatura = false;
+    erroResumoFatura = '';
+    erroConferencia = '';
+    marcandoConferenciaId = '';
     tiposDespesa: Categoria[] = [];
+    tiposDespesaOpenFinance: Categoria[] = [];
     naturezasDespesa: Categoria[] = [];
     categoriasEspecificas: Categoria[] = [];
+    categoriasPaiOpenFinance: Categoria[] = [];
+    usarNovaCategoriaOpenFinance = false;
+    categoriaOpenFinanceNovaDescricao = '';
+    categoriaOpenFinanceNovaParentId = '';
     naturezasFiltroDespesa: Categoria[] = [];
 
     despesas: Despesa[] = [];
+    despesaDetalhadaId: string | null = null;
     mesAtual: Date = new Date();
     totalDespesas = 0;
     totalDespesasFiltradas = 0;
@@ -104,9 +136,22 @@ export class DespesasComponent implements OnInit, OnDestroy {
         idTipoDespesa: '',
         idNaturezaDespesa: ''
     };
+    filtrosMobileAbertos = false;
     totalPorConta: { descricao: string; valor: number }[] = [];
+    private totaisPorContaBrutos: { idContaFinanceira: string; valor: number }[] = [];
     estadoCarregamento: FinancialViewState = 'loading';
     mensagemCarregamento = '';
+
+    mostrarOpenFinance = false;
+    transacoesOpenFinance: PluggyTransactionPreview[] = [];
+    transacoesOpenFinanceEmRevisao: PluggyTransactionPreview[] = [];
+    contasOpenFinanceDisponiveis: number | null = null;
+    carregandoOpenFinance = false;
+    erroOpenFinance = '';
+    openFinanceConfiguracaoPendente = false;
+    transacaoOpenFinanceEmRevisao: PluggyTransactionPreview | null = null;
+    classificacaoManualOpenFinance: 'expense' | null = null;
+    confirmouPossivelDuplicidadeOpenFinance = false;
 
     recorrencias: DespesaRecorrenteResponse[] = [];
     sugestoesRecorrentes: SugestaoDespesaRecorrenteResponse[] = [];
@@ -137,17 +182,42 @@ export class DespesasComponent implements OnInit, OnDestroy {
         private despesaRecorrenteService: DespesaRecorrenteService,
         private authService: AuthService,
         private router: Router,
-        private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService()
+        private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService(),
+        @Optional() private openFinanceService: OpenFinanceService | null = null,
+        @Optional() private readonly regras: RegraNegocioService | null = null,
+        @Optional() private readonly conciliacaoFaturaService: ConciliacaoFaturaService | null = null,
+        @Optional() private readonly funnel: FunnelTelemetryService | null = null
     ) {
         this.mesAtual = this.financialContext.period().date;
     }
 
     ngOnInit() {
         this.filtrosTransacoes = { ...this.financialContext.expenseFilters() };
+        this.aguardandoResumoInicial = true;
         this.carregarDadosIniciais();
+        if (this.regras) {
+            this.regras.carregar().pipe(takeUntil(this.destroy$)).subscribe({
+                next: () => {
+                    this.carregarRecorrencias();
+                    this.carregarSugestoesRecorrentes();
+                    this.regrasIniciaisCarregadas = true;
+                    this.tentarCarregarResumoInicial();
+                },
+                error: () => {
+                    this.regrasIniciaisCarregadas = true;
+                    this.tentarCarregarResumoInicial();
+                },
+            });
+        } else {
+            this.carregarRecorrencias();
+            this.carregarSugestoesRecorrentes();
+            this.regrasIniciaisCarregadas = true;
+            this.tentarCarregarResumoInicial();
+        }
     }
 
     ngOnDestroy() {
+        this.openFinanceRevision++;
         this.destroy$.next();
         this.destroy$.complete();
     }
@@ -160,37 +230,104 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.carregarContas();
         this.carregarCategoriasCompletas();
         this.carregarDespesas();
-        this.carregarRecorrencias();
-        this.carregarSugestoesRecorrentes();
+    }
+
+    regraAtiva(codigo: string): boolean {
+        return this.regras?.estaAtiva(codigo) ?? true;
     }
 
     carregarContas() {
         this.despesaService.listarContas()
             .pipe(takeUntil(this.destroy$))
             .subscribe({
-                next: (contas) => this.contas = contas,
-                error: (erro) => console.error('Erro ao carregar contas', erro)
+                next: (contas) => {
+                    this.contas = contas;
+                    if (this.transacaoOpenFinanceEmRevisao && !this.novaDespesa.idContaFinanceira)
+                        this.aplicarContaOpenFinance(this.transacaoOpenFinanceEmRevisao);
+                    this.aplicarTotaisPorConta(this.totaisPorContaBrutos);
+                    if (!this.contaConciliacaoId) {
+                        this.contaConciliacaoId = this.filtrosTransacoes.idContaFinanceira || (contas.length === 1 ? contas[0].id : '');
+                    }
+                    if (this.contaConciliacaoId && !contas.some(conta => conta.id === this.contaConciliacaoId))
+                        this.contaConciliacaoId = '';
+                    if (this.aguardandoResumoInicial) {
+                        this.contasIniciaisCarregadas = true;
+                        this.tentarCarregarResumoInicial();
+                    } else this.carregarResumoFatura();
+                },
+                error: (erro) => {
+                    console.error('Erro ao carregar contas', erro);
+                    this.contasIniciaisCarregadas = true;
+                    this.tentarCarregarResumoInicial();
+                }
             });
+    }
+
+    private tentarCarregarResumoInicial(): void {
+        if (!this.aguardandoResumoInicial || !this.contasIniciaisCarregadas || !this.regrasIniciaisCarregadas) return;
+        this.aguardandoResumoInicial = false;
+        this.carregarResumoFatura();
     }
 
     carregarCategoriasCompletas() {
         this.despesaService.listarCategorias()
-            .pipe(takeUntil(this.destroy$))
+            .pipe(
+                switchMap(categorias => {
+                    if (!this.precisaNormalizarTiposDespesa(categorias)) return of(categorias);
+                    const normalizacao = this.despesaService.aplicarCategoriasOpenFinance?.();
+                    return normalizacao
+                        ? normalizacao.pipe(switchMap(() => this.despesaService.listarCategorias()))
+                        : of(categorias);
+                }),
+                takeUntil(this.destroy$),
+            )
             .subscribe({
                 next: (categorias) => {
                     this.despesaService.setCategorias(categorias);
                     this.tiposDespesa = categorias.filter(c =>
-                        c.categoriaPaiId === null && c.tipoTransacao === 1
+                        c.categoriaPaiId === null && this.eCategoriaDespesa(c)
                     );
+                    this.tiposDespesaOpenFinance = this.tiposDespesa.filter(categoria => {
+                        const descricao = categoria.descricao.normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .replace(/[^a-z0-9]/gi, '')
+                            .toLocaleLowerCase('pt-BR');
+                        return descricao === 'essencial' || descricao === 'naoessenciais';
+                    });
+                    this.categoriasPaiOpenFinance = categorias.filter(c =>
+                        this.eCategoriaDespesa(c) && this.obterProfundidadeCategoria(c, categorias) <= 1
+                    );
+                    if (this.transacaoOpenFinanceEmRevisao && this.usarNovaCategoriaOpenFinance
+                        && !this.categoriaOpenFinanceNovaParentId)
+                        this.categoriaOpenFinanceNovaParentId = this.tiposDespesa[0]?.id ?? '';
                     this.naturezasFiltroDespesa = this.filtrosTransacoes.idTipoDespesa
                         ? categorias.filter(c => c.categoriaPaiId === this.filtrosTransacoes.idTipoDespesa)
                         : [];
+                    if (!this.editando && !this.transacaoOpenFinanceEmRevisao) this.aplicarCategoriaPadraoDespesa();
                 },
                 error: (erro) => console.error('Erro ao carregar categorias', erro)
             });
     }
 
+    private precisaNormalizarTiposDespesa(categorias: Categoria[]): boolean {
+        const normalizar = (descricao: string) => descricao.normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]/gi, '')
+            .toLocaleLowerCase('pt-BR');
+        const tipos = categorias
+            .filter(categoria => categoria.categoriaPaiId === null && this.eCategoriaDespesa(categoria))
+            .map(categoria => normalizar(categoria.descricao));
+        const aliasesAntigos = new Set([
+            'essenciais', 'despesasesenciais', 'despesaessencial', 'lazer', 'naoessencial',
+            'despesasnaoessenciais', 'flexivel', 'financeira', 'financeiras', 'despesasfinanceiras',
+        ]);
+        return !tipos.includes('essencial')
+            || !tipos.includes('naoessenciais')
+            || tipos.some(tipo => aliasesAntigos.has(tipo));
+    }
+
     carregarDespesas() {
+        if (!this.aguardandoResumoInicial) this.carregarResumoFatura();
         const revision = ++this.loadRevision;
         const mes = this.mesAtual.getMonth() + 1;
         const ano = this.mesAtual.getFullYear();
@@ -200,6 +337,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.totalResultadosDespesas = 0;
         this.totalPaginas = 0;
         this.totalPorConta = [];
+        this.totaisPorContaBrutos = [];
         this.estadoCarregamento = 'loading';
         this.atualizarMensagemCarregamento();
 
@@ -241,7 +379,376 @@ export class DespesasComponent implements OnInit, OnDestroy {
             });
     }
 
+    alternarOpenFinance(ativo: boolean): void {
+        this.mostrarOpenFinance = ativo;
+        if (ativo) {
+            this.carregarTransacoesOpenFinance();
+            return;
+        }
+
+        this.openFinanceRevision++;
+        this.transacoesOpenFinance = [];
+        this.transacoesOpenFinanceEmRevisao = [];
+        this.contasOpenFinanceDisponiveis = null;
+        this.carregandoOpenFinance = false;
+        this.erroOpenFinance = '';
+        this.openFinanceConfiguracaoPendente = false;
+    }
+
+    carregarTransacoesOpenFinance(): void {
+        if (!this.mostrarOpenFinance || !this.openFinanceService) return;
+
+        const revision = ++this.openFinanceRevision;
+        const inicio = this.obterDataMesInput(this.mesAtual);
+        const fim = this.obterDataMesInput(new Date(
+            this.mesAtual.getFullYear(),
+            this.mesAtual.getMonth() + 1,
+            0
+        ));
+        this.carregandoOpenFinance = true;
+        this.erroOpenFinance = '';
+        this.openFinanceConfiguracaoPendente = false;
+
+        this.openFinanceService.obterVisaoGeralPluggy({ from: inicio, to: fim })
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: (overview) => {
+                    if (revision !== this.openFinanceRevision || !this.mostrarOpenFinance) return;
+                    this.contasOpenFinanceDisponiveis = overview.accounts?.length ?? 0;
+                    const transactions = overview.transactions ?? [];
+                    this.transacoesOpenFinance = transactions
+                        .filter(transaction => transaction.classification === 'EXPENSE'
+                            && transaction.registrationStatus !== 'REGISTERED');
+                    this.transacoesOpenFinanceEmRevisao = transactions
+                        .filter(transaction => transaction.classification === 'REVIEW'
+                            && transaction.registrationStatus !== 'REGISTERED');
+                    this.carregandoOpenFinance = false;
+                },
+                error: (error) => {
+                    if (revision !== this.openFinanceRevision || !this.mostrarOpenFinance) return;
+                    this.carregandoOpenFinance = false;
+                    this.openFinanceConfiguracaoPendente = error?.status === 503;
+                    this.erroOpenFinance = this.mensagemErroOpenFinance(error);
+                }
+            });
+    }
+
+    candidatosDespesa(transaction: PluggyTransactionPreview): PluggyDuplicateCandidate[] {
+        const candidates = transaction.possibleDuplicateCandidates ??
+            (transaction.duplicateCandidate ? [transaction.duplicateCandidate] : []);
+        return candidates.filter(candidate => candidate.recordType === 'expense');
+    }
+
+    podeCadastrarOpenFinance(
+        transaction: PluggyTransactionPreview,
+        reviewedAs: 'expense' | null = null
+    ): boolean {
+        const classifiedExpense = transaction.classification === 'EXPENSE' && reviewedAs === null;
+        const explicitExpenseReview = transaction.classification === 'REVIEW'
+            && reviewedAs === 'expense'
+            && transaction.direction === 'DEBIT'
+            && ['POSTED', 'PENDING'].includes(transaction.status?.toUpperCase() ?? '');
+        if (!classifiedExpense && !explicitExpenseReview) return false;
+        return transaction.registrationStatus !== 'REGISTERED'
+            && transaction.importable
+            && this.valorEmReaisOpenFinance(transaction) > 0;
+    }
+
+    podeRevisarComoDespesa(transaction: PluggyTransactionPreview): boolean {
+        return transaction.classification === 'REVIEW'
+            && transaction.direction === 'DEBIT'
+            && ['POSTED', 'PENDING'].includes(transaction.status?.toUpperCase() ?? '')
+            && transaction.registrationStatus !== 'REGISTERED'
+            && transaction.importable
+            && this.valorEmReaisOpenFinance(transaction) > 0;
+    }
+
+    mensagemRevisaoClassificacaoOpenFinance(transaction: PluggyTransactionPreview): string {
+        switch (transaction.classificationReason) {
+            case 'PENDING_STATUS':
+                return 'O banco ainda marca esta transação como pendente. Confira se é uma despesa e confirme o cadastro se desejar; valor e data podem mudar quando o banco a concluir.';
+            case 'CONFLICTING_SIGNALS':
+                return 'Os dados da instituição apontam naturezas diferentes. Confira descrição, conta, data e valor antes de escolher como registrar.';
+            case 'UNSUPPORTED_STATUS':
+                return 'A situação desta transação não permite confirmar um registro agora. Consulte a conexão novamente quando ela estiver concluída.';
+            case 'UNSUPPORTED_VALUE':
+                return 'Não foi possível obter um valor confiável em reais. Revise a transação sem registrá-la como despesa.';
+            default:
+                return 'Não foi possível identificar a natureza desta transação. Revise os dados e escolha um destino antes de continuar.';
+        }
+    }
+
+    abrirCadastroOpenFinance(
+        transaction: PluggyTransactionPreview,
+        confirmouPossivelDuplicidade = false,
+        reviewedAs: 'expense' | null = null
+    ): void {
+        if (!this.podeCadastrarOpenFinance(transaction, reviewedAs)) return;
+
+        this.editando = false;
+        this.limparLote();
+        this.resetForm();
+        this.novaDespesa = {
+            ...this.novaDespesa,
+            descricao: transaction.description,
+            valor: this.valorEmReaisOpenFinance(transaction),
+            data: this.obterDataCivil(transaction.date),
+            mesReferencia: this.obterMesReferenciaInput(this.obterDataCivil(transaction.date))
+        };
+        this.transacaoOpenFinanceEmRevisao = transaction;
+        this.classificacaoManualOpenFinance = reviewedAs;
+        this.confirmouPossivelDuplicidadeOpenFinance = confirmouPossivelDuplicidade;
+        this.aplicarCategoriaPadraoDespesa();
+        this.aplicarSugestoesCadastroOpenFinance(transaction);
+        this.abrirModal();
+    }
+
+    async confirmarCadastroSeparadoOpenFinance(
+        transaction: PluggyTransactionPreview,
+        reviewedAs: 'expense' | null = null
+    ): Promise<void> {
+        if (!this.podeCadastrarOpenFinance(transaction, reviewedAs)) return;
+
+        const candidates = this.candidatosDespesa(transaction);
+        if (candidates.length > 0) {
+            const confirmation = await Swal.fire({
+                title: 'Possível despesa já cadastrada',
+                text: 'Uma ou mais despesas parecem corresponder a esta transação. Confira a lista antes de criar outra para evitar duplicidade.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Criar outra despesa',
+                cancelButtonText: 'Revisar correspondências',
+                confirmButtonColor: '#dc3545'
+            });
+            if (!confirmation.isConfirmed) return;
+        }
+
+        this.abrirCadastroOpenFinance(transaction, candidates.length > 0, reviewedAs);
+    }
+
+    async vincularDespesaOpenFinance(
+        transaction: PluggyTransactionPreview,
+        candidate: PluggyDuplicateCandidate,
+        reviewedAs: 'expense' | null = null
+    ): Promise<void> {
+        if (transaction.registrationStatus === 'REGISTERED' || candidate.canLink === false) return;
+        if (!this.podeCadastrarOpenFinance(transaction, reviewedAs)) return;
+        const confirmation = await Swal.fire({
+            title: reviewedAs ? 'Confirmar despesa e vincular?' : 'Manter e vincular?',
+            text: reviewedAs
+                ? `Ao confirmar esta movimentação como despesa, a despesa “${candidate.description}” será mantida sem alterações e vinculada à transação bancária.${transaction.status?.toUpperCase() === 'PENDING' ? ' O banco ainda marca a transação como pendente; valor e data podem mudar.' : ''}`
+                : `A despesa “${candidate.description}” será mantida sem alterações e vinculada à transação bancária.`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Manter e vincular',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#198754'
+        });
+        if (!confirmation.isConfirmed) return;
+
+        this.executarReconciliacao({
+            transactionId: transaction.transactionId,
+            action: 'link',
+            ...(reviewedAs ? { reviewedClassification: reviewedAs } : {}),
+            targetExpenseId: candidate.recordId,
+            expectedDescription: candidate.description,
+            expectedDate: candidate.date,
+            expectedAmount: candidate.amount
+        }, false);
+    }
+
+    async substituirDespesaOpenFinance(
+        transaction: PluggyTransactionPreview,
+        candidate: PluggyDuplicateCandidate,
+        reviewedAs: 'expense' | null = null
+    ): Promise<void> {
+        if (transaction.registrationStatus === 'REGISTERED' || candidate.canReplace === false
+            || !this.podeCadastrarOpenFinance(transaction, reviewedAs)) return;
+
+        const novaData = this.obterDataCivil(transaction.date);
+        const novoValor = this.valorEmReaisOpenFinance(transaction);
+        const confirmation = await Swal.fire({
+            title: 'Confirmar substituição da despesa',
+            html: `<div class="ym-openfinance-diff">
+                <p class="ym-openfinance-diff__intro">Confira os dados da despesa antes de substituir:</p>
+                <div class="ym-openfinance-diff__field">
+                    <h3>Descrição</h3>
+                    <div class="ym-openfinance-diff__values">
+                        <div><span>Atual</span><strong>${this.escaparHtml(candidate.description)}</strong></div>
+                        <div><span>Open Finance</span><strong>${this.escaparHtml(transaction.description)}</strong></div>
+                    </div>
+                </div>
+                <div class="ym-openfinance-diff__field">
+                    <h3>Data</h3>
+                    <div class="ym-openfinance-diff__values">
+                        <div><span>Atual</span><strong>${this.formatarData(candidate.date)}</strong></div>
+                        <div><span>Open Finance</span><strong>${this.formatarData(novaData)}</strong></div>
+                    </div>
+                </div>
+                <div class="ym-openfinance-diff__field">
+                    <h3>Valor</h3>
+                    <div class="ym-openfinance-diff__values">
+                        <div><span>Atual</span><strong>${this.formatarValor(candidate.amount)}</strong></div>
+                        <div><span>Open Finance</span><strong>${this.formatarValor(novoValor)}</strong></div>
+                    </div>
+                </div>
+                <p class="ym-openfinance-diff__summary">${reviewedAs
+                    ? 'Ao confirmar, você classifica esta transação como despesa e substitui descrição, data e valor do lançamento atual.'
+                    : 'Ao confirmar, você substitui descrição, data e valor do lançamento atual.'} A conta e a categoria permanecem como estão.</p>
+                ${transaction.status?.toUpperCase() === 'PENDING'
+                    ? '<p class="ym-openfinance-diff__warning">A transação ainda está pendente no banco. Valor e data podem mudar quando ela for concluída.</p>'
+                    : ''}
+            </div>`,
+            customClass: { popup: 'ym-openfinance-replace-popup' },
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Substituir despesa',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#dc3545'
+        });
+        if (!confirmation.isConfirmed) return;
+
+        this.executarReconciliacao({
+            transactionId: transaction.transactionId,
+            action: 'replace',
+            ...(reviewedAs ? { reviewedClassification: reviewedAs } : {}),
+            targetExpenseId: candidate.recordId,
+            expectedDescription: candidate.description,
+            expectedDate: candidate.date,
+            expectedAmount: candidate.amount,
+            description: transaction.description,
+            date: novaData,
+            amount: novoValor
+        }, true);
+    }
+
+    isTransacaoImportavel(transaction: PluggyTransactionPreview): boolean {
+        if (transaction.classification !== 'EXPENSE') return false;
+        if (!this.podeCadastrarOpenFinance(transaction)) return false;
+        return transaction.status?.toUpperCase() === 'POSTED';
+    }
+
+    podeReconciliarCandidataDespesa(transaction: PluggyTransactionPreview): boolean {
+        return this.isTransacaoImportavel(transaction) || this.podeRevisarComoDespesa(transaction);
+    }
+
+    classificacaoConfirmadaParaDespesa(transaction: PluggyTransactionPreview): 'expense' | null {
+        return transaction.classification === 'REVIEW' ? 'expense' : null;
+    }
+
+    textoStatusOpenFinance(transaction: PluggyTransactionPreview): string {
+        if (transaction.registrationStatus === 'REGISTERED') {
+            return transaction.registeredRecordType === 'revenue'
+                ? 'Já cadastrada como receita'
+                : 'Já cadastrada como despesa';
+        }
+        if (!this.isTransacaoImportavel(transaction)) return transaction.importUnavailableReason
+            || 'A transação está pendente ou não pode ser classificada como despesa.';
+        const count = this.candidatosDespesa(transaction).length;
+        return count > 0 ? `${count} possível(is) correspondência(s) manual(is)` : 'Ainda não cadastrada';
+    }
+
+    private executarReconciliacao(
+        request: PluggyExpenseReconciliationRequest,
+        recarregarDespesas: boolean
+    ): void {
+        if (!this.openFinanceService) return;
+        this.openFinanceService.reconciliarDespesaPluggy(request)
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+                next: () => {
+                    this.carregarTransacoesOpenFinance();
+                    if (recarregarDespesas) this.carregarDespesas();
+                    void Swal.fire({
+                        title: 'Reconciliação concluída',
+                        text: request.action === 'link'
+                            ? 'A despesa existente foi mantida e vinculada.'
+                            : 'A despesa foi atualizada com os dados revisados.',
+                        icon: 'success',
+                        confirmButtonText: 'Continuar'
+                    });
+                },
+                error: (error) => {
+                    void Swal.fire({
+                        title: 'Não foi possível concluir',
+                        text: this.mensagemErroOpenFinance(error),
+                        icon: 'error',
+                        confirmButtonText: 'Entendi'
+                    });
+                    this.carregarTransacoesOpenFinance();
+                }
+            });
+    }
+
+    valorEmReaisOpenFinance(transaction: PluggyTransactionPreview): number {
+        const currency = transaction.currencyCode?.toUpperCase();
+        const amount = currency === 'BRL'
+            ? transaction.amount
+            : transaction.accountCurrencyCode?.toUpperCase() === 'BRL'
+                ? transaction.amountInAccountCurrency
+                : null;
+        return amount === null || amount === undefined ? 0 : Math.round(Math.abs(amount) * 100) / 100;
+    }
+
+    formatarDataOpenFinance(value: string): string {
+        return this.formatarData(this.obterDataCivil(value));
+    }
+
+    formatarValorOrigemOpenFinance(transaction: PluggyTransactionPreview): string {
+        const amount = Math.abs(transaction.amount);
+        try {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: transaction.currencyCode || transaction.accountCurrencyCode || 'BRL'
+            }).format(amount);
+        } catch {
+            return `${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(amount)} ${transaction.currencyCode}`;
+        }
+    }
+
+    private obterDataCivil(value: string): string {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+        const timestamp = Date.parse(value);
+        if (!Number.isFinite(timestamp)) return value.substring(0, 10);
+        return new Date(timestamp - 3 * 60 * 60 * 1000).toISOString().substring(0, 10);
+    }
+
+    private obterDataMesInput(date: Date): string {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    formatarValor(value: number): string {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+    }
+
+    private escaparHtml(value: string): string {
+        return value.replace(/[&<>"']/g, character => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character] ?? character);
+    }
+
+    private mensagemErroOpenFinance(error: any): string {
+        const code = error?.error?.code;
+        if (code === 'consent_expired') return 'A autorização do Open Finance expirou. Reconecte a instituição e tente novamente.';
+        if (code === 'candidate_changed') return 'A despesa mudou desde a comparação. Atualize a lista e revise a correspondência novamente.';
+        if (code === 'already_registered') return 'Esta transação já foi cadastrada. A lista será atualizada.';
+        if (code === 'duplicate_confirmation_required') return 'Há uma possível despesa correspondente. Revise a candidata ou confirme a criação separada.';
+        if (error?.status === 409) return 'Esta transação ou despesa já foi vinculada. Atualize a lista antes de tentar novamente.';
+        if (error?.status === 403) return 'Sua sessão não tem acesso a esta integração.';
+        if (error?.status === 503) return 'O Meu Pluggy ainda não está configurado no servidor. Acesse Open Finance para conferir a configuração antes de consultar as transações.';
+        if (error?.status === 502 || error?.status === 0) return 'A instituição está indisponível no momento. Tente novamente em alguns instantes.';
+        return error?.error?.message || 'Não foi possível carregar ou salvar as transações Open Finance. Tente novamente.';
+    }
+
+    abrirOpenFinance(): void {
+        void this.router.navigate(['/openfinance']);
+    }
+
     carregarRecorrencias() {
+        if (!this.regraAtiva('despesas.recorrencia')) return;
         this.carregandoRecorrencias = true;
 
         this.despesaRecorrenteService.listar()
@@ -260,6 +767,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     carregarSugestoesRecorrentes() {
+        if (!this.regraAtiva('despesas.recorrencia')) return;
         const mes = this.mesAtual.getMonth() + 1;
         const ano = this.mesAtual.getFullYear();
         this.carregandoSugestoesRecorrentes = true;
@@ -278,6 +786,36 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.carregandoSugestoesRecorrentes = false;
                 }
             });
+    }
+
+    podeAdicionarComoDespesa(recorrencia: DespesaRecorrenteResponse): boolean {
+        return recorrencia.ativa &&
+            !this.carregandoSugestoesRecorrentes &&
+            !this.salvandoSugestaoRecorrente &&
+            this.obterSugestaoRecorrencia(recorrencia.id)?.status === 'Pendente';
+    }
+
+    obterTituloAdicionarDespesa(recorrencia: DespesaRecorrenteResponse): string {
+        if (this.carregandoSugestoesRecorrentes) return 'Carregando sugestões recorrentes';
+        if (this.salvandoSugestaoRecorrente) return 'Adicionando despesa recorrente';
+        if (!recorrencia.ativa) return 'Ative a recorrência para adicionar uma despesa';
+
+        const sugestao = this.obterSugestaoRecorrencia(recorrencia.id);
+        if (sugestao?.status === 'Pendente') return `Adicionar despesa: ${recorrencia.descricao}`;
+        if (sugestao?.status === 'Confirmada') return 'Despesa deste mês já adicionada';
+        if (sugestao?.status === 'Ignorada') return 'Sugestão deste mês foi ignorada';
+        return 'Nenhuma sugestão pendente para esta recorrência neste mês';
+    }
+
+    adicionarRecorrenciaComoDespesa(recorrencia: DespesaRecorrenteResponse) {
+        if (!this.podeAdicionarComoDespesa(recorrencia)) return;
+
+        const sugestao = this.obterSugestaoRecorrencia(recorrencia.id);
+        if (sugestao) this.confirmarSugestao(sugestao);
+    }
+
+    private obterSugestaoRecorrencia(recorrenciaId: string): SugestaoDespesaRecorrenteResponse | undefined {
+        return this.sugestoesRecorrentes.find(sugestao => sugestao.despesaRecorrenteId === recorrenciaId);
     }
 
     private carregarDespesasPorReferenciaLegada(mes: number, ano: number, revision: number) {
@@ -368,6 +906,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.totalResultadosDespesas = 0;
         this.totalPaginas = 0;
         this.totalPorConta = [];
+        this.totaisPorContaBrutos = [];
         this.estadoCarregamento = 'loadError';
         this.atualizarMensagemCarregamento();
     }
@@ -394,6 +933,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     private aplicarTotaisPorConta(totais: { idContaFinanceira: string; valor: number }[]) {
+        this.totaisPorContaBrutos = totais;
         this.totalPorConta = totais.map(total => ({
             descricao: this.obterNomeConta(total.idContaFinanceira),
             valor: total.valor
@@ -410,7 +950,87 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.mesAtual = this.financialContext.period().date;
         this.paginaAtual = 1;
         this.carregarDespesas();
+        this.carregarTransacoesOpenFinance();
         this.carregarSugestoesRecorrentes();
+    }
+
+    selecionarContaConciliacao(): void { this.carregarResumoFatura(); }
+
+    alternarDetalhesDespesa(id: string): void {
+        this.despesaDetalhadaId = this.despesaDetalhadaId === id ? null : id;
+    }
+
+    carregarResumoFatura(): void {
+        const revision = ++this.resumoFaturaRevision;
+        this.resumoFatura = null;
+        this.valorFaturaInput = null;
+        this.erroResumoFatura = '';
+        this.carregandoResumoFatura = false;
+        if (!this.regraAtiva('despesas.conciliacao-fatura-cartao') || !this.contaConciliacaoId || !this.conciliacaoFaturaService) return;
+        this.carregandoResumoFatura = true;
+        const contaId = this.contaConciliacaoId;
+        const mes = this.mesAtual.getMonth() + 1;
+        const ano = this.mesAtual.getFullYear();
+        this.conciliacaoFaturaService.obter(contaId, mes, ano).pipe(takeUntil(this.destroy$)).subscribe({
+            next: resumo => {
+                if (revision !== this.resumoFaturaRevision) return;
+                this.resumoFatura = resumo;
+                this.valorFaturaInput = resumo.valorInformado;
+                this.carregandoResumoFatura = false;
+            },
+            error: () => {
+                if (revision !== this.resumoFaturaRevision) return;
+                this.erroResumoFatura = 'Não foi possível consultar a fatura. Tente novamente.';
+                this.carregandoResumoFatura = false;
+            }
+        });
+    }
+
+    salvarValorFatura(): void {
+        if (!this.regraAtiva('despesas.conciliacao-fatura-cartao') || !this.contaConciliacaoId || !this.conciliacaoFaturaService || this.salvandoValorFatura) return;
+        const valor = this.valorFaturaInput;
+        if (valor === null || !Number.isFinite(valor) || valor < 0 || Math.abs(Math.round(valor * 100) - valor * 100) > 1e-7) {
+            this.erroResumoFatura = 'Informe um valor não negativo com até dois centavos.';
+            return;
+        }
+        const revision = ++this.resumoFaturaRevision;
+        this.erroResumoFatura = '';
+        this.salvandoValorFatura = true;
+        this.conciliacaoFaturaService.salvar(this.contaConciliacaoId, {
+            mes: this.mesAtual.getMonth() + 1,
+            ano: this.mesAtual.getFullYear(),
+            valorInformado: valor
+        }).pipe(takeUntil(this.destroy$)).subscribe({
+            next: resumo => {
+                this.salvandoValorFatura = false;
+                if (revision !== this.resumoFaturaRevision) return;
+                this.resumoFatura = resumo;
+                this.valorFaturaInput = resumo.valorInformado;
+            },
+            error: () => {
+                this.salvandoValorFatura = false;
+                if (revision !== this.resumoFaturaRevision) return;
+                this.erroResumoFatura = 'Não foi possível salvar o valor da fatura. Tente novamente.';
+            }
+        });
+    }
+
+    alternarConferencia(despesa: Despesa): void {
+        if (!this.regraAtiva('despesas.conciliacao-fatura-cartao') || this.marcandoConferenciaId) return;
+        this.marcandoConferenciaId = despesa.id;
+        this.erroConferencia = '';
+        this.despesaService.definirConferencia(despesa.id, !despesa.conferida)
+            .pipe(takeUntil(this.destroy$)).subscribe({
+                next: atualizada => {
+                    despesa.conferida = atualizada.conferida;
+                    this.marcandoConferenciaId = '';
+                    this.carregarResumoFatura();
+                },
+                error: () => {
+                    this.marcandoConferenciaId = '';
+                    this.erroConferencia = 'Não foi possível salvar a conferência. Tente novamente.';
+                }
+            });
     }
 
     public abrirCalendario() {
@@ -429,6 +1049,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.mesAtual = this.financialContext.period().date;
         this.paginaAtual = 1;
         this.carregarDespesas();
+        this.carregarTransacoesOpenFinance();
         this.carregarSugestoesRecorrentes();
     }
 
@@ -437,6 +1058,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.mesAtual = this.financialContext.period().date;
         this.paginaAtual = 1;
         this.carregarDespesas();
+        this.carregarTransacoesOpenFinance();
         this.carregarSugestoesRecorrentes();
     }
 
@@ -451,14 +1073,21 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
     abrirModalDespesa() {
         this.editando = false;
+        this.transacaoOpenFinanceEmRevisao = null;
+        this.classificacaoManualOpenFinance = null;
+        this.confirmouPossivelDuplicidadeOpenFinance = false;
         this.limparLote();
         this.resetForm();
+        this.aplicarCategoriaPadraoDespesa();
         this.resetParcelamento();
         this.abrirModal();
     }
 
     abrirModalEditar(despesa: Despesa) {
         this.editando = true;
+        this.transacaoOpenFinanceEmRevisao = null;
+        this.classificacaoManualOpenFinance = null;
+        this.confirmouPossivelDuplicidadeOpenFinance = false;
         this.resetParcelamento();
         this.novaDespesa = {
             id: despesa.id,
@@ -488,7 +1117,191 @@ export class DespesasComponent implements OnInit, OnDestroy {
         };
         this.naturezasDespesa = [];
         this.categoriasEspecificas = [];
+        this.usarNovaCategoriaOpenFinance = false;
+        this.categoriaOpenFinanceNovaDescricao = '';
+        this.categoriaOpenFinanceNovaParentId = '';
         this.resetParcelamento();
+    }
+
+    private aplicarCategoriaPadraoDespesa() {
+        if (this.editando || this.novaDespesa.idTipoDespesa || this.tiposDespesa.length === 0) return;
+
+        const porDescricao = (itens: Categoria[], descricao: string) =>
+            itens.find(item => item.descricao.localeCompare(descricao, 'pt-BR', { sensitivity: 'base' }) === 0);
+        const todas = this.despesaService.todasCategorias;
+        const tipo = porDescricao(this.tiposDespesa, 'Essencial')
+            ?? porDescricao(this.tiposDespesa, 'Essenciais')
+            ?? this.tiposDespesa[0];
+        this.novaDespesa.idTipoDespesa = tipo.id;
+        this.naturezasDespesa = todas.filter(categoria => categoria.categoriaPaiId === tipo.id);
+
+        const natureza = porDescricao(this.naturezasDespesa, 'Alimentação') ?? this.naturezasDespesa[0];
+        if (!natureza) return;
+        this.novaDespesa.idNaturezaDespesa = natureza.id;
+        this.categoriasEspecificas = todas.filter(categoria => categoria.categoriaPaiId === natureza.id);
+
+        const categoriaPadrao = porDescricao(this.categoriasEspecificas, 'Mercado') ?? this.categoriasEspecificas[0];
+        if (categoriaPadrao) this.novaDespesa.idCategoriaEspecifica = categoriaPadrao.id;
+    }
+
+    private aplicarSugestoesCadastroOpenFinance(transaction: PluggyTransactionPreview): void {
+        this.aplicarContaOpenFinance(transaction);
+
+        const mappedCategory = transaction.mappedCategoryId
+            ? this.despesaService.todasCategorias.find(category => category.id === transaction.mappedCategoryId)
+            : undefined;
+        if (mappedCategory) {
+            this.usarNovaCategoriaOpenFinance = false;
+            this.categoriaOpenFinanceNovaDescricao = '';
+            this.categoriaOpenFinanceNovaParentId = '';
+            this.carregarCascataCategoria(mappedCategory.id);
+            return;
+        }
+
+        if (transaction.requiresCategoryConfirmation) {
+            this.usarNovaCategoriaOpenFinance = false;
+            this.categoriaOpenFinanceNovaDescricao = '';
+            this.categoriaOpenFinanceNovaParentId = '';
+            this.limparCategoriaSelecionadaOpenFinance();
+            return;
+        }
+
+        const sourceCategory = transaction.category?.trim();
+        if (!sourceCategory) return;
+
+        const matches = this.encontrarCorrespondenciasCategoria(sourceCategory);
+        if (matches.length === 1) {
+            this.usarNovaCategoriaOpenFinance = false;
+            this.categoriaOpenFinanceNovaDescricao = '';
+            this.categoriaOpenFinanceNovaParentId = '';
+            this.carregarCascataCategoria(matches[0].id);
+            return;
+        }
+
+        this.limparCategoriaSelecionadaOpenFinance();
+        if (matches.length > 1) return;
+
+        this.usarNovaCategoriaOpenFinance = true;
+        this.categoriaOpenFinanceNovaDescricao = sourceCategory;
+        this.categoriaOpenFinanceNovaParentId = this.tiposDespesa[0]?.id ?? '';
+    }
+
+    private encontrarCorrespondenciasCategoria(sourceCategory: string): Categoria[] {
+        const normalizedSource = this.normalizarCategoriaOpenFinance(sourceCategory);
+        const aliases: Record<string, string[]> = {
+            supermercado: ['supermercado', 'supermercados', 'mercado', 'supermarket', 'supermarkets', 'grocery', 'groceries'],
+            compras: ['compras', 'shopping', 'onlineshopping', 'purchase', 'purchases'],
+            farmacia: ['farmacia', 'farmacias', 'drogaria', 'pharmacy', 'pharmacies', 'drugstore'],
+            dentista: ['dentista', 'dentist'],
+            otica: ['otica', 'optica', 'optometry'],
+            consultasexames: ['consultaseexames', 'hospitalclinicsandlabs'],
+            eletronicos: ['eletronicos', 'electronics'],
+            pet: ['pet', 'petsuppliesandvet', 'veterinario'],
+            livraria: ['livraria', 'bookstore', 'books'],
+            restaurante: ['restaurante', 'eatingout'],
+            servicos: ['servicos', 'service', 'services'],
+            vestuario: ['vestuario', 'vestuarios', 'roupa', 'roupas', 'clothing', 'clothes', 'apparel'],
+            transporte: ['transporte', 'transportes', 'transport', 'transportation']
+        };
+        const aliasGroup = Object.values(aliases).find(group => group.includes(normalizedSource));
+        const acceptedNames = aliasGroup ?? [normalizedSource];
+        return this.despesaService.todasCategorias.filter(category =>
+            this.eCategoriaDespesa(category)
+            && acceptedNames.includes(this.normalizarCategoriaOpenFinance(category.descricao))
+        );
+    }
+
+    private eCategoriaDespesa(categoria: Categoria): boolean {
+        return categoria.tipoMovimentacao !== 'Receita';
+    }
+
+    categoriaSelecionadaNoLancamento(idCategoria?: string | null): Categoria | undefined {
+        return idCategoria ? this.despesaService.todasCategorias.find(categoria => categoria.id === idCategoria) : undefined;
+    }
+
+    classeIconeCategoria(icone?: Categoria['icone']): string {
+        const classes: Record<NonNullable<Categoria['icone']>, string> = {
+            casa: 'bi-house-door',
+            saude: 'bi-heart-pulse',
+            alimentacao: 'bi-basket2',
+            transporte: 'bi-car-front',
+            outros: 'bi-stars',
+        };
+        return classes[icone ?? 'outros'];
+    }
+
+    private normalizarCategoriaOpenFinance(value: string): string {
+        return value.normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase('pt-BR')
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim()
+            .replace(/\s+/g, ' ');
+    }
+
+    private aplicarContaOpenFinance(transaction: PluggyTransactionPreview): void {
+        this.novaDespesa.idContaFinanceira = '';
+        if (transaction.linkedContaFinanceiraId) {
+            if (this.contas.some(account => account.id === transaction.linkedContaFinanceiraId))
+                this.novaDespesa.idContaFinanceira = transaction.linkedContaFinanceiraId;
+            return;
+        }
+        const sourceNames = [transaction.institutionName, transaction.accountName, transaction.accountOriginalName]
+            .filter((value): value is string => !!value)
+            .map(value => this.normalizarCategoriaOpenFinance(value))
+            .join(' ');
+        const isC6 = /\b(?:c6|c6bank)\b/.test(sourceNames);
+        const isNubank = /\b(?:nubank|nu bank|nu pagamentos)\b/.test(sourceNames);
+        if (isC6 === isNubank) return;
+
+        const aliases = isC6 ? ['c6bank', 'bancoc6', 'c6'] : ['nubank', 'nupagamentos'];
+        const matchingAccounts = this.contas.filter(account =>
+            aliases.includes(this.normalizarCategoriaOpenFinance(account.descricao ?? '').replace(/\s/g, ''))
+        );
+        if (matchingAccounts.length === 1) this.novaDespesa.idContaFinanceira = matchingAccounts[0].id;
+    }
+
+    private limparCategoriaSelecionadaOpenFinance(): void {
+        this.novaDespesa.idTipoDespesa = '';
+        this.novaDespesa.idNaturezaDespesa = '';
+        this.novaDespesa.idCategoriaEspecifica = '';
+        this.naturezasDespesa = [];
+        this.categoriasEspecificas = [];
+    }
+
+    usarCategoriaExistenteOpenFinance(): void {
+        this.usarNovaCategoriaOpenFinance = false;
+        this.categoriaOpenFinanceNovaDescricao = '';
+        this.categoriaOpenFinanceNovaParentId = '';
+        this.limparCategoriaSelecionadaOpenFinance();
+    }
+
+    usarNovaCategoriaOpenFinanceAgora(): void {
+        this.usarNovaCategoriaOpenFinance = true;
+        this.categoriaOpenFinanceNovaDescricao = this.transacaoOpenFinanceEmRevisao?.category?.trim() ?? '';
+        this.categoriaOpenFinanceNovaParentId = this.novaDespesa.idTipoDespesa || this.tiposDespesa[0]?.id || '';
+        this.limparCategoriaSelecionadaOpenFinance();
+    }
+
+    nomeCategoriaPaiOpenFinance(category: Categoria): string {
+        const all = this.despesaService.todasCategorias;
+        const parent = all.find(item => item.id === category.categoriaPaiId);
+        return parent ? `${parent.descricao} › ${category.descricao}` : category.descricao;
+    }
+
+    private obterProfundidadeCategoria(category: Categoria, categories: Categoria[]): number {
+        let depth = 0;
+        let parentId = category.categoriaPaiId;
+        const visited = new Set<string>([category.id]);
+        while (parentId) {
+            if (visited.has(parentId)) return Number.MAX_SAFE_INTEGER;
+            visited.add(parentId);
+            const parent = categories.find(item => item.id === parentId);
+            if (!parent) return Number.MAX_SAFE_INTEGER;
+            depth++;
+            parentId = parent.categoriaPaiId;
+        }
+        return depth;
     }
 
     private resetParcelamento() {
@@ -906,6 +1719,12 @@ export class DespesasComponent implements OnInit, OnDestroy {
         const cat = todas.find(c => c.id === idCategoria);
         if (!cat) return;
 
+        this.novaDespesa.idTipoDespesa = '';
+        this.novaDespesa.idNaturezaDespesa = '';
+        this.novaDespesa.idCategoriaEspecifica = '';
+        this.naturezasDespesa = [];
+        this.categoriasEspecificas = [];
+
         if (!cat.categoriaPaiId) {
             this.novaDespesa.idTipoDespesa = cat.id;
             this.naturezasDespesa = todas.filter(c => c.categoriaPaiId === cat.id);
@@ -1019,9 +1838,35 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
         const payload = this.montarPayloadDespesa();
 
-        const request$ = this.editando
-            ? this.despesaService.atualizarDespesa(payload)
-            : this.despesaService.criarDespesa({
+        if (this.transacaoOpenFinanceEmRevisao && !this.openFinanceService) {
+            this.mostrarErro(new Error('O serviço Open Finance não está disponível.'));
+            return;
+        }
+
+        let request$: Observable<unknown>;
+        if (this.transacaoOpenFinanceEmRevisao) {
+            request$ = this.openFinanceService!.reconciliarDespesaPluggy({
+                transactionId: this.transacaoOpenFinanceEmRevisao.transactionId,
+                action: 'create',
+                description: payload.descricao,
+                amount: payload.valor,
+                date: payload.data,
+                idContaFinanceira: payload.idContaFinanceira,
+                ...(this.usarNovaCategoriaOpenFinance
+                    ? {
+                        newCategoryDescription: this.categoriaOpenFinanceNovaDescricao.trim(),
+                        newCategoryParentId: this.categoriaOpenFinanceNovaParentId
+                    }
+                    : { idCategoria: payload.idCategoria }),
+                ...(this.classificacaoManualOpenFinance
+                    ? { reviewedClassification: this.classificacaoManualOpenFinance }
+                    : {}),
+                confirmPossibleDuplicate: this.confirmouPossivelDuplicidadeOpenFinance
+            });
+        } else if (this.editando) {
+            request$ = this.despesaService.atualizarDespesa(payload);
+        } else {
+            request$ = this.despesaService.criarDespesa({
                 descricao: payload.descricao,
                 valor: payload.valor,
                 data: payload.data,
@@ -1029,20 +1874,43 @@ export class DespesasComponent implements OnInit, OnDestroy {
                 idContaFinanceira: payload.idContaFinanceira,
                 idCategoria: payload.idCategoria
             });
+        }
 
         this.salvandoDespesa = true;
+        const deveAtualizarCategorias = !!this.transacaoOpenFinanceEmRevisao && this.usarNovaCategoriaOpenFinance;
 
         request$.pipe(takeUntil(this.destroy$)).subscribe({
             next: () => {
+                if (!this.editando) this.funnel?.track('expense_saved');
                 this.salvandoDespesa = false;
+                if (deveAtualizarCategorias) this.carregarCategoriasCompletas();
                 this.fecharModal();
                 this.carregarDespesas();
+                if (this.mostrarOpenFinance) this.carregarTransacoesOpenFinance();
                 this.mostrarSucesso();
                 this.verificarBadgeOrganizador();
             },
             error: (erro) => {
                 this.salvandoDespesa = false;
+                if (this.transacaoOpenFinanceEmRevisao
+                    && erro?.error?.code === 'duplicate_confirmation_required') {
+                    void Swal.fire({
+                        title: 'Possível duplicidade encontrada',
+                        text: 'Uma despesa correspondente apareceu durante a revisão. Confirme se deseja criar outra ou volte para comparar os registros.',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Criar outra despesa',
+                        cancelButtonText: 'Voltar e revisar',
+                        confirmButtonColor: '#dc3545'
+                    }).then(confirmation => {
+                        if (!confirmation.isConfirmed) return;
+                        this.confirmouPossivelDuplicidadeOpenFinance = true;
+                        this.salvarDespesa();
+                    });
+                    return;
+                }
                 this.mostrarErro(erro);
+                if (this.mostrarOpenFinance) this.carregarTransacoesOpenFinance();
             }
         });
     }
@@ -1100,6 +1968,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: () => {
+                    this.funnel?.track('expense_saved');
                     this.limparLote();
                     this.fecharModal();
                     this.carregarDespesas();
@@ -1155,13 +2024,16 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     private camposObrigatoriosPreenchidos(): boolean {
+        const categoriaValida = this.transacaoOpenFinanceEmRevisao && this.usarNovaCategoriaOpenFinance
+            ? !!this.categoriaOpenFinanceNovaDescricao.trim() && !!this.categoriaOpenFinanceNovaParentId
+            : !!this.novaDespesa.idTipoDespesa;
         return !!(
             this.novaDespesa.descricao &&
             this.novaDespesa.valor > 0 &&
             this.novaDespesa.data &&
             this.novaDespesa.mesReferencia &&
             this.novaDespesa.idContaFinanceira &&
-            this.novaDespesa.idTipoDespesa
+            categoriaValida
         );
     }
 
@@ -1255,6 +2127,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy$))
             .subscribe({
                 next: (response) => {
+                    this.funnel?.track('expense_saved');
                     this.salvandoParcelamento = false;
                     this.fecharModal();
                     this.carregarDespesas();
@@ -1285,7 +2158,16 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     private mostrarAlertaCamposObrigatorios() {
-        Swal.fire({ icon: 'warning', title: 'Campos obrigatórios!', text: 'Preencha todos os campos.', confirmButtonColor: '#d4af37' });
+        const missingNewCategory = this.transacaoOpenFinanceEmRevisao && this.usarNovaCategoriaOpenFinance
+            && (!this.categoriaOpenFinanceNovaDescricao.trim() || !this.categoriaOpenFinanceNovaParentId);
+        Swal.fire({
+            icon: 'warning',
+            title: 'Campos obrigatórios!',
+            text: missingNewCategory
+                ? 'Informe o nome da categoria e onde ela será adicionada, além dos outros campos obrigatórios.'
+                : 'Preencha todos os campos.',
+            confirmButtonColor: '#d4af37'
+        });
     }
 
     private mostrarSucesso() {
@@ -1341,6 +2223,10 @@ export class DespesasComponent implements OnInit, OnDestroy {
 
         const data = new Date(`${this.obterMesReferenciaInput(mesReferencia)}-01T00:00:00`);
         return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    }
+
+    mesReferenciaDiferente(despesa: Despesa): boolean {
+        return !!despesa.mesReferencia && despesa.mesReferencia.substring(0, 7) !== despesa.data.substring(0, 7);
     }
 
     formatarData(data: string): string {
@@ -1401,6 +2287,9 @@ export class DespesasComponent implements OnInit, OnDestroy {
     private fecharModal() {
         const modal = (window as any).bootstrap.Modal.getInstance(document.getElementById('modalDespesa'));
         modal?.hide();
+        this.transacaoOpenFinanceEmRevisao = null;
+        this.classificacaoManualOpenFinance = null;
+        this.confirmouPossivelDuplicidadeOpenFinance = false;
     }
 
     private fecharModalPorId(id: string) {
@@ -1419,6 +2308,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     .pipe(takeUntil(this.destroy$))
                     .subscribe({
                         next: () => {
+                            if (this.despesaDetalhadaId === id) this.despesaDetalhadaId = null;
                             this.carregarDespesas();
                             Swal.fire('Deletado!', '', 'success');
                         },
@@ -1504,4 +2394,5 @@ export class DespesasComponent implements OnInit, OnDestroy {
     private atualizarMensagemCarregamento(): void {
         this.mensagemCarregamento = financialStateMessage(this.estadoCarregamento, this.mesAtual, 'despesas');
     }
+
 }

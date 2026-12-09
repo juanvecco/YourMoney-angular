@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { MenuComponent } from './navegacao/menu/menu';
 import { FooterComponent } from './navegacao/footer/footer';
+import { TextSizePreferenceService } from './services/text-size-preference.service';
 
 @Component({
   selector: 'app-root',
@@ -14,4 +17,26 @@ import { FooterComponent } from './navegacao/footer/footer';
   templateUrl: './app.html',
   styleUrls: ['./app.css']
 })
-export class AppComponent {}
+export class AppComponent {
+  readonly isAuthPage = signal(false);
+
+  constructor(
+    private readonly router: Router,
+    destroyRef: DestroyRef,
+    textSizePreference: TextSizePreferenceService,
+  ) {
+    textSizePreference.initialize();
+    this.updateAuthPage(this.router.url);
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe((event) => this.updateAuthPage(event.urlAfterRedirects));
+  }
+
+  private updateAuthPage(url: string): void {
+    const path = url.split(/[?#]/, 1)[0];
+    this.isAuthPage.set(path === '/login' || path === '/cadastro');
+  }
+}

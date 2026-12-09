@@ -5,6 +5,284 @@
   margin: 18px 0;
 }
 
+.ym-bill-reconcile { margin: 18px 0; }
+.ym-bill-reconcile__toggle { display: none; }
+.ym-bill-reconcile__form {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.ym-bill-reconcile__form label { display: grid; gap: 6px; color: var(--ym-muted); font-size: 13px; font-weight: 600; }
+.ym-bill-reconcile__results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ym-bill-reconcile__results > div { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: var(--ym-surface-strong); }
+.ym-bill-reconcile__results span { color: var(--ym-muted); font-size: 12px; }
+.ym-bill-reconcile__results strong { color: var(--ym-text); font-size: 18px; }
+.ym-bill-reconcile__results p { grid-column: 1 / -1; margin: 0; color: var(--ym-muted); }
+.ym-bill-reconcile__difference { border: 1px solid var(--ym-primary); }
+.ym-bill-reconcile__error { color: var(--ym-danger); margin: 8px 0; }
+.ym-expense-toolbar { display: none; }
+.ym-expense-item { display: block; padding: 0; }
+.ym-expense-item__toggle { display: block; width: 100%; padding: 14px 16px; border: 0; color: var(--ym-text); background: transparent; text-align: left; cursor: pointer; }
+.ym-expense-item__toggle:focus-visible { outline: 2px solid var(--ym-primary); outline-offset: -3px; }
+.ym-expense-item__hint { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--ym-primary); font-size: 12px; font-weight: 700; }
+.ym-expense-item__headline { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ym-expense-item__headline .ym-list-title { min-width: 0; overflow-wrap: anywhere; }
+.ym-expense-item__headline .ym-amount { font-size: 1rem; }
+.ym-openfinance-title-mobile { display: none; }
+.ym-review-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 9px; border: 1px solid var(--ym-border); border-radius: 999px; background: var(--ym-surface); color: var(--ym-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.ym-review-button--done { color: var(--ym-primary); border-color: var(--ym-primary); }
+.ym-review-button:focus-visible { outline: 2px solid var(--ym-primary); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .ym-kpi-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .ym-kpi-grid.three .ym-kpi { min-width: 0; min-height: 0; padding: 12px; }
+  .ym-kpi-grid.three .ym-kpi:first-child { grid-column: 1 / -1; }
+  .ym-kpi-grid.three .ym-kpi-icon { display: none; }
+  .ym-kpi-grid.three .ym-kpi-label { margin: 0 0 6px; font-size: 11px; letter-spacing: 0; }
+  .ym-kpi-grid.three .ym-kpi-value { font-size: clamp(1.1rem, 5vw, 1.45rem); overflow-wrap: anywhere; }
+  .ym-kpi-grid.three .ym-kpi-meta { margin-top: 4px; font-size: 11px; overflow-wrap: anywhere; }
+
+  .ym-bill-reconcile { margin: 10px 0; padding: 14px; }
+  .ym-bill-reconcile .ym-section-header { align-items: center; margin-bottom: 0; gap: 10px; }
+  .ym-bill-reconcile .ym-section-title { font-size: 16px; }
+  .ym-bill-reconcile .ym-section-header .ym-subtitle { display: none; }
+  .ym-bill-reconcile__toggle { display: inline-flex; align-items: center; flex: none; gap: 5px; min-height: 40px; padding: 0 10px; font-size: 12px; }
+  .ym-bill-reconcile__body { display: none; padding-top: 12px; }
+  .ym-bill-reconcile__body--open { display: block; }
+  .ym-bill-reconcile__form { grid-template-columns: 1fr; }
+  .ym-bill-reconcile__form .ym-button { width: 100%; }
+  .ym-bill-reconcile__results { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ym-bill-reconcile__results > div { min-width: 0; padding: 9px; }
+  .ym-bill-reconcile__results strong { font-size: 15px; overflow-wrap: anywhere; }
+  .ym-bill-reconcile__difference { grid-column: 1 / -1; }
+
+  .ym-grid > .ym-card > .ym-section-header { align-items: stretch; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .ym-grid > .ym-card > .ym-section-header .ym-button { width: 100%; }
+  .ym-expense-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .ym-expense-toolbar__toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; font-size: 12px; }
+  .ym-expense-toolbar__summary { color: var(--ym-muted); font-size: 12px; font-weight: 600; }
+  .ym-expense-query { display: none; }
+  .ym-expense-query--open { display: grid; padding: 12px; border: 1px solid var(--ym-border); border-radius: var(--ym-radius-sm); background: var(--ym-surface-strong); }
+  .ym-expense-item { display: block; padding: 0; }
+  .ym-expense-item__toggle { padding: 12px; }
+  .ym-entry-details { padding: 12px; }
+  .ym-expense-item .ym-list-meta { gap: 6px 8px; margin-top: 7px; }
+  .ym-entry-details__actions .ym-review-button { min-height: 40px; }
+  .ym-openfinance-toggle-row { padding: 12px; }
+  .ym-openfinance-toggle small, .ym-openfinance-origin { display: none; }
+  .ym-openfinance-title-desktop { display: none; }
+  .ym-openfinance-title-mobile { display: inline; }
+  .ym-expense-insights { display: none; }
+}
+
+.ym-openfinance-panel {
+  margin: 18px 0;
+  border: 1px solid color-mix(in srgb, var(--ym-primary, #60a5fa) 38%, var(--ym-border));
+  border-radius: var(--ym-radius-sm);
+  background: color-mix(in srgb, var(--ym-primary, #60a5fa) 5%, var(--ym-surface));
+  overflow: hidden;
+}
+
+.ym-openfinance-toggle-row,
+.ym-openfinance-transaction-header,
+.ym-openfinance-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ym-openfinance-toggle-row {
+  padding: 16px;
+}
+
+.ym-openfinance-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+
+  > span:last-child {
+    display: grid;
+    gap: 3px;
+  }
+
+  strong { color: var(--ym-text); }
+  small { color: var(--ym-muted); }
+}
+
+.ym-openfinance-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.ym-openfinance-toggle-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 26px;
+  border: 1px solid var(--ym-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: background 140ms ease, border-color 140ms ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ym-text);
+    transition: transform 140ms ease;
+  }
+}
+
+.ym-openfinance-toggle input:checked + .ym-openfinance-toggle-track {
+  border-color: var(--ym-primary, #60a5fa);
+  background: var(--ym-primary, #60a5fa);
+
+  &::after { transform: translateX(20px); background: #fff; }
+}
+
+.ym-openfinance-toggle input:focus-visible + .ym-openfinance-toggle-track {
+  outline: 3px solid color-mix(in srgb, var(--ym-primary, #60a5fa) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.ym-openfinance-origin,
+.ym-openfinance-source-label {
+  color: var(--ym-primary, #93c5fd);
+  background: color-mix(in srgb, var(--ym-primary, #60a5fa) 14%, transparent);
+}
+
+.ym-openfinance-list {
+  display: grid;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.ym-openfinance-list[hidden] { display: none; }
+
+.ym-openfinance-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed var(--ym-border);
+  border-radius: var(--ym-radius-sm);
+  color: var(--ym-muted);
+}
+
+.ym-openfinance-state p { margin: 6px 0 0; }
+
+.ym-openfinance-state.error { color: var(--ym-danger); }
+
+.ym-openfinance-transaction {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--ym-border);
+  border-radius: var(--ym-radius-sm);
+  background: var(--ym-surface);
+}
+
+.ym-openfinance-review {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ym-border);
+}
+
+.ym-openfinance-review__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h3 { margin: 0; color: var(--ym-text); font-size: 1rem; }
+  p { margin: 5px 0 0; color: var(--ym-muted); }
+}
+
+.ym-openfinance-review__item {
+  border-color: color-mix(in srgb, var(--ym-warning, #f59e0b) 42%, var(--ym-border));
+}
+
+.ym-openfinance-source-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ym-openfinance-amount {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  text-align: right;
+
+  > strong { color: var(--ym-danger); font-size: 1.2rem; }
+}
+
+.ym-openfinance-linked {
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.18);
+}
+
+.ym-openfinance-notice,
+.ym-openfinance-candidate small { margin: 0; color: var(--ym-muted); }
+
+.ym-openfinance-candidates {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ym-border);
+
+  h4 { margin: 0; color: var(--ym-text); font-size: 0.94rem; }
+}
+
+.ym-openfinance-candidate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--ym-radius-sm);
+  background: rgba(255, 255, 255, 0.04);
+
+  > div:first-child { display: grid; gap: 5px; min-width: 0; }
+}
+
+.ym-openfinance-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  flex: 0 0 auto;
+
+  button { white-space: nowrap; }
+  small { max-width: 250px; text-align: right; }
+}
+
+.ym-openfinance-footer {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--ym-border);
+
+  small { color: var(--ym-muted); }
+}
+
 .ym-filter-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
@@ -35,43 +313,16 @@
   }
 }
 
-.ym-section-header-compact {
-  margin-bottom: 10px;
-}
-
-.ym-panel-title {
-  margin: 0;
+.ym-expense-query .ym-filter-field select option {
   color: var(--ym-text);
-  font-size: 15px;
-  font-weight: 800;
+  background-color: var(--ym-surface);
 }
 
-.ym-recurring-panel {
-  display: grid;
-  gap: 12px;
-  margin: 18px 0;
-  padding: 14px;
-  border: 1px solid var(--ym-border);
-  border-radius: var(--ym-radius-sm);
-  background: rgba(255, 255, 255, 0.035);
+.ym-expense-query .ym-filter-field select option:checked {
+  color: var(--ym-text);
+  background-color: var(--ym-surface-interactive);
 }
 
-.ym-recurring-total {
-  color: #fff;
-  background: color-mix(in srgb, var(--ym-danger) 26%, transparent);
-}
-
-.ym-recurring-list {
-  gap: 8px;
-}
-
-.ym-recurring-item {
-  display: grid;
-  gap: 12px;
-  align-items: stretch;
-}
-
-.ym-recurring-row,
 .ym-recurring-config-footer {
   display: flex;
   align-items: center;
@@ -79,19 +330,8 @@
   gap: 14px;
 }
 
-.ym-recurring-edit {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ym-border);
-}
-
-.ym-recurring-edit-actions {
-  display: flex;
-  align-items: end;
-  justify-content: flex-end;
-  gap: 8px;
+.ym-recurring-icon-action {
+  display: inline-flex;
 }
 
 .ym-recurring-config-list {
@@ -108,11 +348,6 @@
   background: rgba(255, 255, 255, 0.035);
 }
 
-.ym-status-pendente {
-  color: #fde68a;
-  background: rgba(245, 158, 11, 0.18);
-}
-
 .ym-status-confirmada {
   color: #bbf7d0;
   background: rgba(34, 197, 94, 0.18);
@@ -127,6 +362,7 @@
   width: 40px;
   height: 40px;
 }
+.ym-filter-clear__label { display: none; }
 
 .ym-filter-total {
   min-height: 70px;
@@ -213,7 +449,10 @@
 
   .ym-filter-clear {
     width: 100%;
+    display: inline-flex;
+    gap: 8px;
   }
+  .ym-filter-clear__label { display: inline; }
 
   .ym-filter-total {
     align-items: flex-start;
@@ -225,18 +464,22 @@
     flex-wrap: wrap;
   }
 
-  .ym-recurring-row,
   .ym-recurring-config-footer {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .ym-recurring-edit {
-    grid-template-columns: 1fr;
-  }
-
-  .ym-recurring-edit-actions {
-    align-items: stretch;
+  .ym-openfinance-toggle-row,
+  .ym-openfinance-review__header,
+  .ym-openfinance-transaction-header,
+  .ym-openfinance-candidate {
+    align-items: flex-start;
     flex-direction: column;
   }
+
+  .ym-openfinance-amount { justify-items: start; text-align: left; }
+  .ym-openfinance-actions { justify-items: stretch; width: 100%; }
+  .ym-openfinance-actions button { white-space: normal; }
 }
+.categoria-selection-preview { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin-top: 8px; padding: 6px 12px; border: 1px solid var(--ym-border); border-radius: 12px; color: var(--ym-text); background: var(--ym-surface-strong); font-size: 15px; font-weight: 650; }
+.categoria-selection-preview i { color: var(--ym-primary); font-size: 17px; }

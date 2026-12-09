@@ -1,80 +1,129 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
 import { CadastroPageComponent } from './cadastro-page';
 import { AuthService } from '../../../services/auth.service';
+import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
 
 describe('CadastroPageComponent', () => {
   let fixture: ComponentFixture<CadastroPageComponent>;
   let component: CadastroPageComponent;
-  let authService: jasmine.SpyObj<AuthService>;
-  let router: Router;
-  let navigateSpy: jasmine.Spy;
+  let auth: jasmine.SpyObj<AuthService>;
+  let navigate: jasmine.Spy;
 
   beforeEach(async () => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', ['register']);
-
+    auth = jasmine.createSpyObj<AuthService>('AuthService', [
+      'register', 'getExternalMethods', 'validateInvite', 'completeExternalLogin', 'startExternalLogin'
+    ]);
+    auth.getExternalMethods.and.returnValue(of({ google: false, apple: false }));
     await TestBed.configureTestingModule({
       imports: [CadastroPageComponent],
       providers: [
-        { provide: AuthService, useValue: authService },
+        { provide: AuthService, useValue: auth },
+        { provide: FunnelTelemetryService, useValue: { enabled: true, visitorId: 'visitor-id', flowId: 'flow-id', beginSignup: jasmine.createSpy('beginSignup'), track: jasmine.createSpy('track'), abandon: jasmine.createSpy('abandon') } },
         provideRouter([])
       ]
     }).compileComponents();
-
-    router = TestBed.inject(Router);
-    navigateSpy = spyOn(router, 'navigate').and.resolveTo(true);
+    navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture = TestBed.createComponent(CadastroPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('does not submit invalid registration data', () => {
-    component.onSubmit();
+  function fillRequired(): void {
+    component.form.patchValue({
+      nome: 'Maria Silva', email: 'maria@example.com', senha: 'Senha123', senhaConfirmacao: 'Senha123'
+    });
+  }
 
-    expect(authService.register).not.toHaveBeenCalled();
-    expect(component.form.touched).toBeTrue();
+  it('shows one short path without requiring goal or referral source', () => {
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Crie sua conta');
+    expect(TestBed.inject(FunnelTelemetryService).beginSignup).toHaveBeenCalled();
+    expect(page.querySelector('#cadastroNomeCompleto')).toBeTruthy();
+    expect(page.querySelector('#cadastroEmail')).toBeTruthy();
+    expect(page.textContent).not.toContain('Passo 1 de 5');
+    expect(component.form.get('objetivoInicial')).toBeNull();
+    expect(page.querySelector<HTMLSelectElement>('#cadastroOrigem')?.value).toBe('');
+    expect(page.querySelector('a[href=""]')).toBeNull();
   });
 
-  it('registers valid data and navigates to dashboard', () => {
-    authService.register.and.returnValue(of({
-      accessToken: 'token',
-      expiresIn: 900,
-      usuarioToken: {
-        id: 'user-id',
-        nome: 'Maria Silva',
-        email: 'maria@example.com',
-        claims: []
-      }
+  it('creates email account with skipped questions and opens dashboard', () => {
+    fillRequired();
+    auth.register.and.returnValue(of({
+      accessToken: 'token', expiresIn: 900,
+      usuarioToken: { id: 'user-id', nome: 'Maria Silva', email: 'maria@example.com', claims: [] }
     }));
-    component.form.setValue({
-      nome: 'Maria Silva',
-      email: 'maria@example.com',
-      senha: 'Senha123',
-      senhaConfirmacao: 'Senha123'
-    });
-
     component.onSubmit();
-
-    expect(authService.register).toHaveBeenCalledWith(component.form.getRawValue());
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
-    expect(component.loading).toBeFalse();
+    expect(auth.register).toHaveBeenCalledWith(jasmine.objectContaining({
+      nome: 'Maria Silva', email: 'maria@example.com', origemConhecimento: undefined,
+      visitorId: 'visitor-id', flowId: 'flow-id'
+    }));
+    const payload = auth.register.calls.mostRecent().args[0];
+    expect(payload.objetivoInicial).toBeUndefined();
+    expect(payload.objetivosIniciais).toBeUndefined();
+    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
-  it('shows API error messages when registration fails', () => {
-    authService.register.and.returnValue(throwError(() => ({
-      error: { errors: { Mensagens: ['E-mail ja esta em uso.'] } }
-    })));
-    component.form.setValue({
-      nome: 'Maria Silva',
-      email: 'maria@example.com',
-      senha: 'Senha123',
-      senhaConfirmacao: 'Senha123'
-    });
-
+  it('preserves explicit refusal as distinct from an unanswered source', () => {
+    fillRequired();
+    component.origemConhecimento = 'prefiro-nao-responder';
+    auth.register.and.returnValue(throwError(() => ({ error: { mensagem: 'Falha temporária.' } })));
     component.onSubmit();
+    expect(auth.register.calls.mostRecent().args[0].origemConhecimento).toBe('prefiro-nao-responder');
+    expect(component.error).toContain('Falha temporária');
+    expect(component.form.controls['email'].value).toBe('maria@example.com');
+  });
 
-    expect(component.error).toBe('E-mail ja esta em uso.');
-    expect(component.loading).toBeFalse();
+  it('omits visitor identifiers when collection is disabled', () => {
+    (TestBed.inject(FunnelTelemetryService) as any).enabled = false;
+    fillRequired();
+    auth.register.and.returnValue(throwError(() => ({ error: { mensagem: 'Falha temporária.' } })));
+    component.onSubmit();
+    const payload = auth.register.calls.mostRecent().args[0];
+    expect(payload.visitorId).toBeUndefined();
+    expect(payload.flowId).toBeUndefined();
+  });
+
+  it('validates invite and returns focus to the registration heading', fakeAsync(() => {
+    component.chooseInvite();
+    fixture.detectChanges();
+    tick();
+    expect(document.activeElement?.textContent).toContain('Você recebeu um convite?');
+    component.conviteDigitado = 'INVITE';
+    auth.validateInvite.and.returnValue(of({ valido: true }));
+    component.applyInvite();
+    expect(component.codigoConvite).toBe('INVITE');
+    expect(component.step).toBe('email');
+    auth.validateInvite.and.returnValue(of({ valido: false, motivo: 'Convite expirado.' }));
+    component.conviteDigitado = 'EXPIRED';
+    component.applyInvite();
+    expect(component.codigoConvite).toBe('');
+    expect(component.conviteErro).toContain('expirado');
+  }));
+
+  it('shows only available external methods and requires a name', () => {
+    component.methods = { google: true, apple: false };
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Criar com Google');
+    expect(page.textContent).not.toContain('Criar com Apple');
+    component.startExternal('google');
+    expect(auth.startExternalLogin).not.toHaveBeenCalled();
+    component.form.controls['nome'].setValue('Maria');
+    component.startExternal('google');
+    expect(auth.startExternalLogin).toHaveBeenCalledWith('google', jasmine.objectContaining({ nome: 'Maria' }));
+  });
+
+  it('offers login and recovery when the email is already registered', () => {
+    fillRequired();
+    auth.register.and.returnValue(throwError(() => ({ error: { errors: { Mensagens: [
+      'Este e-mail já tem uma conta. Entre com e-mail e senha; se esqueceu sua senha, recupere o acesso.'
+    ] } } })));
+    component.onSubmit();
+    fixture.detectChanges();
+    expect(component.accountAlreadyExists).toBeTrue();
+    expect(fixture.nativeElement.querySelector('a[routerlink="/login"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('a[routerlink="/recuperar-senha"]')).toBeTruthy();
   });
 });

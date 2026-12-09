@@ -1,4 +1,4 @@
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import { DespesasComponent } from './despesas-page';
 import { ConsultaDespesasResponse, Despesa, DespesaService } from '../../../services/despesa';
@@ -6,6 +6,10 @@ import { DespesaRecorrenteService } from '../../../services/despesa-recorrente';
 import { DespesaRecorrenteResponse, SugestaoDespesaRecorrenteResponse } from '../../../models/despesa-recorrente.model';
 import { AuthService } from '../../../services/auth.service';
 import { Router } from '@angular/router';
+import { ConciliacaoFaturaService } from '../../../services/conciliacao-fatura';
+import { ResumoFatura } from '../../../models/conciliacao-fatura.model';
+import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
+import { RegraNegocioService } from '../../../services/regra-negocio.service';
 
 describe('DespesasComponent', () => {
   let component: DespesasComponent;
@@ -62,6 +66,7 @@ describe('DespesasComponent', () => {
         'criarDespesa',
         'criarParcelamento',
         'atualizarDespesa',
+        'definirConferencia',
         'deletarDespesa',
         'setCategorias'
       ],
@@ -188,6 +193,107 @@ describe('DespesasComponent', () => {
       idCategoriaEspecifica: ''
     };
   }
+
+  it('loads recurring expenses once after business rules are available', () => {
+    const regras = jasmine.createSpyObj<RegraNegocioService>('RegraNegocioService', ['carregar', 'estaAtiva']);
+    regras.carregar.and.returnValue(of([]));
+    regras.estaAtiva.and.returnValue(true);
+    component = new DespesasComponent(despesaService, despesaRecorrenteService, authService, router,
+      new FinancialNavigationContextService(), null, regras, null);
+
+    component.ngOnInit();
+
+    expect(despesaRecorrenteService.listar).toHaveBeenCalledTimes(1);
+    expect(despesaRecorrenteService.listarSugestoes).toHaveBeenCalledTimes(1);
+    component.ngOnDestroy();
+  });
+
+  it('loads the initial card bill only once after accounts and rules are ready', () => {
+    const regras = jasmine.createSpyObj<RegraNegocioService>('RegraNegocioService', ['carregar', 'estaAtiva']);
+    regras.carregar.and.returnValue(of([]));
+    regras.estaAtiva.and.returnValue(true);
+    const fatura = jasmine.createSpyObj<ConciliacaoFaturaService>('ConciliacaoFaturaService', ['obter']);
+    fatura.obter.and.returnValue(of({ idContaFinanceira: 'conta-1', mes: 11, ano: 2026,
+      valorInformado: 500, totalCadastrado: 320, diferenca: 180, quantidadeDespesas: 2, quantidadePendentes: 1 }));
+    despesaService.listarContas.and.returnValue(of([{ id: 'conta-1', descricao: 'Cartão' }]));
+    component = new DespesasComponent(despesaService, despesaRecorrenteService, authService, router,
+      new FinancialNavigationContextService(), null, regras, fatura);
+
+    component.ngOnInit();
+
+    expect(fatura.obter).toHaveBeenCalledTimes(1);
+    component.ngOnDestroy();
+  });
+
+  it('discards stale bill responses after changing month', () => {
+    const fatura = jasmine.createSpyObj<ConciliacaoFaturaService>('ConciliacaoFaturaService', ['obter', 'salvar']);
+    const primeira = new Subject<ResumoFatura>();
+    const segunda: ResumoFatura = { idContaFinanceira: 'conta-1', mes: 12, ano: 2026,
+      valorInformado: 500, totalCadastrado: 320, diferenca: 180, quantidadeDespesas: 2, quantidadePendentes: 1 };
+    fatura.obter.and.returnValues(primeira.asObservable(), of(segunda));
+    component = new DespesasComponent(despesaService, despesaRecorrenteService, authService, router,
+      new FinancialNavigationContextService(), null, null, fatura);
+    component.contaConciliacaoId = 'conta-1';
+    component.mesAtual = new Date(2026, 10, 1);
+    component.carregarResumoFatura();
+    component.mesAtual = new Date(2026, 11, 1);
+    component.carregarResumoFatura();
+    primeira.next({ ...segunda, mes: 11, valorInformado: 100 });
+    expect(component.resumoFatura).toEqual(segunda);
+    expect(component.valorFaturaInput).toBe(500);
+  });
+
+  it('keeps the last saved review state when the write fails', () => {
+    const despesa: Despesa = { id: 'd1', descricao: 'Compra', valor: 10, data: '2026-11-01',
+      idContaFinanceira: 'c1', idCategoria: 'cat1', conferida: false };
+    despesaService.definirConferencia.and.returnValue(throwError(() => new Error('offline')));
+    component.alternarConferencia(despesa);
+    expect(despesa.conferida).toBeFalse();
+    expect(component.erroConferencia).toContain('Não foi possível');
+  });
+
+  it('does not read or change reconciliation when its business rule is disabled', () => {
+    const regras = jasmine.createSpyObj<RegraNegocioService>('RegraNegocioService', ['estaAtiva']);
+    regras.estaAtiva.and.returnValue(false);
+    const fatura = jasmine.createSpyObj<ConciliacaoFaturaService>('ConciliacaoFaturaService', ['obter', 'salvar']);
+    component = new DespesasComponent(despesaService, despesaRecorrenteService, authService, router,
+      new FinancialNavigationContextService(), null, regras, fatura);
+    component.contaConciliacaoId = 'conta-1';
+    component.valorFaturaInput = 200;
+    const despesa: Despesa = { id: 'd1', descricao: 'Compra', valor: 10, data: '2026-11-01',
+      idContaFinanceira: 'conta-1', idCategoria: 'cat1', conferida: false };
+
+    component.carregarResumoFatura();
+    component.salvarValorFatura();
+    component.alternarConferencia(despesa);
+
+    expect(fatura.obter).not.toHaveBeenCalled();
+    expect(fatura.salvar).not.toHaveBeenCalled();
+    expect(despesaService.definirConferencia).not.toHaveBeenCalled();
+    expect(despesa.conferida).toBeFalse();
+  });
+
+  it('keeps a different reference month visible in the compact expense list', () => {
+    const despesa: Despesa = { id: 'd1', descricao: 'Compra', valor: 10, data: '2026-11-25',
+      mesReferencia: '2026-12-01', idContaFinanceira: 'c1', idCategoria: 'cat1' };
+    expect(component.mesReferenciaDiferente(despesa)).toBeTrue();
+    expect(component.mesReferenciaDiferente({ ...despesa, mesReferencia: '2026-11-01' })).toBeFalse();
+  });
+
+  it('updates account names when accounts arrive after expense totals', () => {
+    const contas = new Subject<{ id: string; descricao: string }[]>();
+    despesaService.listarContas.and.returnValue(contas.asObservable());
+    despesaService.consultarDespesas.and.returnValue(of(criarConsultaResponse([], {
+      totaisPorConta: [{ idContaFinanceira: 'c6', valor: 120 }]
+    })));
+
+    component.ngOnInit();
+    expect(component.totalPorConta[0].descricao).toBe('Conta Desconhecida');
+    contas.next([{ id: 'c6', descricao: 'C6BANK' }]);
+    expect(component.totalPorConta[0].descricao).toBe('C6BANK');
+    expect(component.totalPorConta[0].valor).toBe(120);
+    component.ngOnDestroy();
+  });
 
   function criarSugestao(overrides: Partial<SugestaoDespesaRecorrenteResponse> = {}): SugestaoDespesaRecorrenteResponse {
     return {

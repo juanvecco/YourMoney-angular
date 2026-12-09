@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { CategoriaPayload } from './categoria';
 import {
   AtualizarDespesaRequest,
   Categoria,
@@ -87,6 +88,10 @@ export class DespesaService {
     return this.http.put<Despesa>(`${this.baseUrl}/Despesas/${despesa.id}`, despesa);
   }
 
+  definirConferencia(id: string, conferida: boolean): Observable<Despesa> {
+    return this.http.put<Despesa>(`${this.baseUrl}/Despesas/${id}/conferencia`, { conferida });
+  }
+
   deletarDespesa(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/Despesas/${id}`);
   }
@@ -104,15 +109,15 @@ export class DespesaService {
     );
   }
 
+  aplicarCategoriasOpenFinance(): Observable<Categoria[]> {
+    return this.http.post<Categoria[]>(`${this.baseUrl}/Categoria/openfinance-defaults`, {});
+  }
+
   get listarTodasCategorias(): Categoria[] {
     return this.todasCategorias;
   }
 
-  criarCategoria(categoria: {
-    descricao: string;
-    tipoTransacao: number;
-    categoriaPaiId?: string;
-  }): Observable<Categoria> {
+  criarCategoria(categoria: CategoriaPayload): Observable<Categoria> {
     return this.http.post<Categoria>(`${this.baseUrl}/Categoria`, categoria);
   }
 }

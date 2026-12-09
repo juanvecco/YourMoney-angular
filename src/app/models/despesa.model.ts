@@ -13,19 +13,28 @@ export interface Despesa {
   valorReembolsado?: number;
   valorLiquido?: number;
   possuiReembolso?: boolean;
+  conferida?: boolean;
 }
 
 export interface ContaFinanceira {
   id: string;
   descricao: string;
+  dataCriacao?: string;
+  podeRemover?: boolean;
+  carteiraId?: string;
 }
 
 export interface Categoria {
   id: string;
   descricao: string;
   tipoTransacao: number;
+  tipoMovimentacao?: TipoMovimentacaoCategoria;
+  icone?: CategoriaIcone;
   categoriaPaiId?: string | null;
 }
+
+export type TipoMovimentacaoCategoria = 'Despesa' | 'Receita';
+export type CategoriaIcone = 'casa' | 'saude' | 'alimentacao' | 'transporte' | 'outros';
 
 export interface CriarDespesaRequest {
   descricao: string;
