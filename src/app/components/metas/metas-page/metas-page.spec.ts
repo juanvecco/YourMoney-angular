@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { MetasPageComponent } from './metas-page';
 import { MetaMensalService } from '../../../services/meta-mensal';
+import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
 import { MetasMensaisResumo } from '../../../models/meta-mensal.model';
 import { AuthService } from '../../../services/auth.service';
 import { provideHttpClient } from '@angular/common/http';
@@ -12,6 +13,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 describe('MetasPageComponent', () => {
   let component: MetasPageComponent;
   let service: jasmine.SpyObj<MetaMensalService>;
+  let receitaRecorrenteService: jasmine.SpyObj<ReceitaRecorrenteService>;
   let authService: jasmine.SpyObj<AuthService>;
   let router: jasmine.SpyObj<Router>;
 
@@ -56,11 +58,16 @@ describe('MetasPageComponent', () => {
     service.criarMeta.and.returnValue(of(resumo.metas[0]));
     service.atualizarMeta.and.returnValue(of(resumo.metas[0]));
     service.deletarMeta.and.returnValue(of(void 0));
+    receitaRecorrenteService = jasmine.createSpyObj<ReceitaRecorrenteService>('ReceitaRecorrenteService', [
+      'obterProjecaoReserva'
+    ]);
+    receitaRecorrenteService.obterProjecaoReserva.and.returnValue(of({ itens: [] }));
     authService = jasmine.createSpyObj<AuthService>('AuthService', ['logout']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     spyOn(window, 'confirm').and.returnValue(true);
 
-    component = new MetasPageComponent(service, authService, router);
+    component = new MetasPageComponent(service, authService, router, undefined, undefined, undefined, null,
+      receitaRecorrenteService);
     component.mesAtual = new Date(2026, 5, 1);
   });
 
@@ -86,6 +93,51 @@ describe('MetasPageComponent', () => {
     component.carregarResumo();
     expect(component.estado).toBe('error');
     expect(component.mensagemErro).toContain('Não foi possível');
+  });
+
+  it('loads separate reserve projections without combining equal descriptions', () => {
+    receitaRecorrenteService.obterProjecaoReserva.and.returnValue(of({
+      itens: [
+        {
+          receitaRecorrenteId: 'rec-1',
+          descricao: 'Salário',
+          contaDescricao: 'Principal',
+          ehSalario: true,
+          dataInicio: '2027-02-01T00:00:00',
+          aindaNaoComecou: true,
+          valorMensal: 5000,
+          valorSeisMeses: 30000,
+          valorDozeMeses: 60000
+        },
+        {
+          receitaRecorrenteId: 'rec-2',
+          descricao: 'Salário',
+          contaDescricao: 'Família',
+          ehSalario: true,
+          dataInicio: '2026-01-01T00:00:00',
+          aindaNaoComecou: false,
+          valorMensal: 3500,
+          valorSeisMeses: 21000,
+          valorDozeMeses: 42000
+        }
+      ]
+    }));
+
+    component.carregarProjecaoReserva();
+
+    expect(component.projecoesReserva.length).toBe(2);
+    expect(component.projecoesReserva[0].valorSeisMeses).toBe(30000);
+    expect(component.projecoesReserva[0].aindaNaoComecou).toBeTrue();
+    expect(component.projecoesReserva[0].dataInicio).toBe('2027-02-01T00:00:00');
+    expect(component.projecoesReserva[1].valorDozeMeses).toBe(42000);
+    expect(component.totalReservaMensal).toBe(8500);
+    expect(component.totalReservaSeisMeses).toBe(51000);
+    expect(component.totalReservaDozeMeses).toBe(102000);
+  });
+
+  it('formats future reserve start month in Brazilian Portuguese without a timezone shift', () => {
+    expect(component.formatarMesInicio('2027-02-01T00:00:00')).toBe('fevereiro de 2027');
+    expect(component.formatarMesInicio('invalid')).toBe('');
   });
 
   it('creates percentage and value goals with discriminated payloads', () => {

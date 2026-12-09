@@ -12,6 +12,51 @@
 .ym-revenue-item__summary .ym-list-title { min-width: 0; overflow-wrap: anywhere; }
 .ym-revenue-item__hint { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--ym-primary); font-size: 12px; font-weight: 700; }
 
+.ym-revenue-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+
+    &--with-recurring {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.ym-grid.ym-revenue-page-layout { grid-template-columns: minmax(0, 1fr); }
+.ym-revenue-recent { margin-top: 24px; }
+
+.ym-recurring-review {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    align-content: start;
+}
+
+.ym-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.ym-page-button {
+    min-width: 38px;
+    height: 38px;
+    border: 1px solid var(--ym-border);
+    border-radius: var(--ym-radius-sm);
+    color: var(--ym-text);
+    background: rgba(255, 255, 255, 0.06);
+    font-weight: 800;
+
+    &.active {
+        color: #fff;
+        border-color: var(--ym-success);
+        background: var(--ym-success);
+    }
+}
+
 .ym-revenue-openfinance {
     display: grid;
     gap: 14px;
@@ -48,10 +93,12 @@
 .ym-revenue-openfinance__notice { margin: 0; color: var(--ym-warning, #ffc078); font-size: 13px; }
 .ym-text-button { padding: 0; border: 0; color: var(--ym-primary); background: transparent; text-decoration: underline; }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+    .ym-revenue-overview--with-recurring { grid-template-columns: minmax(0, 1fr); }
     .ym-revenue-openfinance__toggle-row { align-items: flex-start; flex-direction: column; }
     .ym-revenue-openfinance__state.error { align-items: flex-start; flex-direction: column; }
     .ym-revenue-openfinance__item-main { flex-direction: column; }
+    .ym-pagination { justify-content: center; flex-wrap: wrap; }
 }
 
 .natureza-disponivel {
@@ -81,18 +128,12 @@
     border-left: 3px solid #6f42c1;
 }
 
-.ym-recurring-band,
-.ym-reserve-band {
+.ym-recurring-band {
     display: grid;
     gap: 14px;
     padding: 18px 0;
     border-top: 1px solid var(--ym-border);
     border-bottom: 1px solid var(--ym-border);
-}
-
-.ym-reserve-band {
-    margin-top: 28px;
-    border-bottom: 0;
 }
 
 .ym-section-header-compact {
@@ -186,87 +227,6 @@
     background: rgba(248, 113, 113, 0.18);
 }
 
-.ym-reserve-grid {
-    display: grid;
-    width: 100%;
-    overflow-x: auto;
-}
-
-.ym-reserve-totals {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--ym-border);
-    border-bottom: 1px solid var(--ym-border);
-}
-
-.ym-reserve-total-item {
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-    padding: 16px;
-    border-right: 1px solid var(--ym-border);
-
-    &:last-child {
-        border-right: 0;
-    }
-
-    span {
-        color: var(--ym-muted);
-        font-size: 0.82rem;
-        font-weight: 700;
-    }
-
-    strong {
-        color: var(--ym-text);
-        font-size: 1.25rem;
-        line-height: 1.2;
-        white-space: nowrap;
-    }
-
-    &.emphasis strong {
-        color: var(--ym-success);
-    }
-}
-
-.ym-reserve-header,
-.ym-reserve-row {
-    display: grid;
-    grid-template-columns: minmax(210px, 1.5fr) repeat(3, minmax(145px, 1fr));
-    gap: 16px;
-    align-items: center;
-    min-width: 720px;
-    padding: 13px 10px;
-}
-
-.ym-reserve-header {
-    color: var(--ym-muted);
-    border-bottom: 1px solid var(--ym-border);
-    font-size: 0.78rem;
-    font-weight: 800;
-    text-transform: uppercase;
-}
-
-.ym-reserve-row {
-    color: var(--ym-text);
-    border-bottom: 1px solid var(--ym-border);
-
-    > span,
-    > strong {
-        text-align: right;
-        white-space: nowrap;
-    }
-}
-
-.ym-reserve-income {
-    display: grid;
-    gap: 3px;
-
-    span {
-        color: var(--ym-muted);
-        font-size: 0.82rem;
-    }
-}
-
 .ym-button:disabled,
 .ym-icon-button:disabled {
     cursor: not-allowed;
@@ -274,19 +234,6 @@
 }
 
 @media (max-width: 720px) {
-    .ym-reserve-totals {
-        grid-template-columns: 1fr;
-    }
-
-    .ym-reserve-total-item {
-        border-right: 0;
-        border-bottom: 1px solid var(--ym-border);
-
-        &:last-child {
-            border-bottom: 0;
-        }
-    }
-
     .ym-recurring-row,
     .ym-recurring-config-footer {
         align-items: flex-start;

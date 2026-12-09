@@ -12,9 +12,11 @@ import {
   MetasMensaisResumo,
   TipoDefinicaoMeta
 } from '../../../models/meta-mensal.model';
+import { ProjecaoReservaEmergenciaItem } from '../../../models/receita-recorrente.model';
 import { AuthService } from '../../../services/auth.service';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
 import { MetaMensalService } from '../../../services/meta-mensal';
+import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
 import { MonthPickerComponent } from '../../shared/month-picker/month-picker';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
@@ -47,6 +49,9 @@ export class MetasPageComponent implements OnInit, OnDestroy {
 
   resumo: MetasMensaisResumo | null = null;
   metas: MetaMensal[] = [];
+  projecoesReserva: ProjecaoReservaEmergenciaItem[] = [];
+  carregandoProjecaoReserva = false;
+  erroProjecaoReserva = false;
   estado: MetasViewState = 'loading';
   mensagemErro = '';
   mesAtual = new Date();
@@ -78,7 +83,8 @@ export class MetasPageComponent implements OnInit, OnDestroy {
     private financialContext: FinancialNavigationContextService = new FinancialNavigationContextService(),
     private grupoService: InvestimentoGrupoService = undefined!,
     private investimentoService: InvestimentoService = undefined!,
-    @Optional() private readonly regras: RegraNegocioService | null = null
+    @Optional() private readonly regras: RegraNegocioService | null = null,
+    @Optional() private readonly receitaRecorrenteService: ReceitaRecorrenteService | null = null
   ) {
     this.mesAtual = this.financialContext.period().date;
   }
@@ -86,6 +92,14 @@ export class MetasPageComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.carregarResumo();
     this.carregarApoio();
+    if (this.regras) {
+      this.regras.carregar().pipe(takeUntil(this.destroy$)).subscribe({
+        next: () => this.carregarProjecaoReserva(),
+        error: () => { }
+      });
+    } else {
+      this.carregarProjecaoReserva();
+    }
   }
 
   regraAtiva(codigo: string): boolean {
@@ -121,6 +135,52 @@ export class MetasPageComponent implements OnInit, OnDestroy {
           this.mensagemErro = 'Não foi possível carregar as metas do mês.';
         }
       });
+  }
+
+  carregarProjecaoReserva(): void {
+    if (!this.regraAtiva('receitas.reserva-emergencia') || !this.receitaRecorrenteService) return;
+
+    this.carregandoProjecaoReserva = true;
+    this.erroProjecaoReserva = false;
+    this.receitaRecorrenteService.obterProjecaoReserva()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: response => {
+          this.projecoesReserva = response.itens ?? [];
+          this.carregandoProjecaoReserva = false;
+        },
+        error: () => {
+          this.projecoesReserva = [];
+          this.carregandoProjecaoReserva = false;
+          this.erroProjecaoReserva = true;
+        }
+      });
+  }
+
+  formatarMesInicio(dataInicio: string): string {
+    const match = /^(\d{4})-(\d{2})/.exec(dataInicio ?? '');
+    if (!match) return '';
+
+    const ano = Number(match[1]);
+    const mes = Number(match[2]);
+    if (mes < 1 || mes > 12) return '';
+
+    return new Intl.DateTimeFormat('pt-BR', {
+      month: 'long',
+      year: 'numeric'
+    }).format(new Date(ano, mes - 1, 1));
+  }
+
+  get totalReservaMensal(): number {
+    return this.projecoesReserva.reduce((total, item) => total + item.valorMensal, 0);
+  }
+
+  get totalReservaSeisMeses(): number {
+    return this.projecoesReserva.reduce((total, item) => total + item.valorSeisMeses, 0);
+  }
+
+  get totalReservaDozeMeses(): number {
+    return this.projecoesReserva.reduce((total, item) => total + item.valorDozeMeses, 0);
   }
 
   salvarMeta(): void {
