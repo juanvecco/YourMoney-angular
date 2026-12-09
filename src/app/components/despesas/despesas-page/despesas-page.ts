@@ -113,6 +113,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     erroConferencia = '';
     marcandoConferenciaId = '';
     tiposDespesa: Categoria[] = [];
+    tiposDespesaOpenFinance: Categoria[] = [];
     naturezasDespesa: Categoria[] = [];
     categoriasEspecificas: Categoria[] = [];
     categoriasPaiOpenFinance: Categoria[] = [];
@@ -286,6 +287,13 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.tiposDespesa = categorias.filter(c =>
                         c.categoriaPaiId === null && this.eCategoriaDespesa(c)
                     );
+                    this.tiposDespesaOpenFinance = this.tiposDespesa.filter(categoria => {
+                        const descricao = categoria.descricao.normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .replace(/[^a-z0-9]/gi, '')
+                            .toLocaleLowerCase('pt-BR');
+                        return descricao === 'essencial' || descricao === 'naoessenciais';
+                    });
                     this.categoriasPaiOpenFinance = categorias.filter(c =>
                         this.eCategoriaDespesa(c) && this.obterProfundidadeCategoria(c, categorias) <= 1
                     );

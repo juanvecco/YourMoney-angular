@@ -546,7 +546,7 @@
                               <select id="despesa-tipo" class="form-select" [(ngModel)]="novaDespesa.idTipoDespesa"
                                 (change)="onTipoChange()" name="tipo" required>
                                 <option value="" disabled>Selecione</option>
-                                <option *ngFor="let tipo of tiposDespesa" [value]="tipo.id">{{ tipo.descricao }}</option>
+                                <option *ngFor="let tipo of (transacaoOpenFinanceEmRevisao ? tiposDespesaOpenFinance : tiposDespesa)" [value]="tipo.id">{{ tipo.descricao }}</option>
                             </select>
                         </div>
                         <div class="col-md-6">
