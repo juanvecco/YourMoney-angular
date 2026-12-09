@@ -1,14 +1,14 @@
 :host { display: block; }
-.signup-topbar { display: flex; justify-content: flex-end; width: min(560px, 100%); margin: 0 auto 14px; }
+.signup-topbar { display: flex; justify-content: flex-end; width: min(520px, 100%); margin: 0 auto 14px; }
 .signup-login { min-height: 42px; display: inline-flex; align-items: center; gap: 5px; color: #5e6b7e; font-size: 14px; text-decoration: none; white-space: nowrap; }
 .signup-login strong { color: #304db9; }
-.signup-card { width: 100%; max-width: 560px; min-height: 0; margin: 0 auto; padding: clamp(22px, 3vw, 38px); border: 1px solid var(--ym-border); border-radius: 24px; background: var(--ym-surface); box-shadow: 0 20px 50px rgba(19,29,65,.07); }
+.signup-card { width: 100%; max-width: 520px; min-height: 0; margin: 0 auto; padding: clamp(22px, 3vw, 38px); border: 1px solid var(--ym-border); border-radius: 24px; background: var(--ym-surface); box-shadow: 0 20px 50px rgba(19,29,65,.07); }
 .signup-card__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 25px; }
 .signup-back { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 6px 0; border: 0; color: #5e6b7e; background: transparent; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .signup-back:hover { color: var(--ym-primary); }
 .signup-step { animation: signup-enter .25s ease both; }
 .signup-eyebrow { margin: 0 0 10px; color: #304db9; font-size: 14px; font-weight: 800; letter-spacing: .07em; }
-.signup-step h1 { margin: 0; font-size: clamp(32px, 3.2vw, 42px); line-height: 1.16; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; }
+.signup-step h1 { margin: 0; color: #12213d; font-size: clamp(32px, 3.2vw, 42px); line-height: 1.16; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; }
 .signup-description { max-width: 500px; margin: 12px 0 26px; color: #5e6b7e; font-size: 18px; line-height: 1.55; }
 .signup-field { margin: 0 0 18px; }
 .signup-field label { display: block; margin-bottom: 8px; color: #12213d; font-size: 16px; font-weight: 750; }
