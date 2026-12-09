@@ -3,11 +3,12 @@ import { Component, inject, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { PublicAuthLayoutComponent } from '../public-auth-layout/public-auth-layout';
 
 @Component({
   selector: 'app-redefinir-senha-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, PublicAuthLayoutComponent],
   templateUrl: './redefinir-senha-page.html',
   styleUrl: '../recuperar-senha-page/recuperar-senha-page.css',
 })

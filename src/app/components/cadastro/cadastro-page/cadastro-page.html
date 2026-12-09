@@ -1,17 +1,11 @@
-<main class="signup-shell">
+<app-public-auth-layout
+  [wide]="true"
+  brandEyebrow="CRIE SUA CONTA GRÁTIS"
+  brandTitle="Organize seu dinheiro com calma e clareza."
+  brandDescription="Crie sua conta e registre entradas e saídas manualmente. Você pode começar sem conectar seu banco.">
   <header class="signup-topbar">
-    <a routerLink="/" class="signup-brand" aria-label="YourMoney, página inicial"><span class="signup-brand__mark"><i class="bi bi-wallet2" aria-hidden="true"></i></span><span>YourMoney</span></a>
     <a routerLink="/login" class="signup-login">Já tem conta? <strong>Entrar</strong></a>
   </header>
-
-  <div class="signup-layout">
-    <aside class="signup-aside" aria-hidden="true">
-      <span class="signup-aside__eyebrow">CRIE SUA CONTA GRÁTIS</span>
-      <h2>Organize seu dinheiro com calma e clareza.</h2>
-      <p>Crie sua conta e registre entradas e saídas manualmente. Você pode começar sem conectar seu banco.</p>
-      <div class="signup-aside__illustration"><span class="signup-orbit signup-orbit--one"></span><span class="signup-orbit signup-orbit--two"></span><span class="signup-orbit__center"><i class="bi bi-stars" aria-hidden="true"></i></span></div>
-    </aside>
-
     <section class="signup-card" aria-label="Cadastro do YourMoney">
       <div class="signup-card__top">
         @if (step === 'invite') {
@@ -60,7 +54,15 @@
               </div>
             </details>
             <div class="signup-data-note"><i class="bi bi-shield-check" aria-hidden="true"></i><p>Usamos seu nome para identificar a conta e seu e-mail para entrar e recuperar o acesso. Sua senha protege a entrada na conta.</p></div>
-            @if (privacyUrl && termsUrl) { <p class="signup-footnote">Antes de continuar, consulte a <a [href]="privacyUrl" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os <a [href]="termsUrl" target="_blank" rel="noopener noreferrer">Termos de Uso</a>.</p> }
+            <label class="signup-consent" [class.signup-consent--invalid]="termsTouched && !termsAccepted">
+              <input type="checkbox" [checked]="termsAccepted" (change)="setTermsAccepted($any($event.target).checked)" [attr.aria-invalid]="termsTouched && !termsAccepted" [attr.aria-describedby]="termsTouched && !termsAccepted ? 'signupConsentError' : null" required>
+              <span>Li e aceito
+                @if (termsUrl) { os <a [href]="termsUrl" target="_blank" rel="noopener noreferrer">Termos de Uso</a> } @else { os Termos de Uso }
+                e a
+                @if (privacyUrl) { <a [href]="privacyUrl" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>. } @else { Política de Privacidade. }
+              </span>
+            </label>
+            @if (termsTouched && !termsAccepted) { <small id="signupConsentError" class="signup-error" role="alert">Aceite os termos e a política para continuar.</small> }
             <button type="submit" class="signup-primary" aria-describedby="signupSubmitHelp" [disabled]="loading">{{ loading ? 'Criando conta...' : 'Criar minha conta' }} <i *ngIf="!loading" class="bi bi-arrow-right" aria-hidden="true"></i></button>
             <p id="signupSubmitHelp" class="signup-action-hint">Criar a conta é grátis. Você pode começar sem conectar seu banco.</p>
           </form>
@@ -77,5 +79,4 @@
       }
 
     </section>
-  </div>
-</main>
+</app-public-auth-layout>

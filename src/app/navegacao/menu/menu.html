@@ -34,6 +34,8 @@
       </div>
     } @else {
       <ul id="guest-menu" class="ym-menu" [class.ym-menu--open]="menuOpen">
+        <li><a href="#como-funciona" (click)="closeMenu()"><span>Como funciona</span></a></li>
+        <li><a href="#seguranca" (click)="closeMenu()"><span>Segurança</span></a></li>
         <li><a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Entrar</span></a></li>
         <li><a class="ym-menu__primary" routerLink="/cadastro" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()"><i class="bi bi-person-plus" aria-hidden="true"></i><span>Criar conta</span></a></li>
         <li><app-theme-toggle></app-theme-toggle></li>

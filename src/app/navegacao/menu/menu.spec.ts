@@ -60,6 +60,32 @@ describe('MenuComponent', () => {
     expect(hrefs).toEqual(['/dashboard', '/receitas', '/despesas', '/investimento', '/metas', '/openfinance']);
   });
 
+  it('shows public landing anchors alongside sign-in and account creation', () => {
+    fixture.destroy();
+    auth.isLoggedIn.and.returnValue(false);
+    fixture = TestBed.createComponent(MenuComponent);
+    fixture.detectChanges();
+    const guestMenu = fixture.nativeElement.querySelector('#guest-menu') as HTMLElement;
+    const links = Array.from(guestMenu.querySelectorAll('a')).map((link: unknown) => (link as HTMLAnchorElement).getAttribute('href'));
+    expect(links).toEqual(['#como-funciona', '#seguranca', '/login', '/cadastro']);
+  });
+
+  it('opens the responsive guest menu and closes it after choosing an anchor', () => {
+    fixture.destroy();
+    auth.isLoggedIn.and.returnValue(false);
+    fixture = TestBed.createComponent(MenuComponent);
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector('.ym-menu-trigger') as HTMLButtonElement;
+    const menu = fixture.nativeElement.querySelector('#guest-menu') as HTMLElement;
+    expect(menu.classList.contains('ym-menu--open')).toBeFalse();
+    trigger.click();
+    fixture.detectChanges();
+    expect(menu.classList.contains('ym-menu--open')).toBeTrue();
+    (menu.querySelector('a[href="#como-funciona"]') as HTMLAnchorElement).click();
+    fixture.detectChanges();
+    expect(menu.classList.contains('ym-menu--open')).toBeFalse();
+  });
+
   it('shows the user list only to an administrator', () => {
     expect(fixture.nativeElement.querySelector('a[href="/admin/usuarios"]')).toBeNull();
     auth.isAdmin.and.returnValue(true);

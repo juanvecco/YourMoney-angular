@@ -1,0 +1,31 @@
+<div class="public-auth-layout" [class.public-auth-layout--wide]="wide">
+  <aside class="auth-brand-panel" aria-label="Marca YourMoney">
+    <a class="auth-brand" routerLink="/" aria-label="YourMoney, página inicial">
+      <span class="auth-brand-mark" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+      <span>YourMoney</span>
+    </a>
+
+    <div class="auth-brand-copy">
+      <p class="auth-brand-eyebrow">{{ brandEyebrow }}</p>
+      <h1>{{ brandTitle }}</h1>
+      <p class="auth-brand-description">{{ brandDescription }}</p>
+    </div>
+
+    <div class="auth-brand-note" aria-hidden="true">
+      <span class="auth-brand-note-icon"><i class="bi bi-shield-check"></i></span>
+      <span>Um passo de cada vez. Com segurança e no seu ritmo.</span>
+    </div>
+  </aside>
+
+  <section class="auth-content-area" aria-label="Acesso à sua conta">
+    <div class="auth-form-content"><ng-content></ng-content></div>
+    <footer class="auth-public-footer" aria-label="Links e informações">
+      <span>© {{ currentYear }} YourMoney</span>
+      <nav aria-label="Links públicos">
+        @if (privacyUrl) { <a [href]="privacyUrl" target="_blank" rel="noopener noreferrer">Privacidade</a> }
+        @if (termsUrl) { <a [href]="termsUrl" target="_blank" rel="noopener noreferrer">Termos</a> }
+        <a routerLink="/" fragment="main-content">Acessibilidade</a>
+      </nav>
+    </footer>
+  </section>
+</div>

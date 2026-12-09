@@ -189,6 +189,11 @@ a {
   background: color-mix(in srgb, var(--ym-danger) 24%, transparent);
 }
 
+.ym-topbar:not(.ym-topbar--app) .ym-menu a[href="#como-funciona"],
+.ym-topbar:not(.ym-topbar--app) .ym-menu a[href="#seguranca"] { color: var(--ym-text); }
+.ym-topbar:not(.ym-topbar--app) .ym-menu a[href="#como-funciona"]:hover,
+.ym-topbar:not(.ym-topbar--app) .ym-menu a[href="#seguranca"]:hover { color: var(--ym-primary); background: transparent; }
+
 .ym-page-header {
   display: flex;
   align-items: center;

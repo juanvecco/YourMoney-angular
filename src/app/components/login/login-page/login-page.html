@@ -1,34 +1,7 @@
-<div class="login-container">
-    <section class="branding-section">
-        <div class="logo-container">
-            <div class="logo-icon">
-                <i class="bi bi-graph-up-arrow"></i>
-            </div>
-            <div><h1 class="brand-name">YourMoney</h1><p class="brand-tagline">Suas finanças, com mais clareza.</p></div>
-        </div>
-
-        <div class="branding-copy">
-            <p class="branding-eyebrow">BEM-VINDO DE VOLTA</p>
-            <h2>Entenda seu dinheiro mês a mês.</h2>
-            <p>Registre ganhos e gastos, veja o saldo calculado e confira a fatura do cartão.</p>
-        </div>
-
-        <ul class="feature-list">
-            <li class="feature-item">
-                <div class="feature-icon"><i class="bi bi-speedometer2"></i></div>
-                <div class="feature-text">Veja quanto entrou e quanto saiu em cada mês</div>
-            </li>
-            <li class="feature-item">
-                <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
-                <div class="feature-text">Organize os gastos por conta e categoria</div>
-            </li>
-            <li class="feature-item">
-                <div class="feature-icon"><i class="bi bi-lightning-charge"></i></div>
-                <div class="feature-text">Compare o cartão com as despesas registradas</div>
-            </li>
-        </ul>
-    </section>
-
+<app-public-auth-layout
+    brandEyebrow="BEM-VINDO DE VOLTA"
+    brandTitle="Entenda seu dinheiro mês a mês."
+    brandDescription="Registre ganhos e gastos, veja o saldo calculado e confira a fatura do cartão.">
     <section class="form-section">
         <div class="form-container">
             <a routerLink="/" class="back-home"><i class="bi bi-arrow-left" aria-hidden="true"></i>Voltar para home</a>
@@ -93,4 +66,4 @@
             <p class="account-prompt">Ainda não tem uma conta? <a routerLink="/cadastro">Criar minha conta</a></p>
         </div>
     </section>
-</div>
+</app-public-auth-layout>

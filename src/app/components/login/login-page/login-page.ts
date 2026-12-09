@@ -4,6 +4,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { ExternalMethods } from '../../../models/auth.model';
+import { PublicAuthLayoutComponent } from '../../auth/public-auth-layout/public-auth-layout';
 
 @Component({
     selector: 'app-login-page',
@@ -11,7 +12,8 @@ import { ExternalMethods } from '../../../models/auth.model';
     imports: [
         CommonModule,
         ReactiveFormsModule,
-        RouterModule
+        RouterModule,
+        PublicAuthLayoutComponent,
     ],
     templateUrl: './login-page.html',
     styleUrls: ['./login-page.css']

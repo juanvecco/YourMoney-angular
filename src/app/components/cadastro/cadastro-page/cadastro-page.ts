@@ -6,13 +6,14 @@ import { AuthService } from '../../../services/auth.service';
 import { ExternalMethods, ReferralSource } from '../../../models/auth.model';
 import { environment } from '../../../../environments/environment';
 import { FunnelTelemetryService } from '../../../services/funnel-telemetry.service';
+import { PublicAuthLayoutComponent } from '../../auth/public-auth-layout/public-auth-layout';
 
 type Step = 'email' | 'invite';
 
 @Component({
   selector: 'app-cadastro-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, PublicAuthLayoutComponent],
   templateUrl: './cadastro-page.html',
   styleUrls: ['./cadastro-page.css']
 })
@@ -46,6 +47,8 @@ export class CadastroPageComponent implements OnInit {
   accountAlreadyExists = false;
   showPassword = false;
   showPasswordConfirmation = false;
+  termsAccepted = false;
+  termsTouched = false;
   private accountCreated = false;
   private externalHandoff = false;
 
@@ -112,6 +115,12 @@ export class CadastroPageComponent implements OnInit {
 
   startExternal(provider: 'google' | 'apple'): void {
     if (!this.methods[provider] || this.loading) return;
+    if (!this.termsAccepted) {
+      this.termsTouched = true;
+      this.validationSummary = ['Leia e aceite os Termos de Uso e a Política de Privacidade.'];
+      this.funnel.track('signup_validation_error', { step: 'credentials', method: provider });
+      return;
+    }
     const name = this.form.controls['nome'];
     name.setValue(String(name.value || '').trim());
     if (name.invalid) { name.markAsTouched(); this.validationSummary = ['Informe seu nome antes de continuar.']; this.funnel.track('signup_validation_error', { step: 'credentials', method: provider }); return; }
@@ -158,9 +167,11 @@ export class CadastroPageComponent implements OnInit {
     this.error = null;
     this.accountAlreadyExists = false;
     this.form.controls['nome'].setValue(String(this.form.controls['nome'].value || '').trim());
-    if (this.form.invalid) {
+    if (this.form.invalid || !this.termsAccepted) {
+      if (!this.termsAccepted) this.termsTouched = true;
       this.form.markAllAsTouched();
       this.validationSummary = this.collectValidationSummary();
+      if (!this.termsAccepted) this.validationSummary.push('Leia e aceite os Termos de Uso e a Política de Privacidade.');
       this.funnel.track('signup_validation_error', { step: 'credentials', method: 'email' });
       return;
     }
@@ -189,6 +200,11 @@ export class CadastroPageComponent implements OnInit {
 
   togglePasswordVisibility(): void { this.showPassword = !this.showPassword; }
   togglePasswordConfirmationVisibility(): void { this.showPasswordConfirmation = !this.showPasswordConfirmation; }
+  setTermsAccepted(accepted: boolean): void {
+    this.termsAccepted = accepted;
+    this.termsTouched = true;
+    if (this.termsAccepted) this.validationSummary = this.validationSummary.filter(message => !message.startsWith('Leia e aceite'));
+  }
   isInvalid(name: string): boolean { const control = this.form.get(name); return !!control && control.touched && control.invalid; }
   onFormInput(): void { this.error = null; this.validationSummary = []; this.accountAlreadyExists = false; }
 

@@ -1,6 +1,5 @@
 :host { display: block; }
-.auth-flow { min-height: calc(100vh - 8rem); display: grid; place-items: center; padding: 2rem 1rem; }
-.auth-card { width: min(100%, 32rem); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--ym-border); border-radius: var(--ym-radius); background: var(--ym-surface); box-shadow: var(--ym-shadow); }
+.auth-card { width: 100%; padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid var(--ym-border); border-radius: 22px; background: var(--ym-surface); box-shadow: 0 24px 75px rgba(18, 27, 56, .09); }
 .auth-icon { width: 54px; height: 54px; display: grid; place-items: center; margin: 1rem 0; border-radius: 14px; color: var(--ym-primary); background: var(--ym-surface-strong); font-size: 1.5rem; }
 .auth-card h1 { margin: 0; }
 .auth-card > p { color: var(--ym-muted); }

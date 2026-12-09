@@ -3,11 +3,12 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { PublicAuthLayoutComponent } from '../public-auth-layout/public-auth-layout';
 
 @Component({
   selector: 'app-recuperar-senha-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, PublicAuthLayoutComponent],
   templateUrl: './recuperar-senha-page.html',
   styleUrl: './recuperar-senha-page.css',
 })

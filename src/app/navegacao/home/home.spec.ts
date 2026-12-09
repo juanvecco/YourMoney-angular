@@ -19,6 +19,8 @@ describe('HomeComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('h1')).toHaveSize(1);
     expect(fixture.nativeElement.textContent).toContain('Registre ganhos e gastos');
     expect(fixture.nativeElement.querySelector('a[href="/cadastro"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#como-funciona h2')?.textContent).toContain('Comece em três passos');
+    expect(fixture.nativeElement.querySelector('#seguranca h2')?.textContent).toContain('Você escolhe como começar');
   });
 
   it('changes only headline and supporting text in the manual message variant', async () => {

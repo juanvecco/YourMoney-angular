@@ -6,6 +6,11 @@ import { MenuComponent } from './navegacao/menu/menu';
 import { FooterComponent } from './navegacao/footer/footer';
 import { TextSizePreferenceService } from './services/text-size-preference.service';
 
+export function isAuthRoute(url: string): boolean {
+  const path = url.split(/[?#]/, 1)[0];
+  return ['/login', '/cadastro', '/recuperar-senha', '/redefinir-senha'].includes(path);
+}
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -36,7 +41,6 @@ export class AppComponent {
   }
 
   private updateAuthPage(url: string): void {
-    const path = url.split(/[?#]/, 1)[0];
-    this.isAuthPage.set(path === '/login' || path === '/cadastro');
+    this.isAuthPage.set(isAuthRoute(url));
   }
 }

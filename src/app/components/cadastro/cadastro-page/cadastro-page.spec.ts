@@ -34,6 +34,7 @@ describe('CadastroPageComponent', () => {
     component.form.patchValue({
       nome: 'Maria Silva', email: 'maria@example.com', senha: 'Senha123', senhaConfirmacao: 'Senha123'
     });
+    component.termsAccepted = true;
   }
 
   it('shows one short path without requiring goal or referral source', () => {
@@ -46,6 +47,16 @@ describe('CadastroPageComponent', () => {
     expect(component.form.get('objetivoInicial')).toBeNull();
     expect(page.querySelector<HTMLSelectElement>('#cadastroOrigem')?.value).toBe('');
     expect(page.querySelector('a[href=""]')).toBeNull();
+  });
+
+  it('requires explicit terms and privacy acceptance before creating an account', () => {
+    fillRequired();
+    component.termsAccepted = false;
+    component.onSubmit();
+    fixture.detectChanges();
+    expect(auth.register).not.toHaveBeenCalled();
+    expect(component.termsTouched).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Aceite os termos e a política para continuar.');
   });
 
   it('creates email account with skipped questions and opens dashboard', () => {
@@ -62,6 +73,7 @@ describe('CadastroPageComponent', () => {
     const payload = auth.register.calls.mostRecent().args[0];
     expect(payload.objetivoInicial).toBeUndefined();
     expect(payload.objetivosIniciais).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(payload, 'termsAccepted')).toBeFalse();
     expect(navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
@@ -111,8 +123,18 @@ describe('CadastroPageComponent', () => {
     component.startExternal('google');
     expect(auth.startExternalLogin).not.toHaveBeenCalled();
     component.form.controls['nome'].setValue('Maria');
+    component.termsAccepted = true;
     component.startExternal('google');
     expect(auth.startExternalLogin).toHaveBeenCalledWith('google', jasmine.objectContaining({ nome: 'Maria' }));
+  });
+
+  it('requires terms acceptance before creating an external account', () => {
+    component.methods = { google: true, apple: false };
+    component.form.controls['nome'].setValue('Maria');
+    component.startExternal('google');
+    expect(auth.startExternalLogin).not.toHaveBeenCalled();
+    expect(component.termsTouched).toBeTrue();
+    expect(component.validationSummary[0]).toContain('Termos de Uso');
   });
 
   it('offers login and recovery when the email is already registered', () => {
