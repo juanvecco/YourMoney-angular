@@ -32,4 +32,21 @@
       </button>
     }
   </div>
+
+  <section class="settings-overview__more" aria-labelledby="settingsOverviewMoreTitle">
+    <h2 id="settingsOverviewMoreTitle">Mais configurações</h2>
+    <div class="settings-overview__grid" aria-label="Mais preferências da conta">
+      @for (atalho of atalhosAdicionais; track atalho.secao) {
+        <button type="button" class="settings-overview-card" (click)="sectionSelect.emit(atalho.secao)"
+          [attr.aria-label]="'Abrir ' + atalho.titulo">
+          <span class="settings-overview-card__icon"><i class="bi" [ngClass]="atalho.icone" aria-hidden="true"></i></span>
+          <span class="settings-overview-card__copy">
+            <strong>{{ atalho.titulo }}</strong>
+            <span>{{ atalho.descricao }}</span>
+          </span>
+          <span class="settings-overview-card__action">Abrir <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+        </button>
+      }
+    </div>
+  </section>
 </section>

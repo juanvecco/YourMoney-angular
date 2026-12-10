@@ -1,40 +1,13 @@
 <div class="ym-shell">
   <div class="ym-container">
     @if (secao === 'visao-geral') {
-      <app-configuracao-overview (sectionSelect)="selecionarSecao($event)"></app-configuracao-overview>
+      <app-configuracao-overview [mostrarOpenFinance]="regraAtiva('openfinance.visivel')"
+        (sectionSelect)="selecionarSecao($event)"></app-configuracao-overview>
     } @else {
-      <app-page-header eyebrow="Preferências" heading="Configurações"
-        description="Gerencie seus dados e preferências do YourMoney."></app-page-header>
-
-      <nav class="settings-tabs" aria-label="Seções de configurações">
-        <button type="button" (click)="selecionarSecao('visao-geral')">
-          <i class="bi bi-grid" aria-hidden="true"></i>Visão geral
-        </button>
-        <button type="button" [class.active]="secao === 'perfil'" [attr.aria-current]="secao === 'perfil' ? 'page' : null"
-          (click)="selecionarSecao('perfil')"><i class="bi bi-person" aria-hidden="true"></i>Perfil</button>
-        <button type="button" [class.active]="secao === 'categorias'" [attr.aria-current]="secao === 'categorias' ? 'page' : null"
-          (click)="selecionarSecao('categorias')"><i class="bi bi-tags" aria-hidden="true"></i>Categorias</button>
-        <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'correspondencias'"
-          [attr.aria-current]="secao === 'correspondencias' ? 'page' : null" (click)="selecionarSecao('correspondencias')">
-          <i class="bi bi-arrow-left-right" aria-hidden="true"></i>Open Finance
-        </button>
-        <button type="button" [class.active]="secao === 'contas'" [attr.aria-current]="secao === 'contas' ? 'page' : null"
-          (click)="selecionarSecao('contas')"><i class="bi bi-wallet2" aria-hidden="true"></i>Contas</button>
-        <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'conexoes'"
-          [attr.aria-current]="secao === 'conexoes' ? 'page' : null" (click)="selecionarSecao('conexoes')">
-          <i class="bi bi-bank" aria-hidden="true"></i>Conexões
-        </button>
-        <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null"
-          (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
-        <button type="button" [class.active]="secao === 'seguranca'" [attr.aria-current]="secao === 'seguranca' ? 'page' : null"
-          (click)="selecionarSecao('seguranca')"><i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso</button>
-        <button type="button" [class.active]="secao === 'acessibilidade'" [attr.aria-current]="secao === 'acessibilidade' ? 'page' : null"
-          (click)="selecionarSecao('acessibilidade')"><i class="bi bi-universal-access" aria-hidden="true"></i>Acessibilidade</button>
-        <button type="button" [class.active]="secao === 'objetivos'" [attr.aria-current]="secao === 'objetivos' ? 'page' : null"
-          (click)="selecionarSecao('objetivos')"><i class="bi bi-bullseye" aria-hidden="true"></i>Objetivos</button>
-        <button type="button" [class.active]="secao === 'cobranca'" [attr.aria-current]="secao === 'cobranca' ? 'page' : null"
-          (click)="selecionarSecao('cobranca')"><i class="bi bi-credit-card" aria-hidden="true"></i>Plano e cobrança</button>
-      </nav>
+      <a class="settings-page-back" routerLink="/configuracao">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Todas as configurações
+      </a>
+      <app-page-header eyebrow="PREFERÊNCIAS" [heading]="tituloSecao" [description]="descricaoSecao"></app-page-header>
     }
 
     @if (secao !== 'visao-geral') {
@@ -105,7 +78,7 @@
       <section class="ym-card ym-card-pad billing-settings" aria-labelledby="billingTitle">
         <div class="ym-section-header">
           <div>
-            <h2 id="billingTitle" class="ym-section-title">Plano e cobrança</h2>
+            <h2 id="billingTitle" class="ym-section-title">Sua assinatura</h2>
             <p>Consulte sua assinatura e veja as condições antes de iniciar um pagamento.</p>
           </div>
           <button type="button" class="ym-button secondary" (click)="carregarCobranca()" [disabled]="carregandoCobranca">
@@ -367,7 +340,7 @@
 
     @if (secao === 'seguranca') {
       <section class="ym-card ym-card-pad security-card" aria-labelledby="securityTitle">
-        <div class="ym-section-header"><div><h2 id="securityTitle" class="ym-section-title">Segurança e acesso</h2><p>Gerencie como você entra na sua conta YourMoney.</p></div></div>
+        <div class="ym-section-header"><div><h2 id="securityTitle" class="ym-section-title">Métodos de acesso</h2><p>Gerencie como você entra na sua conta YourMoney.</p></div></div>
         @if (carregandoVinculoGoogle) { <app-view-state state="loading" message="Consultando métodos de acesso..."></app-view-state> }
         @else if (googleLinkStatus?.googleLinked) {
           <div class="security-method security-method--connected" role="status"><i class="bi bi-google" aria-hidden="true"></i><div><strong>Google conectado</strong><p>Você pode entrar com Google ou com seu e-mail e senha. Seus dados continuam na mesma conta.</p></div><span class="security-status">Conectado</span></div>
@@ -403,7 +376,7 @@
     @if (secao === 'regras') {
       <section class="ym-card ym-card-pad settings-rules" aria-labelledby="rulesTitle">
         <div class="ym-section-header">
-          <div><h2 id="rulesTitle" class="ym-section-title">Regras de negócio</h2><p>Escolha quais funções fazem sentido para sua organização financeira. Seus dados anteriores permanecem salvos.</p></div>
+          <div><h2 id="rulesTitle" class="ym-section-title">Disponibilidade de recursos</h2><p>Escolha quais funções fazem sentido para sua organização financeira. Seus dados anteriores permanecem salvos.</p></div>
         </div>
         <label for="ruleSearch" class="settings-rules__search-label">Buscar regras</label>
         <input id="ruleSearch" type="search" [(ngModel)]="buscaRegras" placeholder="Nome ou descrição" autocomplete="off">

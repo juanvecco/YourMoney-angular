@@ -1,12 +1,23 @@
 import { AuthGuard } from './guards/auth.guard';
 import { adminGuard } from './guards/admin.guard';
 import { regraNegocioGuard } from './guards/regra-negocio.guard';
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { HomeComponent } from './navegacao/home/home';
 import { LoginPageComponent } from './components/login/login-page/login-page';
 import { CadastroPageComponent } from './components/cadastro/cadastro-page/cadastro-page';
 import { RecuperarSenhaPageComponent } from './components/auth/recuperar-senha-page/recuperar-senha-page';
 import { RedefinirSenhaPageComponent } from './components/auth/redefinir-senha-page/redefinir-senha-page';
+
+const carregarConfiguracoes = () => import('./components/configuracao/configuracao-page/configuracao-page')
+    .then(module => module.ConfiguracaoPageComponent);
+
+const rotaConfiguracao = (path: string, secao: string, openFinance = false): Route => ({
+    path,
+    pathMatch: path ? undefined : 'full',
+    loadComponent: carregarConfiguracoes,
+    canActivate: openFinance ? [AuthGuard, regraNegocioGuard('openfinance.visivel')] : [AuthGuard],
+    data: { secao },
+});
 
 export const routes: Routes = [
     { path: '', component: HomeComponent },
@@ -59,8 +70,20 @@ export const routes: Routes = [
     },
     {
         path: 'configuracao',
-        loadComponent: () => import('./components/configuracao/configuracao-page/configuracao-page').then(module => module.ConfiguracaoPageComponent),
-        canActivate: [AuthGuard]
+        children: [
+            rotaConfiguracao('', 'visao-geral'),
+            rotaConfiguracao('perfil', 'perfil'),
+            rotaConfiguracao('categoria', 'categorias'),
+            { path: 'categorias', redirectTo: 'categoria', pathMatch: 'full' },
+            rotaConfiguracao('contas', 'contas'),
+            rotaConfiguracao('acessibilidade', 'acessibilidade'),
+            rotaConfiguracao('conexoes', 'conexoes', true),
+            rotaConfiguracao('correspondencias', 'correspondencias', true),
+            rotaConfiguracao('regras', 'regras'),
+            rotaConfiguracao('seguranca', 'seguranca'),
+            rotaConfiguracao('objetivos', 'objetivos'),
+            rotaConfiguracao('plano-e-cobranca', 'cobranca'),
+        ],
     },
     {
         path: 'admin/usuarios',

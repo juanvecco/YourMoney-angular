@@ -25,6 +25,20 @@ import { ConfiguracaoOverviewComponent } from '../configuracao-overview/configur
 
 type SecaoConfiguracao = 'visao-geral' | 'perfil' | 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos' | 'cobranca' | 'acessibilidade';
 
+const caminhosConfiguracao: Record<SecaoConfiguracao, string> = {
+  'visao-geral': '',
+  perfil: 'perfil',
+  categorias: 'categoria',
+  correspondencias: 'correspondencias',
+  contas: 'contas',
+  conexoes: 'conexoes',
+  regras: 'regras',
+  seguranca: 'seguranca',
+  objetivos: 'objetivos',
+  cobranca: 'plano-e-cobranca',
+  acessibilidade: 'acessibilidade',
+};
+
 @Component({
   selector: 'app-configuracao-page',
   standalone: true,
@@ -40,6 +54,19 @@ export class ConfiguracaoPageComponent implements OnInit {
   secao: SecaoConfiguracao = 'visao-geral';
   perfilNome = '';
   perfilEmail = '';
+  private readonly textosSecao: Record<SecaoConfiguracao, { titulo: string; descricao: string }> = {
+    'visao-geral': { titulo: 'Configurações', descricao: 'Gerencie seus dados e preferências do YourMoney.' },
+    perfil: { titulo: 'Perfil', descricao: 'Confira os dados associados à sua conta.' },
+    categorias: { titulo: 'Categorias', descricao: 'Organize despesas e receitas com nomes fáceis de reconhecer.' },
+    correspondencias: { titulo: 'Correspondências', descricao: 'Associe categorias de Open Finance às categorias do YourMoney.' },
+    contas: { titulo: 'Contas', descricao: 'Crie e organize as contas usadas nos seus lançamentos.' },
+    conexoes: { titulo: 'Conexões', descricao: 'Acesse suas conexões financeiras e a experiência Open Finance.' },
+    regras: { titulo: 'Regras de negócio', descricao: 'Escolha quais funções fazem sentido para sua organização financeira.' },
+    seguranca: { titulo: 'Segurança e acesso', descricao: 'Gerencie os métodos usados para entrar na sua conta.' },
+    objetivos: { titulo: 'Objetivos', descricao: 'Escolha o que deseja acompanhar no YourMoney.' },
+    cobranca: { titulo: 'Plano e cobrança', descricao: 'Consulte sua assinatura e as condições de cobrança.' },
+    acessibilidade: { titulo: 'Acessibilidade', descricao: 'Ajuste o tamanho do texto para ler com mais conforto.' },
+  };
   readonly opcoesObjetivo: { value: OnboardingGoal; label: string }[] = [
     { value: 'gastos', label: 'Acompanhar gastos' },
     { value: 'cartao', label: 'Conferir fatura' },
@@ -113,23 +140,31 @@ export class ConfiguracaoPageComponent implements OnInit {
     @Optional() private readonly openFinanceService: OpenFinanceService | null = null,
   ) {}
 
+  get tituloSecao(): string {
+    return this.textosSecao[this.secao].titulo;
+  }
+
+  get descricaoSecao(): string {
+    return this.textosSecao[this.secao].descricao;
+  }
+
   ngOnInit(): void {
-    const secaoSolicitada = this.route?.snapshot.queryParamMap.get('secao');
-    const secoesDisponiveis: readonly SecaoConfiguracao[] = [
-      'visao-geral', 'perfil', 'categorias', 'contas', 'correspondencias', 'conexoes',
-      'regras', 'seguranca', 'objetivos', 'cobranca', 'acessibilidade',
-    ];
-    if (secaoSolicitada && secoesDisponiveis.includes(secaoSolicitada as SecaoConfiguracao)
-      && (secaoSolicitada !== 'correspondencias' || this.regraAtiva('openfinance.visivel'))
-      && (secaoSolicitada !== 'conexoes' || this.regraAtiva('openfinance.visivel'))) {
-      this.secao = secaoSolicitada as SecaoConfiguracao;
-    }
+    const secaoDaRota = this.route?.snapshot.data?.['secao'] as string | undefined;
+    const secaoDaQuery = this.route?.snapshot.queryParamMap.get('secao');
     const retornoCobranca = this.route?.snapshot.queryParamMap.get('asaas');
+    const resultadoGoogle = this.route?.snapshot.queryParamMap.get('google');
+    const secaoSolicitada = secaoDaRota && secaoDaRota !== 'visao-geral'
+      ? secaoDaRota
+      : secaoDaQuery || (retornoCobranca ? 'cobranca' : resultadoGoogle ? 'seguranca' : secaoDaRota);
+    const secaoNormalizada = this.normalizarSecao(secaoSolicitada);
+    if (secaoNormalizada
+      && (secaoNormalizada !== 'correspondencias' || this.regraAtiva('openfinance.visivel'))
+      && (secaoNormalizada !== 'conexoes' || this.regraAtiva('openfinance.visivel'))) {
+      this.secao = secaoNormalizada;
+    }
     if (retornoCobranca === 'confirmando') this.avisoRetornoCobranca = 'Voltamos do pagamento. Estamos aguardando a confirmação do Asaas; não pague novamente agora.';
     else if (retornoCobranca === 'cancelado') this.avisoRetornoCobranca = 'Você voltou sem concluir o pagamento. Nenhuma assinatura foi confirmada.';
     else if (retornoCobranca === 'expirado') this.avisoRetornoCobranca = 'O link de pagamento expirou. Consulte a situação abaixo antes de iniciar outra tentativa.';
-    if (secaoSolicitada === 'correspondencias' && this.regraAtiva('openfinance.visivel')) this.secao = 'correspondencias';
-    const resultadoGoogle = this.route?.snapshot.queryParamMap.get('google');
     if (resultadoGoogle === 'pendente') this.carregarGooglePendente();
     else if (resultadoGoogle === 'conectado') this.sucessoVinculoGoogle = 'Google conectado à sua conta YourMoney.';
     else if (resultadoGoogle === 'conflito') this.erroVinculoGoogle = 'Esta conta Google já está conectada a outra conta. Nenhum vínculo foi alterado.';
@@ -151,13 +186,29 @@ export class ConfiguracaoPageComponent implements OnInit {
   }
 
   selecionarSecao(secao: SecaoConfiguracao): void {
+    if (this.secao === secao) return;
     this.secao = secao;
     this.limparMensagens();
+    if (this.router) {
+      const caminho = caminhosConfiguracao[secao];
+      void this.router.navigate(caminho ? ['/configuracao', caminho] : ['/configuracao']);
+      return;
+    }
+    this.carregarDadosSecao(secao);
+  }
+
+  private carregarDadosSecao(secao: SecaoConfiguracao): void {
     if (secao === 'regras') this.carregarRegras();
     if (secao === 'seguranca') this.carregarStatusVinculoGoogle();
     if (secao === 'objetivos') this.carregarObjetivos();
     if (secao === 'cobranca') this.carregarCobranca();
     if (secao === 'correspondencias' && !this.carregandoCategorias) this.carregarCorrespondenciasPluggy();
+  }
+
+  private normalizarSecao(secao: string | null | undefined): SecaoConfiguracao | null {
+    if (secao === 'categoria') return 'categorias';
+    if (secao === 'plano-e-cobranca') return 'cobranca';
+    return secao && Object.prototype.hasOwnProperty.call(caminhosConfiguracao, secao) ? secao as SecaoConfiguracao : null;
   }
 
   selecionarTamanhoTexto(value: TextSizePreference): void {
