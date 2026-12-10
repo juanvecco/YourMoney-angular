@@ -246,6 +246,16 @@
                 </button>
             </div>
 
+            <div class="ym-list-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" aria-label="Buscar receitas" [(ngModel)]="buscaReceitas"
+                    (ngModelChange)="atualizarBuscaReceitas()" placeholder="Descrição, categoria ou conta" autocomplete="off">
+                <button *ngIf="buscaReceitas" type="button" class="ym-list-search__clear"
+                    (click)="buscaReceitas = ''; atualizarBuscaReceitas()" aria-label="Limpar busca de receitas">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
             <app-view-state *ngIf="estadoCarregamento === 'loading'" state="loading" skeleton="list"
                 message="Carregando lançamentos..."></app-view-state>
             <div class="ym-list" *ngIf="estadoCarregamento === 'loadedWithData'">
@@ -275,6 +285,9 @@
                     </div>
                 </article>
             </div>
+            <p class="ym-list-search__empty" *ngIf="estadoCarregamento === 'loadedWithData' && receitasFiltradas.length === 0">
+                Nenhuma receita corresponde à busca.
+            </p>
             <nav class="ym-pagination" *ngIf="totalPaginasReceitas > 1" aria-label="Paginação de receitas">
                 <button class="ym-icon-button" type="button" (click)="irParaPaginaReceitas(paginaAtualReceitas - 1)"
                     [disabled]="paginaAtualReceitas === 1" aria-label="Página anterior">

@@ -86,6 +86,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   subtotaisPorTipoAtivo: SubtotalTipoAtivoInvestimento[] = [];
   filtroGrupo = 'todos';
   filtroTipo = 'todos';
+  buscaInvestimentos = '';
   readonly tiposAtivo = TIPOS_ATIVO;
   estadoCarregamento: FinancialViewState = 'loading';
   salvandoInvestimento = false;
@@ -1008,6 +1009,28 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     return this.financialContext?.period().key ?? this.dataLocalHoje().substring(0, 7);
   }
 
+  get investimentosVisiveis(): Investimento[] {
+    const termo = this.normalizarBusca(this.buscaInvestimentos);
+    if (!termo) return this.investimentos;
+
+    return this.investimentos.filter(investimento => this.normalizarBusca([
+      investimento.nome,
+      investimento.descricao,
+      investimento.tipo,
+      investimento.codigoAtivo,
+      investimento.isin,
+      investimento.grupoObjetivo?.nome,
+      investimento.tipoAtivo ? this.rotuloTipoAtivo(investimento.tipoAtivo) : '',
+      investimento.reservaAssociada?.descricao,
+      investimento.reservaAssociada?.contaDescricao,
+    ].filter(Boolean).join(' ')).includes(termo));
+  }
+
+  private normalizarBusca(valor: string): string {
+    return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+  }
+
+  get temBuscaInvestimentos(): boolean { return !!this.buscaInvestimentos.trim(); }
   get filtrosAtivos(): boolean { return this.filtroGrupo !== 'todos' || this.filtroTipo !== 'todos'; }
   get gruposAtivos(): GrupoObjetivoInvestimento[] { return this.grupos.filter(grupo => grupo.ativo !== false); }
 
@@ -1016,6 +1039,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   limparFiltros(): void {
     this.filtroGrupo = 'todos';
     this.filtroTipo = 'todos';
+    this.buscaInvestimentos = '';
     this.carregarInvestimentos();
   }
 

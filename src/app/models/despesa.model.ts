@@ -55,6 +55,7 @@ export interface ConsultaDespesasRequest {
   idContaFinanceira?: string;
   idTipoDespesa?: string;
   idNaturezaDespesa?: string;
+  busca?: string;
   pagina?: number;
   tamanhoPagina?: number;
 }

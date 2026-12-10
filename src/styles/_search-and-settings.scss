@@ -1,0 +1,36 @@
+.category-settings { display: grid; gap: 1.1rem; }
+.category-settings__search,
+.ym-investment-search { display: flex; align-items: center; gap: .65rem; min-height: 46px; padding: 0 .8rem; border: 1px solid var(--ym-border); border-radius: var(--ym-radius-sm); color: var(--ym-muted); background: var(--ym-input); }
+.ym-investment-search { min-height: 44px; margin: 0 0 .85rem; padding: 0 .75rem; }
+.category-settings__search:focus-within,
+.ym-investment-search:focus-within { border-color: var(--ym-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ym-primary) 16%, transparent); }
+.category-settings__search input,
+.ym-investment-search input { width: 100%; min-width: 0; min-height: 42px; border: 0; outline: 0; color: var(--ym-text); background: transparent; }
+.category-settings__search input::placeholder,
+.ym-investment-search input::placeholder { color: var(--ym-placeholder); }
+.category-settings__search button,
+.ym-investment-search button { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border: 0; border-radius: 50%; color: var(--ym-muted); background: transparent; cursor: pointer; }
+.category-settings__search button:hover,
+.ym-investment-search button:hover { color: var(--ym-text); background: var(--ym-surface-strong); }
+.category-settings__group { display: grid; gap: .8rem; padding-top: 1rem; border-top: 1px solid var(--ym-border); }
+.category-settings__group-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.category-settings__group-heading h3 { margin: .12rem 0 0; color: var(--ym-text); font-size: 1.2rem; }
+.category-settings__group-kicker { color: var(--ym-primary); font-size: .68rem; font-weight: 800; letter-spacing: .1em; }
+.category-settings__count { display: grid; min-width: 2rem; height: 2rem; padding: 0 .55rem; place-items: center; border: 1px solid var(--ym-border); border-radius: 999px; color: var(--ym-muted); background: var(--ym-surface-strong); font-size: .8rem; font-weight: 700; }
+.category-settings__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .75rem; }
+.category-settings__item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem .8rem; min-width: 0; padding: .9rem; border: 1px solid var(--ym-border); border-radius: var(--ym-radius-md); background: var(--ym-surface); transition: border-color .16s, transform .16s, box-shadow .16s; }
+.category-settings__item:hover { border-color: color-mix(in srgb, var(--ym-primary) 55%, var(--ym-border)); transform: translateY(-1px); box-shadow: var(--ym-shadow); }
+.category-settings__icon { display: grid; width: 2.7rem; height: 2.7rem; place-items: center; border: 1px solid color-mix(in srgb, var(--ym-danger) 35%, var(--ym-border)); border-radius: .75rem; color: var(--ym-danger); background: color-mix(in srgb, var(--ym-danger) 12%, var(--ym-surface)); font-size: 1.15rem; }
+.category-settings__icon--income { border-color: color-mix(in srgb, var(--ym-success) 38%, var(--ym-border)); color: var(--ym-success); background: color-mix(in srgb, var(--ym-success) 12%, var(--ym-surface)); }
+.category-settings__copy { display: grid; gap: .2rem; min-width: 0; align-content: start; }
+.category-settings__type { color: var(--ym-muted); font-size: .72rem; font-weight: 700; }
+.category-settings__copy h4 { overflow: hidden; margin: 0; color: var(--ym-text); font-size: 1rem; text-overflow: ellipsis; white-space: nowrap; }
+.category-settings__copy p { overflow: hidden; margin: 0; color: var(--ym-muted); font-size: .82rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.category-settings__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: .35rem; padding-top: .55rem; border-top: 1px solid var(--ym-border); }
+.category-settings__actions .ym-icon-button { width: 2.35rem; height: 2.35rem; }
+.category-settings__actions .ym-icon-button:last-child { color: var(--ym-danger); }
+.category-settings__empty,
+.ym-investment-search__empty { margin: 0; padding: 1rem; border: 1px dashed var(--ym-border-strong); border-radius: var(--ym-radius-sm); color: var(--ym-muted); text-align: center; }
+.ym-filter-field--search { grid-column: 1 / -1; }
+.ym-filter-field input[type="search"] { color: var(--ym-text); background: var(--ym-input); }
+.ym-filter-field input[type="search"]::placeholder { color: var(--ym-placeholder); }

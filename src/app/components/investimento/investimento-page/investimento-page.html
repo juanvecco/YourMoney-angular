@@ -191,7 +191,7 @@
 
         <section class="ym-card ym-card-pad">
           <div class="ym-section-header">
-            <h2 class="ym-section-title">{{ filtrosAtivos ? 'Resultado filtrado' : 'Carteira completa' }}</h2>
+            <h2 class="ym-section-title">{{ filtrosAtivos || temBuscaInvestimentos ? 'Resultado filtrado' : 'Carteira completa' }}</h2>
             <button class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">
               <i class="bi bi-plus-lg"></i>Novo investimento
             </button>
@@ -201,9 +201,17 @@
             <div class="ym-section-header">
               <div>
                 <h3 class="ym-section-title" id="filtrosInvestimentosTitulo">Filtros da carteira</h3>
-                <p class="ym-subtitle">Combine objetivo financeiro e tipo de ativo para encontrar seus investimentos.</p>
+                <p class="ym-subtitle">Busque por nome, modalidade ou código e combine com os filtros da carteira.</p>
               </div>
-              <button *ngIf="filtrosAtivos" class="ym-button secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
+              <button *ngIf="filtrosAtivos || temBuscaInvestimentos" class="ym-button secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
+            </div>
+            <div class="ym-investment-search">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input type="search" aria-label="Buscar investimentos" [(ngModel)]="buscaInvestimentos"
+                placeholder="Nome, descrição, ticker ou ISIN" autocomplete="off">
+              <button *ngIf="buscaInvestimentos" type="button" (click)="buscaInvestimentos = ''" aria-label="Limpar busca de investimentos">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
             </div>
             <div class="ym-filter-grid">
               <div *ngIf="regraAtiva('investimentos.objetivos')"><label for="filtroObjetivo">Objetivo financeiro</label><select id="filtroObjetivo" class="form-select" [(ngModel)]="filtroGrupo" (ngModelChange)="aplicarFiltros()"><option value="todos">Todos os objetivos</option><option value="semGrupo">Sem grupo</option><option *ngFor="let grupo of gruposAtivos" [value]="grupo.id">{{ nomeGrupoObjetivo(grupo) }}</option></select></div>
@@ -214,7 +222,7 @@
           <app-view-state *ngIf="estadoCarregamento === 'loading'" state="loading" skeleton="list"
             message="Carregando investimentos..."></app-view-state>
           <div class="ym-list" *ngIf="estadoCarregamento === 'loadedWithData'">
-            <article *ngFor="let investimento of investimentos" class="ym-list-item">
+            <article *ngFor="let investimento of investimentosVisiveis" class="ym-list-item">
               <div class="ym-list-main">
                 <h3 class="ym-list-title">{{ investimento.nome }}</h3>
                 <div class="ym-list-meta">
@@ -243,6 +251,9 @@
               </div>
             </article>
           </div>
+          <p class="ym-investment-search__empty" *ngIf="estadoCarregamento === 'loadedWithData' && investimentosVisiveis.length === 0">
+            Nenhum investimento corresponde à busca.
+          </p>
         </section>
       </div>
 

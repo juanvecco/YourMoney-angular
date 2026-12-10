@@ -64,6 +64,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
 
     // === DADOS ===
     receitas: Receita[] = [];
+    buscaReceitas = '';
     readonly tamanhoPaginaReceitas = 10;
     paginaAtualReceitas = 1;
     receitaDetalhadaId: string | null = null;
@@ -947,13 +948,36 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         return this.sugestoesRecorrentes.filter(sugestao => sugestao.status === 'Pendente');
     }
 
+    get receitasFiltradas(): Receita[] {
+        const termo = this.normalizarBusca(this.buscaReceitas);
+        if (!termo) return this.receitas;
+
+        return this.receitas.filter(receita => this.normalizarBusca([
+            receita.descricao,
+            receita.categoriaDescricao,
+            receita.contaDescricao,
+            receita.despesaVinculadaDescricao,
+            this.obterNaturezaTexto(receita.natureza),
+            receita.data,
+        ].filter(Boolean).join(' ')).includes(termo));
+    }
+
+    private normalizarBusca(valor: string): string {
+        return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+    }
+
+    atualizarBuscaReceitas(): void {
+        this.paginaAtualReceitas = 1;
+        this.receitaDetalhadaId = null;
+    }
+
     get receitasDaPagina(): Receita[] {
         const inicio = (this.paginaAtualReceitas - 1) * this.tamanhoPaginaReceitas;
-        return this.receitas.slice(inicio, inicio + this.tamanhoPaginaReceitas);
+        return this.receitasFiltradas.slice(inicio, inicio + this.tamanhoPaginaReceitas);
     }
 
     get totalPaginasReceitas(): number {
-        return Math.ceil(this.receitas.length / this.tamanhoPaginaReceitas);
+        return Math.ceil(this.receitasFiltradas.length / this.tamanhoPaginaReceitas);
     }
 
     irParaPaginaReceitas(pagina: number): void {

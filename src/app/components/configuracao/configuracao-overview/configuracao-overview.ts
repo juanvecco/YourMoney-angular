@@ -15,7 +15,6 @@ export class ConfiguracaoOverviewComponent {
   @Input() mostrarOpenFinance = false;
   @Output() readonly sectionSelect = new EventEmitter<SecaoOverview>();
 
-  readonly mesAtual = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date());
   readonly atalhos: { secao: SecaoOverview; titulo: string; descricao: string; icone: string }[] = [
     { secao: 'perfil', titulo: 'Perfil', descricao: 'Consulte os dados associados à sua conta.', icone: 'bi-person' },
     { secao: 'acessibilidade', titulo: 'Acessibilidade', descricao: 'Ajuste a leitura e a apresentação.', icone: 'bi-universal-access' },

@@ -86,6 +86,7 @@ export class ConfiguracaoPageComponent implements OnInit {
   categorias: Categoria[] = [];
   categoriasEspecificas: Categoria[] = [];
   categoriasReceita: Categoria[] = [];
+  buscaCategorias = '';
   contas: ContaFinanceira[] = [];
   instituicoesBancarias: string[] = [];
   mostrarModalCategoria = false;
@@ -940,6 +941,24 @@ export class ConfiguracaoPageComponent implements OnInit {
     const natureza = this.categorias.find(c => c.id === categoria.categoriaPaiId);
     const tipo = this.categorias.find(c => c.id === natureza?.categoriaPaiId);
     return [tipo?.descricao, natureza?.descricao].filter(Boolean).join(' / ');
+  }
+
+  get categoriasEspecificasVisiveis(): Categoria[] {
+    return this.filtrarCategoriasConfiguracao(this.categoriasEspecificas, 'despesa');
+  }
+
+  get categoriasReceitaVisiveis(): Categoria[] {
+    return this.filtrarCategoriasConfiguracao(this.categoriasReceita, 'receita');
+  }
+
+  get temBuscaCategorias(): boolean { return !!this.buscaCategorias.trim(); }
+
+  private filtrarCategoriasConfiguracao(categorias: Categoria[], tipo: string): Categoria[] {
+    const termo = this.normalizarBusca(this.buscaCategorias);
+    if (!termo) return categorias;
+    return categorias.filter(categoria => this.normalizarBusca(
+      `${categoria.descricao} ${this.obterCaminhoCategoria(categoria)} ${tipo}`
+    ).includes(termo));
   }
 
   classeIconeCategoria(icone?: Categoria['icone']): string {

@@ -72,6 +72,7 @@ export class DespesaService {
     if (request.idContaFinanceira) params['idContaFinanceira'] = request.idContaFinanceira;
     if (request.idTipoDespesa) params['idTipoDespesa'] = request.idTipoDespesa;
     if (request.idNaturezaDespesa) params['idNaturezaDespesa'] = request.idNaturezaDespesa;
+    if (request.busca?.trim()) params['busca'] = request.busca.trim();
 
     return this.http.get<ConsultaDespesasResponse>(`${this.baseUrl}/Despesas/consulta`, { params });
   }

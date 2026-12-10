@@ -123,6 +123,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     naturezasFiltroDespesa: Categoria[] = [];
 
     despesas: Despesa[] = [];
+    buscaDespesas = '';
     despesaDetalhadaId: string | null = null;
     mesAtual: Date = new Date();
     totalDespesas = 0;
@@ -139,6 +140,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     filtrosMobileAbertos = false;
     totalPorConta: { descricao: string; valor: number }[] = [];
     private totaisPorContaBrutos: { idContaFinanceira: string; valor: number }[] = [];
+    private buscaDespesasTimer: ReturnType<typeof setTimeout> | null = null;
     estadoCarregamento: FinancialViewState = 'loading';
     mensagemCarregamento = '';
 
@@ -217,6 +219,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy() {
+        if (this.buscaDespesasTimer) clearTimeout(this.buscaDespesasTimer);
         this.openFinanceRevision++;
         this.destroy$.next();
         this.destroy$.complete();
@@ -326,8 +329,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
             || tipos.some(tipo => aliasesAntigos.has(tipo));
     }
 
-    carregarDespesas() {
-        if (!this.aguardandoResumoInicial) this.carregarResumoFatura();
+    carregarDespesas(atualizarResumoFatura = true) {
+        if (atualizarResumoFatura && !this.aguardandoResumoInicial) this.carregarResumoFatura();
         const revision = ++this.loadRevision;
         const mes = this.mesAtual.getMonth() + 1;
         const ano = this.mesAtual.getFullYear();
@@ -347,6 +350,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             idContaFinanceira: this.filtrosTransacoes.idContaFinanceira || undefined,
             idTipoDespesa: this.filtrosTransacoes.idTipoDespesa || undefined,
             idNaturezaDespesa: this.filtrosTransacoes.idNaturezaDespesa || undefined,
+            busca: this.buscaDespesas.trim() || undefined,
             pagina: this.paginaAtual,
             tamanhoPagina: this.tamanhoPagina
         })
@@ -362,7 +366,9 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.totalDespesasFiltradas = response.valorTotalFiltrado;
                     this.totalDespesas = response.valorTotalFiltrado;
                     this.aplicarTotaisPorConta(response.totaisPorConta ?? this.montarTotaisPorConta(this.despesas));
-                    this.estadoCarregamento = response.totalResultados > 0 ? 'loadedWithData' : 'emptyPeriod';
+                    this.estadoCarregamento = response.totalResultados > 0
+                        ? 'loadedWithData'
+                        : (this.temFiltrosTransacoesAtivos() ? 'emptyFilter' : 'emptyPeriod');
                     this.atualizarMensagemCarregamento();
                     this.verificarTrilhaOrganizador();
                 },
@@ -857,7 +863,9 @@ export class DespesasComponent implements OnInit, OnDestroy {
         this.totalDespesasFiltradas = filtradas.reduce((soma, despesa) => soma + this.obterValorLiquidoDespesa(despesa), 0);
         this.totalDespesas = this.totalDespesasFiltradas;
         this.aplicarTotaisPorConta(this.montarTotaisPorConta(filtradas));
-        this.estadoCarregamento = totalResultados > 0 ? 'loadedWithData' : 'emptyPeriod';
+        this.estadoCarregamento = totalResultados > 0
+            ? 'loadedWithData'
+            : (this.temFiltrosTransacoesAtivos() ? 'emptyFilter' : 'emptyPeriod');
         this.atualizarMensagemCarregamento();
         this.verificarTrilhaOrganizador();
     }
@@ -872,9 +880,15 @@ export class DespesasComponent implements OnInit, OnDestroy {
             const naturezaOk = this.categoriaPertenceAoFiltro(
                 despesa.idCategoria,
                 this.filtrosTransacoes.idNaturezaDespesa);
+            const termo = this.normalizarBusca(this.buscaDespesas);
+            const buscaOk = !termo || this.normalizarBusca(despesa.descricao).includes(termo);
 
-            return contaOk && tipoOk && naturezaOk;
+            return contaOk && tipoOk && naturezaOk && buscaOk;
         });
+    }
+
+    private normalizarBusca(valor?: string | null): string {
+        return (valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
     }
 
     private categoriaPertenceAoFiltro(idCategoria: string, idFiltro: string): boolean {
@@ -1774,9 +1788,22 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     aplicarFiltrosTransacoes() {
+        if (this.buscaDespesasTimer) {
+            clearTimeout(this.buscaDespesasTimer);
+            this.buscaDespesasTimer = null;
+        }
         this.paginaAtual = 1;
         this.financialContext.setExpenseFilters(this.filtrosTransacoes);
         this.carregarDespesas();
+    }
+
+    aoAlterarBuscaDespesas(): void {
+        if (this.buscaDespesasTimer) clearTimeout(this.buscaDespesasTimer);
+        this.buscaDespesasTimer = setTimeout(() => {
+            this.buscaDespesasTimer = null;
+            this.paginaAtual = 1;
+            this.carregarDespesas(false);
+        }, 300);
     }
 
     limparFiltrosTransacoes() {
@@ -1785,6 +1812,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
             idTipoDespesa: '',
             idNaturezaDespesa: ''
         };
+        this.buscaDespesas = '';
         this.naturezasFiltroDespesa = [];
         this.financialContext.clearExpenseFilters();
         this.aplicarFiltrosTransacoes();
@@ -1794,7 +1822,8 @@ export class DespesasComponent implements OnInit, OnDestroy {
         return !!(
             this.filtrosTransacoes.idContaFinanceira ||
             this.filtrosTransacoes.idTipoDespesa ||
-            this.filtrosTransacoes.idNaturezaDespesa
+            this.filtrosTransacoes.idNaturezaDespesa ||
+            this.buscaDespesas.trim()
         );
     }
 
@@ -2392,6 +2421,12 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     private atualizarMensagemCarregamento(): void {
+        if (this.estadoCarregamento === 'emptyFilter') {
+            this.mensagemCarregamento = this.buscaDespesas.trim()
+                ? 'Nenhuma despesa corresponde à busca e aos filtros selecionados.'
+                : 'Nenhuma despesa corresponde aos filtros selecionados.';
+            return;
+        }
         this.mensagemCarregamento = financialStateMessage(this.estadoCarregamento, this.mesAtual, 'despesas');
     }
 

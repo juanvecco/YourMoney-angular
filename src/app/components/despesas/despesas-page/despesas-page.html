@@ -98,6 +98,11 @@
                 </div>
                 <div id="expense-filters" class="ym-expense-query" [class.ym-expense-query--open]="filtrosMobileAbertos">
                     <div class="ym-filter-grid">
+                        <label class="ym-filter-field ym-filter-field--search">
+                            <span>Buscar lançamento</span>
+                            <input type="search" [(ngModel)]="buscaDespesas" (ngModelChange)="aoAlterarBuscaDespesas()"
+                                name="buscaDespesas" placeholder="Descrição da despesa" autocomplete="off">
+                        </label>
                         <label class="ym-filter-field">
                             <span>Conta</span>
                             <select [(ngModel)]="filtrosTransacoes.idContaFinanceira"
@@ -373,7 +378,6 @@
                         </div>
                     </article>
                 </div>
-
                 <nav class="ym-pagination" *ngIf="totalPaginas > 1" aria-label="Paginação de despesas">
                     <button class="ym-icon-button" type="button" (click)="irParaPagina(paginaAtual - 1)"
                         [disabled]="paginaAtual === 1" aria-label="Página anterior">
