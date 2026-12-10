@@ -1,24 +1,67 @@
 <div class="ym-shell">
   <div class="ym-container">
-    <app-page-header eyebrow="Administração" heading="Configurações"
-      description="Organize contas, categorias, conexões e funções opcionais."></app-page-header>
+    @if (secao === 'visao-geral') {
+      <app-configuracao-overview (sectionSelect)="selecionarSecao($event)"></app-configuracao-overview>
+    } @else {
+      <app-page-header eyebrow="Preferências" heading="Configurações"
+        description="Gerencie seus dados e preferências do YourMoney."></app-page-header>
 
-    <nav class="settings-tabs" aria-label="Seções de configurações">
-      <button type="button" [class.active]="secao === 'categorias'" [attr.aria-current]="secao === 'categorias' ? 'page' : null" (click)="selecionarSecao('categorias')"><i class="bi bi-tags" aria-hidden="true"></i>Categorias</button>
-      <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'correspondencias'" [attr.aria-current]="secao === 'correspondencias' ? 'page' : null" (click)="selecionarSecao('correspondencias')"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Open Finance</button>
-      <button type="button" [class.active]="secao === 'contas'" [attr.aria-current]="secao === 'contas' ? 'page' : null" (click)="selecionarSecao('contas')"><i class="bi bi-wallet2" aria-hidden="true"></i>Contas</button>
-      <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'conexoes'" [attr.aria-current]="secao === 'conexoes' ? 'page' : null" (click)="selecionarSecao('conexoes')"><i class="bi bi-bank" aria-hidden="true"></i>Conexões</button>
-      <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null" (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
-      <button type="button" [class.active]="secao === 'seguranca'" [attr.aria-current]="secao === 'seguranca' ? 'page' : null" (click)="selecionarSecao('seguranca')"><i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso</button>
-      <button type="button" [class.active]="secao === 'acessibilidade'" [attr.aria-current]="secao === 'acessibilidade' ? 'page' : null" (click)="selecionarSecao('acessibilidade')"><i class="bi bi-universal-access" aria-hidden="true"></i>Acessibilidade</button>
-      <button type="button" [class.active]="secao === 'objetivos'" [attr.aria-current]="secao === 'objetivos' ? 'page' : null" (click)="selecionarSecao('objetivos')"><i class="bi bi-bullseye" aria-hidden="true"></i>Objetivos</button>
-      <button type="button" [class.active]="secao === 'cobranca'" [attr.aria-current]="secao === 'cobranca' ? 'page' : null" (click)="selecionarSecao('cobranca')"><i class="bi bi-credit-card" aria-hidden="true"></i>Plano e cobrança</button>
-    </nav>
+      <nav class="settings-tabs" aria-label="Seções de configurações">
+        <button type="button" (click)="selecionarSecao('visao-geral')">
+          <i class="bi bi-grid" aria-hidden="true"></i>Visão geral
+        </button>
+        <button type="button" [class.active]="secao === 'perfil'" [attr.aria-current]="secao === 'perfil' ? 'page' : null"
+          (click)="selecionarSecao('perfil')"><i class="bi bi-person" aria-hidden="true"></i>Perfil</button>
+        <button type="button" [class.active]="secao === 'categorias'" [attr.aria-current]="secao === 'categorias' ? 'page' : null"
+          (click)="selecionarSecao('categorias')"><i class="bi bi-tags" aria-hidden="true"></i>Categorias</button>
+        <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'correspondencias'"
+          [attr.aria-current]="secao === 'correspondencias' ? 'page' : null" (click)="selecionarSecao('correspondencias')">
+          <i class="bi bi-arrow-left-right" aria-hidden="true"></i>Open Finance
+        </button>
+        <button type="button" [class.active]="secao === 'contas'" [attr.aria-current]="secao === 'contas' ? 'page' : null"
+          (click)="selecionarSecao('contas')"><i class="bi bi-wallet2" aria-hidden="true"></i>Contas</button>
+        <button *ngIf="regraAtiva('openfinance.visivel')" type="button" [class.active]="secao === 'conexoes'"
+          [attr.aria-current]="secao === 'conexoes' ? 'page' : null" (click)="selecionarSecao('conexoes')">
+          <i class="bi bi-bank" aria-hidden="true"></i>Conexões
+        </button>
+        <button type="button" [class.active]="secao === 'regras'" [attr.aria-current]="secao === 'regras' ? 'page' : null"
+          (click)="selecionarSecao('regras')"><i class="bi bi-sliders" aria-hidden="true"></i>Regras de negócio</button>
+        <button type="button" [class.active]="secao === 'seguranca'" [attr.aria-current]="secao === 'seguranca' ? 'page' : null"
+          (click)="selecionarSecao('seguranca')"><i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso</button>
+        <button type="button" [class.active]="secao === 'acessibilidade'" [attr.aria-current]="secao === 'acessibilidade' ? 'page' : null"
+          (click)="selecionarSecao('acessibilidade')"><i class="bi bi-universal-access" aria-hidden="true"></i>Acessibilidade</button>
+        <button type="button" [class.active]="secao === 'objetivos'" [attr.aria-current]="secao === 'objetivos' ? 'page' : null"
+          (click)="selecionarSecao('objetivos')"><i class="bi bi-bullseye" aria-hidden="true"></i>Objetivos</button>
+        <button type="button" [class.active]="secao === 'cobranca'" [attr.aria-current]="secao === 'cobranca' ? 'page' : null"
+          (click)="selecionarSecao('cobranca')"><i class="bi bi-credit-card" aria-hidden="true"></i>Plano e cobrança</button>
+      </nav>
+    }
 
-    <div class="settings-feedback" aria-live="polite">
-      @if (mensagemErro) { <p class="ym-chip ym-negative" role="alert">{{ mensagemErro }}</p> }
-      @if (mensagemSucesso) { <p class="ym-chip ym-positive" role="status">{{ mensagemSucesso }}</p> }
-    </div>
+    @if (secao !== 'visao-geral') {
+      <div class="settings-feedback" aria-live="polite">
+        @if (mensagemErro) { <p class="ym-chip ym-negative" role="alert">{{ mensagemErro }}</p> }
+        @if (mensagemSucesso) { <p class="ym-chip ym-positive" role="status">{{ mensagemSucesso }}</p> }
+      </div>
+    }
+
+    @if (secao === 'perfil') {
+      <section class="ym-card ym-card-pad settings-profile" aria-labelledby="profileTitle">
+        <div class="ym-section-header">
+          <div>
+            <p class="settings-profile__eyebrow">PREFERÊNCIAS / PERFIL</p>
+            <h2 id="profileTitle" class="ym-section-title">Seu perfil</h2>
+            <p>Confira os dados associados à conta aberta neste navegador.</p>
+          </div>
+        </div>
+        <dl class="settings-profile__details">
+          <div><dt>Seu nome</dt><dd>{{ perfilNome || 'Não informado' }}</dd></div>
+          <div><dt>E-mail</dt><dd>{{ perfilEmail || 'Não informado' }}</dd></div>
+        </dl>
+        <button type="button" class="ym-button secondary settings-profile__security" (click)="selecionarSecao('seguranca')">
+          <i class="bi bi-shield-lock" aria-hidden="true"></i>Segurança e acesso
+        </button>
+      </section>
+    }
 
     @if (secao === 'acessibilidade') {
       <section class="ym-card ym-card-pad settings-accessibility" aria-labelledby="accessibilityTitle">

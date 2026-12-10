@@ -21,13 +21,14 @@ import { CobrancaService } from '../../../services/cobranca.service';
 import { CobrancaResumo } from '../../../models/cobranca.model';
 import { TextSizePreference, TextSizePreferenceService } from '../../../services/text-size-preference.service';
 import { map, of, switchMap } from 'rxjs';
+import { ConfiguracaoOverviewComponent } from '../configuracao-overview/configuracao-overview';
 
-type SecaoConfiguracao = 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos' | 'cobranca' | 'acessibilidade';
+type SecaoConfiguracao = 'visao-geral' | 'perfil' | 'categorias' | 'correspondencias' | 'contas' | 'conexoes' | 'regras' | 'seguranca' | 'objetivos' | 'cobranca' | 'acessibilidade';
 
 @Component({
   selector: 'app-configuracao-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CdkDropListGroup, CdkDropList, CdkDrag, CriarCategoriaComponent, PageHeaderComponent, ViewStateComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CdkDropListGroup, CdkDropList, CdkDrag, CriarCategoriaComponent, ConfiguracaoOverviewComponent, PageHeaderComponent, ViewStateComponent],
   templateUrl: './configuracao-page.html',
   styleUrl: './configuracao-page.css',
 })
@@ -36,7 +37,9 @@ export class ConfiguracaoPageComponent implements OnInit {
   private categoriaRevision = 0;
   private contaRevision = 0;
 
-  secao: SecaoConfiguracao = 'categorias';
+  secao: SecaoConfiguracao = 'visao-geral';
+  perfilNome = '';
+  perfilEmail = '';
   readonly opcoesObjetivo: { value: OnboardingGoal; label: string }[] = [
     { value: 'gastos', label: 'Acompanhar gastos' },
     { value: 'cartao', label: 'Conferir fatura' },
@@ -112,7 +115,15 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   ngOnInit(): void {
     const secaoSolicitada = this.route?.snapshot.queryParamMap.get('secao');
-    if (secaoSolicitada === 'contas' || secaoSolicitada === 'regras' || secaoSolicitada === 'seguranca' || secaoSolicitada === 'objetivos' || secaoSolicitada === 'cobranca' || secaoSolicitada === 'acessibilidade') this.secao = secaoSolicitada;
+    const secoesDisponiveis: readonly SecaoConfiguracao[] = [
+      'visao-geral', 'perfil', 'categorias', 'contas', 'correspondencias', 'conexoes',
+      'regras', 'seguranca', 'objetivos', 'cobranca', 'acessibilidade',
+    ];
+    if (secaoSolicitada && secoesDisponiveis.includes(secaoSolicitada as SecaoConfiguracao)
+      && (secaoSolicitada !== 'correspondencias' || this.regraAtiva('openfinance.visivel'))
+      && (secaoSolicitada !== 'conexoes' || this.regraAtiva('openfinance.visivel'))) {
+      this.secao = secaoSolicitada as SecaoConfiguracao;
+    }
     const retornoCobranca = this.route?.snapshot.queryParamMap.get('asaas');
     if (retornoCobranca === 'confirmando') this.avisoRetornoCobranca = 'Voltamos do pagamento. Estamos aguardando a confirmação do Asaas; não pague novamente agora.';
     else if (retornoCobranca === 'cancelado') this.avisoRetornoCobranca = 'Você voltou sem concluir o pagamento. Nenhuma assinatura foi confirmada.';
@@ -125,6 +136,7 @@ export class ConfiguracaoPageComponent implements OnInit {
     else if (resultadoGoogle === 'email-diferente') this.erroVinculoGoogle = 'Escolha o Google que usa o mesmo e-mail verificado da sua conta YourMoney.';
     else if (resultadoGoogle === 'cancelado') this.sucessoVinculoGoogle = 'Conexão cancelada. Sua conta não foi alterada.';
     else if (resultadoGoogle === 'erro') this.erroVinculoGoogle = 'Não foi possível conectar o Google. Sua conta e seus dados continuam inalterados. Tente novamente.';
+    this.carregarDadosPerfil();
     this.carregarStatusVinculoGoogle();
     if (this.secao === 'objetivos') this.carregarObjetivos();
     if (this.secao === 'cobranca') this.carregarCobranca();
@@ -154,6 +166,16 @@ export class ConfiguracaoPageComponent implements OnInit {
 
   rotuloTamanhoTextoAtual(): string {
     return this.opcoesTamanhoTexto.find(option => option.value === this.textSizePreference.currentSize())?.label ?? 'Padrão';
+  }
+
+  private carregarDadosPerfil(): void {
+    try {
+      this.perfilNome = localStorage.getItem('username')?.trim() ?? '';
+      this.perfilEmail = localStorage.getItem('user_email')?.trim() ?? '';
+    } catch {
+      this.perfilNome = '';
+      this.perfilEmail = '';
+    }
   }
 
   carregarObjetivos(): void {

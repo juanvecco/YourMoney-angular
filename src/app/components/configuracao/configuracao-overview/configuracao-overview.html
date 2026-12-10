@@ -1,0 +1,35 @@
+<section class="settings-overview" aria-labelledby="settingsOverviewTitle">
+  <div class="settings-overview__topline">
+    <span>ESPAÇO PESSOAL</span>
+    <div><span>{{ mesAtual }}</span><span>BRL</span></div>
+  </div>
+
+  <header class="settings-overview__heading">
+    <p class="settings-overview__eyebrow">PREFERÊNCIAS / VISÃO GERAL</p>
+    <h1 id="settingsOverviewTitle">Do seu jeito.</h1>
+    <p>Gerencie seus dados, preferências de leitura e opções de organização.</p>
+  </header>
+
+  <section class="settings-overview__hero" aria-labelledby="settingsOverviewHeroTitle">
+    <div>
+      <p class="settings-overview__hero-eyebrow">SEU ESPAÇO, SUAS ESCOLHAS</p>
+      <h2 id="settingsOverviewHeroTitle">Personalize o seu YourMoney.</h2>
+      <p>Encontre seus dados e ajustes em um só lugar.</p>
+    </div>
+    <div class="settings-overview__hero-art" aria-hidden="true"><i class="bi bi-stars"></i></div>
+  </section>
+
+  <div class="settings-overview__grid" aria-label="Preferências da conta">
+    @for (atalho of atalhos; track atalho.secao) {
+      <button type="button" class="settings-overview-card" (click)="sectionSelect.emit(atalho.secao)"
+        [attr.aria-label]="'Abrir ' + atalho.titulo">
+        <span class="settings-overview-card__icon"><i class="bi" [ngClass]="atalho.icone" aria-hidden="true"></i></span>
+        <span class="settings-overview-card__copy">
+          <strong>{{ atalho.titulo }}</strong>
+          <span>{{ atalho.descricao }}</span>
+        </span>
+        <span class="settings-overview-card__action">Abrir <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+      </button>
+    }
+  </div>
+</section>
