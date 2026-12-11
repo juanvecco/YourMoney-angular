@@ -184,7 +184,7 @@ export interface PluggyInvestmentReconciliationRequest {
     mesReferencia: string;
     receitaRecorrenteId: string | null;
     grupoObjetivoId?: string | null;
-    alocacoesObjetivos?: Array<{ grupoObjetivoId: string; valorAlocado: number }>;
+    alocacoesObjetivos?: Array<{ grupoObjetivoId: string; destino?: string; valorAlocado: number }>;
     tipoAtivo?: string | null;
     operacaoId: string;
   };
@@ -234,7 +234,7 @@ export interface PluggyInvestmentAssetCandidate {
   mesReferencia?: string | null;
   receitaRecorrenteId?: string | null;
   grupoObjetivoId?: string | null;
-  alocacoesObjetivos?: Array<{ grupoObjetivoId: string; nomeObjetivo?: string; valorAlocado: number }>;
+    alocacoesObjetivos?: Array<{ grupoObjetivoId: string; nomeObjetivo?: string; destino?: string; valorAlocado: number }>;
   tipoAtivo?: string | null;
   precoUnitarioAtual?: number | null;
 }
@@ -300,7 +300,7 @@ export interface PluggyInvestmentAssetReconciliationRequest {
     mesReferencia: string;
     receitaRecorrenteId: string | null;
     grupoObjetivoId?: string | null;
-    alocacoesObjetivos?: Array<{ grupoObjetivoId: string; valorAlocado: number }>;
+    alocacoesObjetivos?: Array<{ grupoObjetivoId: string; destino?: string; valorAlocado: number }>;
     tipoAtivo?: string | null;
     operacaoId: string;
   };

@@ -59,6 +59,7 @@ interface InvestimentoForm {
 
 interface AlocacaoObjetivoForm {
   grupoObjetivoId: string | null;
+  destino: string;
   valorAlocado: number;
 }
 
@@ -360,9 +361,10 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
         ? this.lerAlocacoes(investimentoLocal)
         : (candidata?.alocacoesObjetivos?.map(item => ({
           grupoObjetivoId: item.grupoObjetivoId,
+          destino: item.destino ?? '',
           valorAlocado: item.valorAlocado
         })) ?? (candidata?.grupoObjetivoId
-          ? [{ grupoObjetivoId: candidata.grupoObjetivoId, valorAlocado: candidata.valorAtual ?? ativo.balance }]
+          ? [{ grupoObjetivoId: candidata.grupoObjetivoId, destino: '', valorAlocado: candidata.valorAtual ?? ativo.balance }]
           : [])),
       ativo.balance);
     this.novoInvestimento.grupoObjetivoId = this.novoInvestimento.alocacoesObjetivos.length === 1
@@ -840,6 +842,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
       alocacoesObjetivos: this.regraAtiva('investimentos.objetivos')
         ? this.novoInvestimento.alocacoesObjetivos.map(item => ({
           grupoObjetivoId: item.grupoObjetivoId!,
+          destino: item.destino.trim(),
           valorAlocado: Number(item.valorAlocado)
         }))
         : undefined,
@@ -867,9 +870,16 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     if (this.novoInvestimento.precoMedio <= 0) return 'O preço médio deve ser maior que zero.';
     if (this.novoInvestimento.valorAtual <= 0) return 'O valor atual deve ser maior que zero.';
     if (this.regraAtiva('investimentos.objetivos') && this.novoInvestimento.alocacoesObjetivos.length > 0) {
-      const ids = this.novoInvestimento.alocacoesObjetivos.map(item => item.grupoObjetivoId);
-      if (ids.some(id => !id)) return 'Selecione um objetivo para cada valor alocado.';
-      if (new Set(ids).size !== ids.length) return 'Cada objetivo pode aparecer apenas uma vez no investimento.';
+      const chaves = this.novoInvestimento.alocacoesObjetivos.map(item =>
+        `${item.grupoObjetivoId ?? ''}|${item.destino.trim().toLocaleUpperCase('pt-BR')}`);
+      if (this.novoInvestimento.alocacoesObjetivos.some(item => !item.grupoObjetivoId))
+        return 'Selecione um objetivo para cada valor alocado.';
+      if (this.novoInvestimento.alocacoesObjetivos.some(item => !item.destino.trim()))
+        return 'Informe o destino ou titular de cada alocação.';
+      if (this.novoInvestimento.alocacoesObjetivos.some(item => item.destino.trim().length > 120))
+        return 'O destino deve ter no máximo 120 caracteres.';
+      if (new Set(chaves).size !== chaves.length)
+        return 'O mesmo objetivo pode se repetir, mas cada destino precisa ser diferente.';
       if (this.novoInvestimento.alocacoesObjetivos.some(item => Number(item.valorAlocado) <= 0))
         return 'Informe um valor maior que zero para cada objetivo.';
       if (this.centavos(this.somaAlocacoesObjetivos) !== this.centavos(this.novoInvestimento.valorAtual))
@@ -1086,11 +1096,9 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   }
 
   adicionarAlocacaoObjetivo(): void {
-    const disponiveis = this.gruposAtivos.filter(grupo =>
-      !this.novoInvestimento.alocacoesObjetivos.some(item => item.grupoObjetivoId === grupo.id));
-    if (disponiveis.length === 0) return;
     this.novoInvestimento.alocacoesObjetivos.push({
       grupoObjetivoId: null,
+      destino: '',
       valorAlocado: Math.max(this.restanteAlocacoesObjetivos, 0)
     });
   }
@@ -1099,12 +1107,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     this.novoInvestimento.alocacoesObjetivos.splice(indice, 1);
   }
 
-  objetivosDisponiveis(indice: number): GrupoObjetivoInvestimento[] {
-    const selecionados = new Set(this.novoInvestimento.alocacoesObjetivos
-      .filter((_, index) => index !== indice)
-      .map(item => item.grupoObjetivoId)
-      .filter((id): id is string => !!id));
-    return this.gruposAtivos.filter(grupo => !selecionados.has(grupo.id));
+  objetivosDisponiveis(_indice: number): GrupoObjetivoInvestimento[] {
+    return this.gruposAtivos;
   }
 
   ajustarAlocacoesAoValorAtual(): void {
@@ -1118,7 +1122,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     return investimento.alocacoesObjetivos?.length
       ? investimento.alocacoesObjetivos
       : investimento.grupoObjetivoId
-        ? [{ grupoObjetivoId: investimento.grupoObjetivoId, nomeObjetivo: investimento.grupoObjetivo?.nome, valorAlocado: investimento.valorAtual }]
+        ? [{ grupoObjetivoId: investimento.grupoObjetivoId, nomeObjetivo: investimento.grupoObjetivo?.nome, destino: 'Destino não informado', valorAlocado: investimento.valorAtual }]
         : [];
   }
 
@@ -1144,19 +1148,21 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     if (investimento.alocacoesObjetivos?.length)
       return investimento.alocacoesObjetivos.map(item => ({
         grupoObjetivoId: item.grupoObjetivoId,
+        destino: item.destino || 'Destino não informado',
         valorAlocado: item.valorAlocado
       }));
     return investimento.grupoObjetivoId
-      ? [{ grupoObjetivoId: investimento.grupoObjetivoId, valorAlocado: investimento.valorAtual }]
+      ? [{ grupoObjetivoId: investimento.grupoObjetivoId, destino: 'Destino não informado', valorAlocado: investimento.valorAtual }]
       : [];
   }
 
   private distribuirAlocacoes(
-    alocacoes: Array<{ grupoObjetivoId: string | null; valorAlocado: number }>,
+    alocacoes: Array<{ grupoObjetivoId: string | null; destino?: string; valorAlocado: number }>,
     valorAtual: number
   ): AlocacaoObjetivoForm[] {
     const totalCentavos = this.centavos(valorAtual);
-    if (!alocacoes.length || totalCentavos < alocacoes.length) return alocacoes.map(item => ({ ...item }));
+    if (!alocacoes.length || totalCentavos < alocacoes.length)
+      return alocacoes.map(item => ({ ...item, destino: item.destino ?? '' }));
     const pesoTotal = alocacoes.reduce((total, item) => total + Math.max(Number(item.valorAlocado), 0), 0);
     if (pesoTotal <= 0)
       return this.distribuirAlocacoes(alocacoes.map(item => ({ ...item, valorAlocado: 1 })), valorAtual);
@@ -1172,6 +1178,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     for (let indice = 0; indice < sobras; indice++) ordem[indice].centavos++;
     return partes.map(parte => ({
       grupoObjetivoId: parte.item.grupoObjetivoId,
+      destino: parte.item.destino ?? '',
       valorAlocado: parte.centavos / 100
     }));
   }

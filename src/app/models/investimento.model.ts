@@ -24,6 +24,7 @@ export interface Investimento {
 export interface AlocacaoObjetivoInvestimento {
   grupoObjetivoId: string;
   nomeObjetivo?: string;
+  destino?: string;
   valorAlocado: number;
 }
 
@@ -129,7 +130,7 @@ export interface InvestimentoWriteRequest {
   mesReferencia: string;
   receitaRecorrenteId: string | null;
   grupoObjetivoId?: string | null;
-  alocacoesObjetivos?: Array<Pick<AlocacaoObjetivoInvestimento, 'grupoObjetivoId' | 'valorAlocado'>>;
+  alocacoesObjetivos?: Array<Pick<AlocacaoObjetivoInvestimento, 'grupoObjetivoId' | 'destino' | 'valorAlocado'>>;
   tipoAtivo?: TipoAtivoCodigo | null;
 }
 

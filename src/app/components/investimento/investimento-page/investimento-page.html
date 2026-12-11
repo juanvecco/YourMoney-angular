@@ -314,29 +314,36 @@
                 <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
                   <div>
                     <h3 id="alocacoesObjetivosTitulo">Objetivos financeiros</h3>
-                    <p>Distribua o valor do investimento entre um ou mais objetivos.</p>
+                    <p>Distribua o valor entre objetivos e identifique a quem se destina cada parte.</p>
                   </div>
                   <button type="button" class="ym-button secondary" (click)="adicionarAlocacaoObjetivo()"
-                    [disabled]="novoInvestimento.alocacoesObjetivos.length >= gruposAtivos.length || !gruposAtivos.length">
+                    [disabled]="!gruposAtivos.length">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar objetivo
                   </button>
                 </div>
                 <p *ngIf="!gruposAtivos.length" class="form-text">Cadastre um objetivo para começar a distribuir este investimento.</p>
                 <p *ngIf="gruposAtivos.length && !novoInvestimento.alocacoesObjetivos.length" class="form-text">A alocação é opcional. Se adicionar objetivos, os valores devem fechar o total do investimento.</p>
+                <p *ngIf="novoInvestimento.alocacoesObjetivos.length" class="form-text">Você pode repetir um objetivo para separar titulares ou destinos, como “Minha reserva” e “Reserva da esposa”.</p>
                 <div *ngFor="let alocacao of novoInvestimento.alocacoesObjetivos; let i = index" class="row g-3 align-items-end border-top pt-3 mt-2">
-                  <div class="col-12 col-md-5">
+                  <div class="col-12 col-md-4">
                     <label class="form-label" [for]="'objetivoAlocacao' + i">Objetivo</label>
                     <select class="form-select" [id]="'objetivoAlocacao' + i" [(ngModel)]="alocacao.grupoObjetivoId" [name]="'objetivoAlocacao' + i">
                       <option [ngValue]="null">Selecione um objetivo</option>
                       <option *ngFor="let grupo of objetivosDisponiveis(i)" [ngValue]="grupo.id">{{ nomeGrupoObjetivo(grupo) }}</option>
                     </select>
                   </div>
-                  <div class="col-12 col-md-5">
+                  <div class="col-12 col-md-4">
+                    <label class="form-label" [for]="'destinoAlocacao' + i">Destino / titular</label>
+                    <input class="form-control" type="text" maxlength="120" [id]="'destinoAlocacao' + i"
+                      [(ngModel)]="alocacao.destino" [name]="'destinoAlocacao' + i" placeholder="Ex.: Minha reserva"
+                      required aria-required="true" />
+                  </div>
+                  <div class="col-12 col-md-3">
                     <label class="form-label" [for]="'valorAlocacao' + i">Valor destinado (R$)</label>
                     <input class="form-control" type="number" step="0.01" min="0.01" [id]="'valorAlocacao' + i"
                       [(ngModel)]="alocacao.valorAlocado" [name]="'valorAlocacao' + i" />
                   </div>
-                  <div class="col-12 col-md-2 d-flex justify-content-end">
+                  <div class="col-12 col-md-1 d-flex justify-content-end">
                   <button type="button" class="ym-button secondary"
                     (click)="removerAlocacaoObjetivo(i)" [attr.aria-label]="'Remover alocação ' + (i + 1)">
                     <i class="bi bi-trash3" aria-hidden="true"></i>
