@@ -35,10 +35,12 @@
 .ym-subtotal-value { display: flex; align-items: baseline; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; text-align: right; }
 .ym-objective-percentage { color: var(--ym-muted); font-size: .86rem; font-weight: 700; white-space: nowrap; }
 
+
 @media (max-width: 768px) {
   .ym-filter-grid, .ym-investment-kpis { grid-template-columns: 1fr; }
   .ym-investment-kpis > :only-child { grid-column: auto; }
 }
+
 .ym-objective-summary{margin:1rem 0}.ym-objective-summary__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}.ym-objective-summary__grid h3{margin:0 0 .75rem}.ym-objective-summary__grid p{margin:.45rem 0}
 
 .ym-objective-summary { margin: 1rem 0 1.5rem; }
