@@ -28,6 +28,7 @@
               <strong>{{ formatarMoeda(objetivo.valorAtualCarteira) | financialValue }}</strong>
               <small *ngIf="objetivo.valorAlvo">Valor-alvo: {{ formatarMoeda(objetivo.valorAlvo) | financialValue }}</small>
             </div>
+            <app-saldos-por-destino [destinos]="objetivo.saldosPorDestino"></app-saldos-por-destino>
             <div class="ym-objective-card__progress" *ngIf="objetivo.valorAlvo">
               <div class="ym-goal-label"><span>{{ formatarMoeda(objetivo.valorAtualCarteira) | financialValue }} guardados</span><strong>{{ formatarPercentual(objetivo.percentualAlvoAtingido ?? 0) }}</strong></div>
               <div class="ym-progress" role="progressbar" [attr.aria-label]="'Progresso de ' + objetivo.nome" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="larguraProgresso(objetivo.percentualAlvoAtingido ?? 0)"><span [style.width.%]="larguraProgresso(objetivo.percentualAlvoAtingido ?? 0)"></span></div>

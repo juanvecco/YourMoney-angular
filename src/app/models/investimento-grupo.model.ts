@@ -36,6 +36,7 @@ export interface EnviarImagemObjetivoResponse {
 }
 
 export interface GrupoObjetivoResumo extends GrupoObjetivoInvestimento {
+  saldosPorDestino?: Array<{ destino: string; valor: number }>;
   valorAtualCarteira: number; percentualAlvoAtingido: number | null;
   valorPlanejadoMes: number; valorConfirmadoMes: number; diferencaMes: number;
   statusPlanejamento: 'AbaixoPlanejado' | 'PlanejadoAtingido' | 'AcimaPlanejado';
