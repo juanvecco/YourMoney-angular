@@ -1,0 +1,124 @@
+:host {
+  --azul: #244fb8;
+  --verde: #006e5b;
+  --menta: #e0f5ee;
+  --ceu: #e6efff;
+  --trilho: #dbe4ee;
+  --sobre: white;
+  --papel: #fff;
+  --linha: #cfdce9;
+  --texto: #10263d;
+  display: grid;
+  gap: 1.5rem;
+  font-size: 1.2rem;
+  color: var(--texto);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  margin-block: 1.25rem 2rem;
+  container-type: inline-size;
+}
+:host-context([data-theme="dark"]) {
+  --azul: #99beff;
+  --verde: #62dfc0;
+  --menta: #153a39;
+  --ceu: #203759;
+  --trilho: #384d66;
+  --sobre: #0c2039;
+  --papel: #172536;
+  --linha: #3d5068;
+  --texto: #f4f8ff;
+}
+header,.alvo,.ajuda,.pendentes>div,h3 { display:flex; align-items:center; gap:1rem; }
+header,.alvo,.ajuda,.pendentes>div { justify-content:space-between; flex-wrap:wrap; }
+h1,h2,h3,p { color:inherit; margin:0; }
+h1,h2,h3 { font-weight:700; }
+h1 { font-size:clamp(2.25rem,5cqi,3rem); }
+h2 { font-size:clamp(1.7rem,4cqi,2.1rem); }
+h3 { font-size:clamp(1.4rem,3cqi,1.8rem); }
+button,a,input {
+  font:inherit;
+  color:var(--azul);
+  min-height:3.55rem;
+  border-radius:.85rem;
+  border:2px solid;
+  background:var(--papel);
+  padding:.65rem 1rem;
+  font-weight:700;
+  text-align:center;
+  text-decoration:none;
+}
+button:hover,a:hover { background:var(--ceu); }
+button:disabled { opacity:.65; }
+button.principal { color:var(--sobre); background:var(--azul); border-color:var(--azul); }
+button.principal:hover { filter:brightness(.91); }
+:focus-visible { outline:3px solid var(--ym-focus); outline-offset:3px; }
+.resumo {
+  display:grid;
+  grid-template-columns:1.1fr 1fr auto;
+  align-items:center;
+  gap:1.5rem;
+  background:#102c4a;
+  color:#dbeafe;
+  font-size:clamp(1.25rem,2.4cqi,1.55rem);
+  padding:clamp(1.25rem,3cqi,2.35rem);
+  border-radius:1.5rem;
+  strong { display:block; color:white; font-size:clamp(2rem,4cqi,2.5rem); }
+  div:first-child strong { font-size:clamp(2.15rem,5cqi,3.35rem); }
+  div+div { border-left:2px solid #53708b; padding-left:2rem; }
+  span { font-size:1.15rem; }
+  i { font-size:6rem; color:#91ead7; line-height:1; }
+}
+.grade { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.5rem; }
+article,.pendentes,.ajuda,dialog {
+  background:var(--papel);
+  border:1px solid var(--linha);
+  border-radius:1.5rem;
+  padding:clamp(1.2rem,3cqi,2rem);
+  min-width:0;
+}
+article,dialog {
+  --cor:var(--verde);
+  --fundo:var(--menta);
+}
+article {
+  display:flex; flex-direction:column;
+  &:nth-child(even) { --cor:var(--azul); --fundo:var(--ceu); }
+  h3 { margin-bottom:1.6rem; }
+  h3 i { color:var(--cor); background:var(--fundo); border-radius:1rem; padding:.85rem; line-height:1; font-size:1.8rem; }
+  span { font-weight:600; }
+  .saldo { display:block; color:var(--cor); font-size:clamp(2rem,4cqi,2.8rem); }
+  button { margin-top:auto; }
+}
+.alvo { margin-top:.65rem; gap:.4rem; }
+.alvo b { font-size:1.45rem; color:var(--cor); }
+.barra { height:1.2rem; background:var(--trilho); border-radius:1rem; margin:.75rem 0 1.25rem; }
+.barra div { height:100%; background:var(--cor); border-radius:inherit; }
+.restante { font-size:clamp(1.45rem,3cqi,1.8rem); }
+.plano {
+  background:var(--fundo);
+  padding:1.1rem; border-radius:1rem;
+  margin:1.4rem 0;
+  strong { display:block; font-size:1.95rem; color:var(--cor); }
+}
+.ajuda { background:var(--menta); border:none; }
+.ajuda h3 { color:var(--verde); margin-bottom:.5rem; }
+.pendentes>div { border-top:1px solid var(--linha); padding-top:1rem; margin-top:1rem; }
+dialog {
+  width:min(34rem,94vw); max-height:90dvh; margin:auto; color:var(--texto);
+  &::backdrop { background:#040c19b8; }
+  label,button,input { display:block; width:100%; margin-top:1rem; }
+  label { font-weight:600; }
+  input { min-width:0; text-align:left; color:inherit; font-weight:400; margin-top:.4rem; border:1px solid var(--ym-muted); }
+  [role=alert] { color:var(--ym-danger); margin-top:1rem; }
+}
+@container (max-width: 56rem) {
+  .resumo,.grade { grid-template-columns:minmax(0,1fr); }
+  .resumo div+div { border-left:none; border-top:1px solid #53708b; padding:1rem 0 0; }
+  .resumo i { display:none; }
+}
+@container (max-width: 32rem) {
+  a,.pendentes button { width:100%; }
+  header button { padding-inline:.7rem; }
+  h3 { gap:.65rem; }
+}

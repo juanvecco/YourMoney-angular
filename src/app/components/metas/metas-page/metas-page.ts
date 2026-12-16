@@ -28,6 +28,7 @@ import { InvestimentoGrupoService } from '../../../services/investimento-grupo';
 import { InvestimentoService } from '../../../services/investimento';
 import { ConfirmarAporteDialogComponent } from '../../investimento/confirmar-aporte-dialog/confirmar-aporte-dialog';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
+import { PainelMetasComponent } from './painel-metas';
 import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
 
 type MetasViewState = 'loading' | 'loaded' | 'empty' | 'error';
@@ -35,7 +36,7 @@ type MetasViewState = 'loading' | 'loaded' | 'empty' | 'error';
 @Component({
   selector: 'app-metas-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent, ConfirmarAporteDialogComponent],
+  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent, ConfirmarAporteDialogComponent, PainelMetasComponent],
   templateUrl: './metas-page.html',
   styleUrls: ['./metas-page.scss']
 })
@@ -46,6 +47,7 @@ export class MetasPageComponent implements OnInit, OnDestroy {
 
   @ViewChild('calendarioInput') calendarioInput!: ElementRef<HTMLInputElement>;
   @ViewChild(ConfirmarAporteDialogComponent) aporteDialog?: ConfirmarAporteDialogComponent;
+  @ViewChild(PainelMetasComponent) painel?: PainelMetasComponent;
 
   resumo: MetasMensaisResumo | null = null;
   metas: MetaMensal[] = [];
@@ -420,13 +422,18 @@ export class MetasPageComponent implements OnInit, OnDestroy {
     if (!nome || !this.grupoService) return;
     this.grupoService.criar({ nome, valorAlvo: this.novoObjetivo.valorAlvo,
       dataAlvo: this.novoObjetivo.dataAlvo || null }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: grupo => { this.grupos = [...this.grupos, grupo].sort((a, b) => a.nome.localeCompare(b.nome));
+      next: grupo => { this.painel?.carregar(); this.grupos = [...this.grupos, grupo].sort((a, b) => a.nome.localeCompare(b.nome));
         this.formulario.grupoObjetivoInvestimentoId = grupo.id; this.novoObjetivo = { nome: '', valorAlvo: null, dataAlvo: '' }; },
       error: erro => this.mensagemErro = this.obterMensagemErro(erro)
     });
   }
 
   confirmarAporte(meta: MetaMensal): void { this.aporteDialog?.abrir(meta); }
+
+  atualizarPlanos(): void {
+    this.carregarResumo();
+    this.carregarApoio();
+  }
 
   private carregarApoio(): void {
     if (!this.regraAtiva('investimentos.objetivos')) return;

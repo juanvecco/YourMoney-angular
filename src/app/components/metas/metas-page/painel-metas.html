@@ -1,0 +1,106 @@
+<header>
+  <h1>Metas</h1>
+  <button class="principal" (click)="abrir()" [disabled]="oculto() || estado !== 'pronto'">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova meta
+  </button>
+</header>
+@if (aviso) { <p role="status" class="ajuda">{{ aviso }}</p> }
+@if (oculto()) { <p>Para editar uma meta, escolha “Mostrar valores” no menu.</p> }
+@if (estado === 'carregando') {
+  <p role="status">Consultando suas metas…</p>
+} @else if (estado === 'erro') {
+  <p role="alert">Não foi possível consultar suas metas.</p>
+  <button (click)="carregar()">Tentar novamente</button>
+} @else {
+  @if (painel.planos.length) {
+    <section class="resumo" aria-label="Resumo das metas">
+      <div>Total guardado nas metas<strong>{{ painel.total | financialValue }}</strong></div>
+      <div>Falta guardar<strong>{{ painel.falta | financialValue }}</strong>
+        <span>Para alcançar {{ painel.quantidade === 1 ? 'a meta' : 'as ' + painel.quantidade + ' metas' }}</span>
+      </div>
+      <i class="bi bi-bullseye" aria-hidden="true"></i>
+    </section>
+    <h2>Minhas metas</h2>
+    <div class="grade">
+      @for (p of painel.planos; track p.grupo.id) {
+        <article>
+          <h3><i class="bi {{ p.icone }}" aria-hidden="true"></i>{{ p.grupo.nome }}</h3>
+          @if (p.pai) { <p>Já incluída em {{ p.pai }}.</p> }
+          <span>Já guardei</span>
+          <strong class="saldo">{{ p.grupo.valorAtualCarteira | financialValue }}</strong>
+          <div class="alvo">Meta de {{ p.grupo.valorAlvo | financialValue }}
+            @if (!oculto()) { <b>{{ p.percentual }}%</b> }
+          </div>
+          @if (!oculto()) {
+            <div class="barra" aria-hidden="true"><div [style.width.%]="p.percentual"></div></div>
+            <strong class="restante">{{ p.falta ? 'Faltam ' + (p.falta | financialValue) : 'Meta alcançada!' }}</strong>
+            <div class="plano">
+              @if (!p.falta) {
+                <b>Parabéns! Você atingiu o valor desejado.</b>
+              } @else if (p.meses > 0) {
+                <b>Quanto guardar por mês?</b>
+                <strong>{{ p.mensal | financialValue }}</strong>
+                Por {{ p.meses }} {{ p.meses === 1 ? 'mês' : 'meses' }}, até {{ p.prazo }}.
+              } @else if (p.prazo) {
+                <b>{{ p.meses === 0 ? 'O prazo termina neste mês.' : 'O prazo terminou em ' + p.prazo + '.' }}</b>
+                <p>Ajuste a data para calcular um novo valor mensal.</p>
+              } @else {
+                <b>Quanto guardar por mês?</b>
+                <p>Escolha uma data no plano para calcular o valor.</p>
+              }
+            </div>
+          }
+          <button (click)="abrir(p.grupo)" [disabled]="oculto()" [attr.aria-label]="'Ver e ajustar plano de ' + p.grupo.nome">Ver e ajustar plano</button>
+        </article>
+      }
+    </div>
+  } @else {
+    <aside class="ajuda"><h2>O que você quer conquistar?</h2>
+      <p>Crie uma meta e informe quanto quer guardar. Se já investiu para esse objetivo, escolha-o abaixo.</p>
+    </aside>
+  }
+  @if (painel.semAlvo.length) {
+    <section class="pendentes">
+      <h2>Objetivos sem valor definido</h2>
+      <p>Defina quanto quer alcançar para incluir o objetivo nas metas.</p>
+      @for (g of painel.semAlvo; track g.id) {
+        <div><b>{{ g.nome }}</b><button (click)="abrir(g)" [disabled]="oculto()" [attr.aria-label]="'Definir meta para ' + g.nome">Definir meta</button></div>
+      }
+    </section>
+  }
+  <aside class="ajuda">
+    <div><h3>Como funciona?</h3>
+      <p>O saldo vem dos investimentos ligados a cada meta.</p>
+      <p>A previsão começa em {{ inicio }} e não inclui rendimentos.</p>
+    </div>
+    <a routerLink="/investimento">Ver investimentos</a>
+  </aside>
+}
+<dialog #editor aria-labelledby="titulo-plano" (cancel)="salvando && $event.preventDefault()">
+  <form (ngSubmit)="salvar()">
+    <h2 id="titulo-plano">{{ atual ? 'Ajustar plano' : 'Nova meta' }}</h2>
+    <p>{{ atual ? 'As mudanças também aparecem no objetivo em Investimentos.' : 'Sua meta também ficará disponível em Investimentos.' }}</p>
+    <label>Nome da meta
+      <input autofocus name="nome" maxlength="100" [(ngModel)]="nome" placeholder="Ex. Viagem em família" [disabled]="salvando">
+    </label>
+    @if (!oculto()) {
+      <label>Quanto quer guardar no total (R$)?
+        <input name="valor" inputmode="decimal" [(ngModel)]="valor" placeholder="Ex. 12.000,00" [disabled]="salvando">
+      </label>
+      <label>Até quando? (opcional)
+        <input name="data" type="date" [(ngModel)]="data" [disabled]="salvando">
+      </label>
+      @if (alvo && data) {
+        <div class="plano" aria-live="polite">
+          @if (!previsao.falta) { Você já alcançou esse valor. }
+          @else if (previsao.meses > 0) {
+            Guarde <b>{{ previsao.mensal | financialValue }} por mês</b> de {{ inicio }} até {{ previsao.prazo }}, sem contar rendimentos.
+          } @else { Para calcular o valor mensal, escolha uma data a partir de {{ inicio }}. }
+        </div>
+      }
+    }
+    @if (erro) { <p role="alert">{{ erro }}</p> }
+    <button class="principal" type="submit" [disabled]="salvando || oculto()">{{ salvando ? 'Salvando…' : 'Salvar meta' }}</button>
+    <button type="button" [disabled]="salvando" (click)="editor.close()">Cancelar</button>
+  </form>
+</dialog>

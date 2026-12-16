@@ -1,9 +1,17 @@
 <div class="ym-shell">
   <div class="ym-container metas-shell">
-  <app-page-header eyebrow="Planejamento mensal" heading="Metas"
-    description="Defina valores ou percentuais da receita e veja o impacto junto das despesas.">
-    <app-month-picker pageHeaderActions [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
-  </app-page-header>
+  @if (regraAtiva('investimentos.objetivos')) {
+    <app-painel-metas (alterado)="atualizarPlanos()"></app-painel-metas>
+    <div class="metas-header">
+      <div><h2>Planejamento mensal</h2><p>Escolha quanto reservar da sua renda neste mês.</p></div>
+      <app-month-picker [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
+    </div>
+  } @else {
+    <app-page-header eyebrow="Planejamento mensal" heading="Metas"
+      description="Defina valores ou percentuais da receita e veja o impacto junto das despesas.">
+      <app-month-picker pageHeaderActions [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
+    </app-page-header>
+  }
   <app-view-state [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
     [retryAvailable]="estadoCompartilhado === 'loadError'" (retry)="carregarResumo()"></app-view-state>
 
@@ -110,7 +118,7 @@
 
   <section class="metas-grid">
     <article class="metas-panel">
-      <h2>{{ editando ? 'Editar meta' : 'Nova meta' }}</h2>
+      <h2>{{ editando ? 'Editar meta mensal' : 'Nova meta mensal' }}</h2>
       <form (ngSubmit)="salvarMeta()">
         <p class="ym-form-hint">Campos com * são obrigatórios.</p>
         <label><span>Nome <span class="ym-required" aria-hidden="true">*</span></span>
@@ -188,7 +196,7 @@
 
     <article class="metas-panel">
       <div class="metas-panel-header">
-        <h2>Metas cadastradas</h2>
+        <h2>Metas do mês</h2>
         <button type="button" class="metas-button" (click)="carregarResumo()">
           <i class="bi bi-arrow-clockwise"></i>Atualizar
         </button>
@@ -223,6 +231,6 @@
       </div>
     </article>
   </section>
-  <app-confirmar-aporte-dialog *ngIf="regraAtiva('investimentos.objetivos')" [investimentos]="investimentos" (confirmado)="carregarResumo()"></app-confirmar-aporte-dialog>
+  <app-confirmar-aporte-dialog *ngIf="regraAtiva('investimentos.objetivos')" [investimentos]="investimentos" (confirmado)="carregarResumo(); painel?.carregar()"></app-confirmar-aporte-dialog>
   </div>
 </div>
