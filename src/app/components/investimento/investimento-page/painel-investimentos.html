@@ -1,0 +1,77 @@
+<section class="total" aria-label="Resumo da carteira completa">
+  <div>Total investido<strong>{{ total | financialValue }}</strong>
+    <span>Consultado em {{ consulta | date:'dd/MM/yyyy' }}</span></div>
+  <div *ngIf="reserva">Na reserva de emergência<strong>{{ reserva.valorAtualCarteira | financialValue }}</strong></div>
+</section>
+
+<section *ngIf="reserva as r" aria-labelledby="reserva-titulo">
+  <h2 id="reserva-titulo">Reserva de emergência</h2>
+  <p>Quanto tempo a reserva cobre?</p>
+  <p *ngIf="!r.saldosPorDestino?.length">Ao editar um investimento, escolha Reserva de Emergência e informe o titular.</p>
+  <p *ngIf="estadoBases === 'erro'" role="alert">Não foi possível consultar os valores mensais.
+    <button class="ym-button secondary" (click)="carregarBases()">Tentar novamente</button></p>
+  <div class="grade">
+    <article *ngFor="let pessoa of r.saldosPorDestino">
+      <h3><span class="inicial" aria-hidden="true">{{ pessoa.destino.charAt(0) }}</span>{{ pessoa.destino }}</h3>
+      <strong class="saldo">{{ pessoa.valor | financialValue }}</strong>
+      @if (pessoa.destino === 'Destino não informado') {
+        <p>Edite o investimento e informe de quem é essa reserva.</p>
+      } @else if (!oculto() && estadoBases === 'pronto') {
+        @if (cobertura(pessoa.destino, pessoa.valor); as c) {
+          <b>{{ c.meses }} {{ c.meses === 1 ? 'mês completo' : 'meses completos' }}</b>
+          <div class="regua" aria-hidden="true"><span *ngFor="let n of segmentos" [class.cheio]="n < c.meses"></span></div>
+          <p>{{ c.falta ? 'Faltam ' + (c.falta | financialValue) + ' para 12 meses.' : 'Você já tem reserva para 12 meses.' }}</p>
+          <p>Despesas por mês <b>{{ c.valor | financialValue }}</b></p>
+        } @else {
+          <p>Informe as despesas mensais para ver quantos meses a reserva cobre.</p>
+        }
+        @if (editando === pessoa.destino) {
+          <form (ngSubmit)="salvar(voltar)" (keydown.escape)="fecharEdicao(voltar)">
+            <label>Despesas de {{ pessoa.destino }} por mês (R$)
+              <input #despesas type="text" inputmode="decimal" name="mensal" [(ngModel)]="mensal" placeholder="Ex. 2.500,00" [disabled]="salvando">
+            </label>
+            <p *ngIf="erro" role="alert">{{ erro }}</p>
+            <button class="ym-button primary" [disabled]="salvando">{{ salvando ? 'Salvando…' : 'Salvar valor' }}</button>
+            <button type="button" class="ym-button secondary" (click)="fecharEdicao(voltar)" [disabled]="salvando">Cancelar</button>
+          </form>
+        }
+          <button #voltar class="ym-button secondary" [hidden]="editando === pessoa.destino" [disabled]="!!editando" (click)="ajustar(pessoa.destino, pessoa.valor)">
+            {{ cobertura(pessoa.destino, pessoa.valor) ? 'Ajustar' : 'Definir' }} valor mensal
+            <span class="visually-hidden">de {{ pessoa.destino }}</span>
+          </button>
+      }
+    </article>
+  </div>
+  <p role="status">{{ mensagem }}</p>
+  <aside><b>Como calculamos os meses?</b> Dividimos a reserva de cada pessoa pelas despesas mensais dela e contamos os meses completos. A barra mostra o progresso até 12 meses. Ajustar as despesas não altera o dinheiro investido.</aside>
+</section>
+
+<div class="grade">
+  <article>
+    <h2>Onde está o dinheiro?</h2>
+    <p *ngIf="!grupos.length">Ainda não há valores para mostrar.</p>
+    <div *ngIf="total > 0 && !oculto()" class="faixa" aria-hidden="true">
+      <span *ngFor="let g of grupos; let i = index" [style.background]="cores[i % cores.length]" [style.flex-grow]="g.valorAtual"></span>
+    </div>
+    <div class="linha" *ngFor="let g of grupos; let i = index">
+      <span><i [style.background]="cores[i % cores.length]"></i>{{ g.nome }}</span><b>{{ g.valorAtual | financialValue }}</b>
+    </div>
+  </article>
+  <article>
+    <h2>Evolução do patrimônio</h2>
+    @if (erroHistorico) {
+      <p role="alert">Não foi possível carregar o histórico.</p>
+      <button class="ym-button secondary" (click)="historico()">Tentar novamente</button>
+    } @else if (oculto()) {
+      <p>Valores ocultos</p>
+    } @else if (meses.length) {
+      <p>Último saldo consultado em cada mês.</p>
+      <div class="barras" aria-hidden="true">
+        <div *ngFor="let m of meses"><span [style.height.%]="m.altura"></span>{{ m.nome.slice(0,3) }}</div>
+      </div>
+      <div class="linha" *ngFor="let m of meses"><span>{{ m.nome }}</span>
+        <b>{{ m.total === undefined ? 'Sem registro' : (m.total | financialValue) }}</b>
+      </div>
+    } @else { <p>Consultando o histórico…</p> }
+  </article>
+</div>

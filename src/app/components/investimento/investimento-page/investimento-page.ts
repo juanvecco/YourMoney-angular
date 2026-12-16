@@ -25,6 +25,7 @@ import { InvestimentoGrupoService } from '../../../services/investimento-grupo';
 import { FeedbackService } from '../../../services/feedback.service';
 import { GrupoObjetivoDialogComponent } from '../grupo-objetivo-dialog/grupo-objetivo-dialog';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
+import { PainelInvestimentosComponent } from './painel-investimentos';
 import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
 import { OpenFinanceService } from '../../../services/openfinance';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
@@ -71,7 +72,7 @@ interface OpcaoReserva extends SalarioElegivelInvestimento {
 @Component({
   selector: 'app-investimento-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent, ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent],
+  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent, ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent, PainelInvestimentosComponent],
   templateUrl: './investimento-page.html',
   styleUrls: ['./investimento-page.scss']
 })
@@ -86,6 +87,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   reservas: ReservaSalarial[] = [];
   salariosElegiveis: OpcaoReserva[] = [];
   totalInvestimentos = 0;
+  consultaCarteira?: Date;
+  distribuicaoCarteira: SubtotalGrupoInvestimento[] = [];
   totalFiltrado = 0;
   grupos: GrupoObjetivoInvestimento[] = [];
   objetivosResumo: GrupoObjetivoResumo[] = [];
@@ -185,6 +188,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
           this.investimentos = carteira.itens;
           this.reservas = carteira.reservas;
           this.totalInvestimentos = carteira.totalInvestido;
+          this.consultaCarteira = new Date();
+          this.distribuicaoCarteira = carteira.distribuicaoCarteira ?? (this.filtrosAtivos ? this.distribuicaoCarteira : carteira.subtotaisPorGrupo ?? []);
           this.totalFiltrado = carteira.totalFiltrado ?? carteira.totalInvestido;
           this.subtotaisPorGrupo = this.adicionarPercentuaisObjetivos(carteira.subtotaisPorGrupo ?? []);
           this.subtotaisPorTipoAtivo = carteira.subtotaisPorTipoAtivo ?? [];

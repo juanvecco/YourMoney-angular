@@ -2,6 +2,7 @@
   <div class="ym-container">
     <app-page-header eyebrow="Patrimônio" heading="Investimentos"
       description="Acompanhe seus investimentos e organize o patrimônio do seu jeito.">
+        <button pageHeaderActions class="ym-button secondary" type="button" (click)="listaCarteira.focus(); listaCarteira.scrollIntoView()">Ver investimentos</button>
         <button pageHeaderActions class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">
           <i class="bi bi-plus-lg"></i>Novo investimento
         </button>
@@ -11,6 +12,10 @@
     </app-page-header>
     <app-view-state [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
       [retryAvailable]="estadoCompartilhado === 'loadError' || estadoCompartilhado === 'stale'" (retry)="carregarInvestimentos()"></app-view-state>
+
+    <app-painel-investimentos *ngIf="consultaCarteira as consulta" [consulta]="consulta"
+      [total]="totalInvestimentos" [distribuicao]="distribuicaoCarteira"
+      [objetivos]="regraAtiva('investimentos.objetivos') ? objetivosResumo : []"></app-painel-investimentos>
 
     <section class="ym-objective-summary" *ngIf="regraAtiva('investimentos.objetivos') && objetivosResumo.length" aria-labelledby="objetivosResumoTitulo">
       <div class="ym-section-header"><div><h2 class="ym-section-title" id="objetivosResumoTitulo">Progresso dos objetivos</h2><p class="ym-subtitle">Patrimônio atual e cumprimento do valor planejado no mês, sem duplicar saldos.</p></div></div>
@@ -183,14 +188,9 @@
 
     <section class="ym-grid">
       <div class="ym-stack">
-        <div class="ym-investment-kpis" *ngIf="estadoCarregamento !== 'loading'"><article class="ym-card ym-kpi accent-investment">
-          <i class="ym-kpi-icon bi bi-gem"></i>
-          <h2 class="ym-kpi-label">Total investido</h2>
-          <p class="ym-kpi-value">{{ totalInvestimentos | financialValue }}</p>
-          <p class="ym-kpi-meta">Soma de todos os investimentos cadastrados</p>
-        </article><article class="ym-card ym-kpi accent-investment" *ngIf="filtrosAtivos"><i class="ym-kpi-icon bi bi-funnel"></i><h2 class="ym-kpi-label">Total filtrado</h2><p class="ym-kpi-value">{{ totalFiltrado | financialValue }}</p><p class="ym-kpi-meta">Interseção dos filtros selecionados</p></article></div>
+        <div class="ym-investment-kpis" *ngIf="estadoCarregamento !== 'loading' && filtrosAtivos"><article class="ym-card ym-kpi accent-investment"><i class="ym-kpi-icon bi bi-funnel"></i><h2 class="ym-kpi-label">Total filtrado</h2><p class="ym-kpi-value">{{ totalFiltrado | financialValue }}</p><p class="ym-kpi-meta">Soma dos investimentos selecionados</p></article></div>
 
-        <section class="ym-card ym-card-pad">
+        <section #listaCarteira tabindex="-1" style="scroll-margin-top: 6rem" class="ym-card ym-card-pad">
           <div class="ym-section-header">
             <h2 class="ym-section-title">{{ filtrosAtivos || temBuscaInvestimentos ? 'Resultado filtrado' : 'Carteira completa' }}</h2>
             <button class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">
