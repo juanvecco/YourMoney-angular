@@ -1,0 +1,42 @@
+<div class="ym-shell">
+  <div class="ym-container">
+    <app-page-header eyebrow="Investimentos" [heading]="secao.nome"
+      [description]="secao.indisponivel || (plano ? 'Compare o planejado e o confirmado para cada objetivo.' : 'Aportes confirmados nas metas do mês de referência.')">
+      <a pageHeaderActions class="ym-button secondary" routerLink="/investimento">Visão geral</a>
+    </app-page-header>
+    @if (!secao.indisponivel) {
+      <section class="ym-card ym-card-pad ym-stack">
+        <div class="ym-section-header">
+          <h2 class="ym-section-title">{{ plano ? 'Metas vinculadas' : 'Aportes' }} · {{ periodo | date:'MM/yyyy' }}</h2>
+          <a routerLink="/metas" class="ym-button secondary">Gerenciar metas</a>
+        </div>
+        @if (estado === 'carregando') {
+          <p role="status">Consultando metas…</p>
+        } @else if (estado === 'erro') {
+          <p role="alert">Não foi possível consultar as metas.</p>
+          <button type="button" class="ym-button secondary" (click)="carregar()">Tentar novamente</button>
+        } @else {
+          @for (meta of metas; track meta.id) {
+            <article>
+              <h3 class="ym-section-title">{{ meta.objetivoNome || meta.nome }}</h3>
+              @if (plano) {
+                <p>Planejado <strong>{{ meta.valorCalculado | financialValue }}</strong> ·
+                  Confirmado <strong>{{ (meta.valorConfirmado ?? 0) | financialValue }}</strong></p>
+              } @else {
+                @for (aporte of meta.aportes; track aporte.id) {
+                  <p>{{ aporte.dataConfirmacao | date:'dd/MM/yyyy' }} ·
+                    {{ aporte.investimentoNome || 'Aguardando alocação' }} ·
+                    <strong>{{ aporte.valor | financialValue }}</strong></p>
+                } @empty {
+                  <p>Nenhum aporte confirmado para esta meta.</p>
+                }
+              }
+            </article>
+          } @empty {
+            <p>Nenhuma meta vinculada a um objetivo neste mês.</p>
+          }
+        }
+      </section>
+    }
+  </div>
+</div>

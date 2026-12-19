@@ -65,9 +65,30 @@
         <a routerLink="/despesas" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="onNavigate()">
           <i class="bi bi-arrow-up-right-circle" aria-hidden="true"></i><span>Despesas</span>
         </a>
-        <a routerLink="/investimento" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="onNavigate()">
-          <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Investimentos</span>
-        </a>
+        <div class="investimentos" routerLinkActive="selecionado">
+          <div class="investimentos__linha">
+            <a routerLink="/investimento" (click)="investimentosAbertos = true; onNavigate()">
+              <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Investimentos</span>
+            </a>
+            <button type="button" aria-label="Submenus de Investimentos" aria-controls="investimentos-menu"
+              [attr.aria-expanded]="investimentosAbertos" (click)="investimentosAbertos = !investimentosAbertos">
+              <i class="bi" [class.bi-chevron-up]="investimentosAbertos" [class.bi-chevron-down]="!investimentosAbertos" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div id="investimentos-menu" [hidden]="!investimentosAbertos">
+            @if (investimentosAbertos) {
+              @for (secao of secoes; track secao.caminho) {
+                @if (secaoDisponivel(secao.regras)) {
+                  <a [routerLink]="secao.caminho ? ['/investimento', secao.caminho] : ['/investimento']"
+                    routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+                    ariaCurrentWhenActive="page" (click)="onNavigate()">
+                    <i class="bi {{ secao.icone }}" aria-hidden="true"></i><span>{{ secao.nome }}</span>
+                  </a>
+                }
+              }
+            }
+          </div>
+        </div>
         @if (regraAtiva('metas.mensais')) { <a routerLink="/metas" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="onNavigate()">
           <i class="bi bi-bullseye" aria-hidden="true"></i><span>Metas</span>
         </a> }

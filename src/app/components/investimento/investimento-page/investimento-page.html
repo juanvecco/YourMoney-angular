@@ -1,8 +1,8 @@
 <div class="ym-shell">
   <div class="ym-container">
-    <app-page-header eyebrow="Patrimônio" heading="Investimentos"
+    <app-page-header [eyebrow]="secao?.caminho ? 'Investimentos' : 'Patrimônio'" [heading]="secao?.caminho ? secao!.nome : 'Investimentos'"
       description="Acompanhe seus investimentos e organize o patrimônio do seu jeito.">
-        <button pageHeaderActions class="ym-button secondary" type="button" (click)="listaCarteira.focus(); listaCarteira.scrollIntoView()">Ver investimentos</button>
+        <a *ngIf="secao?.caminho !== 'carteira'" pageHeaderActions class="ym-button secondary" routerLink="/investimento/carteira">Ver investimentos</a>
         <button pageHeaderActions class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">
           <i class="bi bi-plus-lg"></i>Novo investimento
         </button>
@@ -13,11 +13,15 @@
     <app-view-state [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
       [retryAvailable]="estadoCompartilhado === 'loadError' || estadoCompartilhado === 'stale'" (retry)="carregarInvestimentos()"></app-view-state>
 
-    <app-painel-investimentos *ngIf="consultaCarteira as consulta" [consulta]="consulta"
+    <app-painel-investimentos *ngIf="(!secao?.caminho || secao?.caminho === 'reserva') && consultaCarteira as consulta"
+      [somenteReserva]="secao?.caminho === 'reserva'" [consulta]="consulta"
       [total]="totalInvestimentos" [distribuicao]="distribuicaoCarteira"
       [objetivos]="regraAtiva('investimentos.objetivos') ? objetivosResumo : []"></app-painel-investimentos>
 
-    <section class="ym-objective-summary" *ngIf="regraAtiva('investimentos.objetivos') && objetivosResumo.length" aria-labelledby="objetivosResumoTitulo">
+    @if (secao?.caminho === 'objetivos' && !objetivosResumo.length && consultaCarteira) {
+      <p class="ym-card ym-card-pad">Use “Gerenciar objetivos” para criar um objetivo ou revisar os existentes.</p>
+    }
+    <section class="ym-objective-summary" *ngIf="regraAtiva('investimentos.objetivos') && objetivosResumo.length && (!secao?.caminho || secao?.caminho === 'objetivos')" aria-labelledby="objetivosResumoTitulo">
       <div class="ym-section-header"><div><h2 class="ym-section-title" id="objetivosResumoTitulo">Progresso dos objetivos</h2><p class="ym-subtitle">Patrimônio atual e cumprimento do valor planejado no mês, sem duplicar saldos.</p></div></div>
       <div class="ym-objective-summary__grid">
         <article class="ym-card ym-objective-card" *ngFor="let objetivo of objetivosPrincipais(); let primeiro = first">
@@ -72,7 +76,7 @@
       </div>
     </section>
 
-    <section *ngIf="regraAtiva('investimentos.ativos-openfinance')" class="ym-card ym-card-pad ym-openfinance-investments" aria-labelledby="openFinanceInvestimentosTitulo">
+    <section *ngIf="(!secao?.caminho || secao?.caminho === 'carteira') && regraAtiva('investimentos.ativos-openfinance')" class="ym-card ym-card-pad ym-openfinance-investments" aria-labelledby="openFinanceInvestimentosTitulo">
       <div class="ym-openfinance-investments__header">
         <div>
           <h2 class="ym-section-title" id="openFinanceInvestimentosTitulo">Ativos de investimento Open Finance</h2>
@@ -166,7 +170,7 @@
       </div>
     </section>
 
-    <section class="ym-reserve-section" *ngIf="regraAtiva('investimentos.renda-salarial') && reservas.length">
+    <section class="ym-reserve-section" *ngIf="(!secao?.caminho || secao?.caminho === 'reserva') && regraAtiva('investimentos.renda-salarial') && reservas.length">
       <div class="ym-section-header"><h2 class="ym-section-title">Reservas por renda</h2></div>
       <div class="ym-reserve-grid">
         <article class="ym-card ym-card-pad ym-reserve-card" *ngFor="let reserva of reservas">
@@ -186,11 +190,11 @@
       </div>
     </section>
 
-    <section class="ym-grid">
+    <section class="ym-grid" *ngIf="!secao?.caminho || secao?.caminho === 'carteira'">
       <div class="ym-stack">
         <div class="ym-investment-kpis" *ngIf="estadoCarregamento !== 'loading' && filtrosAtivos"><article class="ym-card ym-kpi accent-investment"><i class="ym-kpi-icon bi bi-funnel"></i><h2 class="ym-kpi-label">Total filtrado</h2><p class="ym-kpi-value">{{ totalFiltrado | financialValue }}</p><p class="ym-kpi-meta">Soma dos investimentos selecionados</p></article></div>
 
-        <section #listaCarteira tabindex="-1" style="scroll-margin-top: 6rem" class="ym-card ym-card-pad">
+        <section class="ym-card ym-card-pad">
           <div class="ym-section-header">
             <h2 class="ym-section-title">{{ filtrosAtivos || temBuscaInvestimentos ? 'Resultado filtrado' : 'Carteira completa' }}</h2>
             <button class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">

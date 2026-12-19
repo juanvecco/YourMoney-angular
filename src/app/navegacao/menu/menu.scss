@@ -1,1 +1,28 @@
 :host { display: block; }
+
+.investimentos__linha {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+
+  button {
+    background: transparent;
+    border: 0;
+    border-radius: 11px;
+    color: var(--ym-muted);
+    cursor: pointer;
+  }
+
+  button:hover { background: var(--ym-surface-strong); }
+}
+
+.selecionado .investimentos__linha :is(a, button) { color: var(--ym-primary); }
+
+#investimentos-menu {
+  margin: 4px 0 0 20px;
+  border-left: 1px solid var(--ym-border);
+  padding-left: 5px;
+
+  a { gap: 6px; padding: 0 5px; min-height: 38px; }
+  i { font-size: 14px; }
+  @media (max-width: 980px) { a { min-height: 44px; } }
+}

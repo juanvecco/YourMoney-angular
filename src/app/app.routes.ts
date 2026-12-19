@@ -1,3 +1,4 @@
+import { secoesInvestimento } from './components/investimento/secoes';
 import { AuthGuard } from './guards/auth.guard';
 import { adminGuard } from './guards/admin.guard';
 import { regraNegocioGuard } from './guards/regra-negocio.guard';
@@ -47,11 +48,15 @@ export const routes: Routes = [
         loadComponent: () => import('./components/disponivel/disponivel-page/disponivel-page').then(module => module.DisponivelPageComponent),
         canActivate: [AuthGuard]
     },
-    {
-        path: 'investimento',
-        loadComponent: () => import('./components/investimento/investimento-page/investimento-page').then(module => module.InvestimentoPageComponent),
-        canActivate: [AuthGuard]
-    },
+    ...secoesInvestimento.map((secao): Route => ({
+        path: secao.caminho ? 'investimento/' + secao.caminho : 'investimento',
+        pathMatch: 'full',
+        data: { secao },
+        loadComponent: secao.indisponivel || ['aportes', 'movimentacoes'].includes(secao.caminho)
+            ? () => import('./components/investimento/secao-investimento').then(m => m.SecaoInvestimentoComponent)
+            : () => import('./components/investimento/investimento-page/investimento-page').then(m => m.InvestimentoPageComponent),
+        canActivate: [AuthGuard, ...(secao.regras ?? []).map(regraNegocioGuard)]
+    })),
     {
         path: 'metas',
         loadComponent: () => import('./components/metas/metas-page/metas-page').then(module => module.MetasPageComponent),

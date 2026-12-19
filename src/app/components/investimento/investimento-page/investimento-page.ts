@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { SecaoInvestimento } from '../secoes';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, Subject, takeUntil } from 'rxjs';
 import {
   AtualizarInvestimentoRequest,
@@ -72,7 +73,7 @@ interface OpcaoReserva extends SalarioElegivelInvestimento {
 @Component({
   selector: 'app-investimento-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent, ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent, PainelInvestimentosComponent],
+  imports: [CommonModule, RouterLink, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent, ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent, PainelInvestimentosComponent],
   templateUrl: './investimento-page.html',
   styleUrls: ['./investimento-page.scss']
 })
@@ -136,6 +137,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     return financialStateMessage(this.estadoCompartilhado, this.financialContext.period().date, 'investimentos');
   }
 
+  readonly secao?: SecaoInvestimento;
+
   constructor(
     private investimentoService: InvestimentoService,
     private receitaRecorrenteService: ReceitaRecorrenteService,
@@ -145,8 +148,10 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     private investimentoGrupoService: InvestimentoGrupoService = undefined!,
     private feedbackService: FeedbackService = new FeedbackService(),
     private openFinanceService: OpenFinanceService = undefined!,
-    @Optional() private readonly regras: RegraNegocioService | null = null
+    @Optional() private readonly regras: RegraNegocioService | null = null,
+    @Optional() route?: ActivatedRoute
   ) {
+    this.secao = route?.snapshot.data['secao'];
     this.carregarGrupos();
     this.carregarResumoObjetivos();
     this.carregarInvestimentos();

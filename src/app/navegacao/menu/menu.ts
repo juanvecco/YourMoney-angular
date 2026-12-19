@@ -1,3 +1,4 @@
+import { secoesInvestimento } from '../../components/investimento/secoes';
 import { Component, DestroyRef, ElementRef, HostListener, Optional, ViewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,6 +17,8 @@ import { RegraNegocioService } from '../../services/regra-negocio.service';
 })
 export class MenuComponent {
   @ViewChild('menuTrigger') private menuTrigger?: ElementRef<HTMLButtonElement>;
+  readonly secoes = secoesInvestimento;
+  investimentosAbertos = false;
   menuOpen = false;
   private wasLoggedIn = false;
   private readonly desktopViewport = typeof matchMedia === 'function' ? matchMedia('(min-width: 981px)') : undefined;
@@ -37,7 +40,8 @@ export class MenuComponent {
     destroyRef.onDestroy(() => this.desktopViewport?.removeEventListener('change', onViewportChange));
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd), takeUntilDestroyed(destroyRef),
-    ).subscribe(() => {
+    ).subscribe(event => {
+      this.investimentosAbertos = /^\/investimento(?:[/?#]|$)/.test(event.urlAfterRedirects);
       const loggedIn = this.isLoggedIn();
       if (loggedIn !== this.wasLoggedIn) {
         this.menuOpen = loggedIn && !!this.desktopViewport?.matches;
@@ -50,6 +54,7 @@ export class MenuComponent {
   isLoggedIn(): boolean { return this.authService.isLoggedIn(); }
   isAdmin(): boolean { return this.authService.isAdmin(); }
   regraAtiva(codigo: string): boolean { return this.regras?.estaAtiva(codigo) ?? true; }
+  secaoDisponivel(regras: string[] = []): boolean { return regras.every(codigo => this.regraAtiva(codigo)); }
   closeMenu(restoreFocus = false): void {
     const focusTarget = restoreFocus ? this.menuTrigger?.nativeElement : undefined;
     this.menuOpen = false;

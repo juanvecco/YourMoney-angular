@@ -21,6 +21,7 @@ interface Saldo { mes: string; total: number }
   styleUrls: ['./painel-investimentos.scss']
 })
 export class PainelInvestimentosComponent implements OnChanges {
+  @Input() somenteReserva = false;
   @Input() total = 0;
   @Input() objetivos: GrupoObjetivoResumo[] = [];
   @Input() distribuicao: SubtotalGrupoInvestimento[] = [];
@@ -61,7 +62,7 @@ export class PainelInvestimentosComponent implements OnChanges {
       if (anterior !== this.reserva?.id) this.editando = '';
       if (this.reserva && this.estadoBases === 'inicial') this.carregarBases();
     }
-    if (changes['total']) this.historico();
+    if (!this.somenteReserva && changes['total']) this.historico();
   }
 
   historico() {

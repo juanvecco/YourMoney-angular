@@ -1,9 +1,10 @@
-<section class="total" aria-label="Resumo da carteira completa">
+<section *ngIf="!somenteReserva" class="total" aria-label="Resumo da carteira completa">
   <div>Total investido<strong>{{ total | financialValue }}</strong>
     <span>Consultado em {{ consulta | date:'dd/MM/yyyy' }}</span></div>
   <div *ngIf="reserva">Na reserva de emergência<strong>{{ reserva.valorAtualCarteira | financialValue }}</strong></div>
 </section>
 
+<p *ngIf="somenteReserva && !reserva">Para acompanhar a cobertura por pessoa, crie o objetivo “Reserva de emergência” e informe o titular ao distribuir o investimento.</p>
 <section *ngIf="reserva as r" aria-labelledby="reserva-titulo">
   <h2 id="reserva-titulo">Reserva de emergência</h2>
   <p>Quanto tempo a reserva cobre?</p>
@@ -46,7 +47,7 @@
   <aside><b>Como calculamos os meses?</b> Dividimos a reserva de cada pessoa pelas despesas mensais dela e contamos os meses completos. A barra mostra o progresso até 12 meses. Ajustar as despesas não altera o dinheiro investido.</aside>
 </section>
 
-<div class="grade">
+<div *ngIf="!somenteReserva" class="grade">
   <article>
     <h2>Onde está o dinheiro?</h2>
     <p *ngIf="!grupos.length">Ainda não há valores para mostrar.</p>
