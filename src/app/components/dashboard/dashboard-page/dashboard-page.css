@@ -25,7 +25,7 @@
 .ym-nature-share > span { display: block; height: 100%; border-radius: inherit; background: var(--ym-warning); transition: width .2s ease; }
 .ym-nature-toggle__stats { display: grid; justify-items: end; gap: .2rem; min-width: 0; }
 .ym-nature-toggle__stats > strong { white-space: nowrap; }
-.ym-nature-toggle__percentage { color: var(--ym-warning); font-size: .8rem; font-weight: 700; }
+.ym-nature-toggle__percentage { font-size: .8rem; font-weight: 700; }
 .ym-nature-toggle > i { flex: none; color: var(--ym-muted); }
 .ym-nature-expense__copy strong { overflow-wrap: anywhere; }
 
