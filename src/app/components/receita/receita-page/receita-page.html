@@ -1,7 +1,7 @@
 <div class="ym-shell">
     <div class="ym-container">
         <app-page-header eyebrow="Entradas" heading="Receitas"
-            description="Registre salário e outras entradas para calcular o saldo do mês.">
+            description="Veja de onde veio o dinheiro e registre as entradas do mês.">
             <app-month-picker pageHeaderActions [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
         </app-page-header>
         <app-view-state [state]="estadoCarregamento" [message]="mensagemCarregamento" skeleton="summary"
@@ -15,7 +15,9 @@
                         <i class="ym-kpi-icon bi bi-cash-stack" aria-hidden="true"></i>
                         <h2 class="ym-kpi-label">Total de receitas</h2>
                         <p class="ym-kpi-value">{{ totalReceitas | financialValue }}</p>
-                        <p class="ym-kpi-meta">Referência: {{ mesAtual | date:'MMMM yyyy':'pt-BR' }}</p>
+                        <p class="ym-kpi-meta">{{ mesAtual | date:'MMMM yyyy':'pt-BR' }} · {{ receitas.length }} {{ receitas.length === 1 ? 'entrada' : 'entradas' }}</p>
+                        <app-resumo-origens [receitas]="receitas" [filtro]="filtroOrigem"
+                            (filtroChange)="filtrarOrigem($event)"></app-resumo-origens>
                     </article>
 
                     <aside *ngIf="regraAtiva('receitas.recorrencia')" class="ym-card ym-card-pad">
@@ -45,7 +47,13 @@
                                         <span class="ym-chip" [ngClass]="recorrencia.ativa ? 'ym-status-confirmada' : 'ym-status-ignorada'">
                                             {{ recorrencia.ativa ? 'Ativa' : 'Inativa' }}
                                         </span>
-                                        <span class="ym-chip" *ngIf="regraAtiva('investimentos.renda-salarial') && recorrencia.ehSalario">Salário</span>
+                                        @if (recorrencia.categoriaDescricao) {
+                                            @let origem = origemDaReceita(recorrencia);
+                                            <span class="ym-chip origem" [style.--cor]="origem.cor">
+                                                <i class="bi {{ origem.icone }}" aria-hidden="true"></i>{{ origem.nome }}
+                                            </span>
+                                        }
+                                        <span class="ym-chip" *ngIf="regraAtiva('investimentos.renda-salarial') && recorrencia.ehSalario">Salário para investimentos</span>
                                         <span class="ym-chip" *ngIf="regraAtiva('receitas.reserva-emergencia') && recorrencia.consideraReservaEmergencia">Base da reserva</span>
                                     </div>
                                 </div>
@@ -242,10 +250,16 @@
             <div class="ym-section-header">
                 <h2 class="ym-section-title">Receitas recentes</h2>
                 <button class="ym-button primary accent-success" type="button" (click)="abrirModalReceita()">
-                    <i class="bi bi-plus-lg"></i>Nova receita
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>Nova receita
                 </button>
             </div>
 
+            @if (filtroOrigem) {
+                <button type="button" class="ym-chip filtro-origem" (click)="filtrarOrigem('')"
+                    [attr.aria-label]="'Remover filtro de ' + nomeFiltroOrigem">
+                    {{ nomeFiltroOrigem }} <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            }
             <div class="ym-list-search">
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input type="search" aria-label="Buscar receitas" [(ngModel)]="buscaReceitas"
@@ -260,12 +274,18 @@
                 message="Carregando lançamentos..."></app-view-state>
             <div class="ym-list" *ngIf="estadoCarregamento === 'loadedWithData'">
                 <article *ngFor="let receita of receitasDaPagina" class="ym-list-item ym-revenue-item">
+                    @let origem = origemDaReceita(receita);
                     <button class="ym-revenue-item__toggle" type="button" (click)="alternarDetalhesReceita(receita.id)"
                         [attr.aria-expanded]="receitaDetalhadaId === receita.id" [attr.aria-controls]="'receita-detalhes-' + receita.id"
+                        [attr.aria-describedby]="'receita-origem-' + receita.id"
                         [attr.aria-label]="(receitaDetalhadaId === receita.id ? 'Ocultar detalhes de ' : 'Ver detalhes de ') + receita.descricao">
                         <span class="ym-revenue-item__summary"><strong class="ym-list-title">{{ receita.descricao }}</strong>
                             <strong class="ym-amount accent-success">{{ receita.valor | financialValue }}</strong></span>
-                        <span class="ym-list-meta"><span><i class="bi bi-calendar3" aria-hidden="true"></i> {{ receita.data | date:'dd/MM/yyyy' }}</span>
+                        <span class="ym-list-meta">
+                            <span class="ym-chip origem" [style.--cor]="origem.cor" [id]="'receita-origem-' + receita.id">
+                                <i class="bi {{ origem.icone }}" aria-hidden="true"></i>{{ origem.nome }}
+                            </span>
+                            <span><i class="bi bi-calendar3" aria-hidden="true"></i> {{ receita.data | date:'dd/MM/yyyy' }}</span>
                             <span>{{ obterNaturezaTexto(receita.natureza) }}</span></span>
                         <span class="ym-revenue-item__hint">{{ receitaDetalhadaId === receita.id ? 'Ocultar detalhes' : 'Ver detalhes' }} <i class="bi" [ngClass]="receitaDetalhadaId === receita.id ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i></span>
                     </button>
@@ -273,6 +293,7 @@
                         <dl>
                             <div><dt>Data</dt><dd>{{ receita.data | date:'dd/MM/yyyy' }}</dd></div>
                             <div><dt>Mês de referência</dt><dd>{{ obterMesReferenciaTexto(receita.mesReferencia || receita.data) }}</dd></div>
+                            <div><dt>Categoria</dt><dd>{{ origem.nome }}</dd></div>
                             <div><dt>Natureza</dt><dd>{{ obterNaturezaTexto(receita.natureza) }}</dd></div>
                             <div><dt>Metas</dt><dd>{{ obterImpactoMetas(receita) }}</dd></div>
                             <div *ngIf="receita.contaDescricao"><dt>Conta</dt><dd>{{ receita.contaDescricao }}</dd></div>
@@ -314,7 +335,7 @@
                 <h5 class="modal-title fw-bold">
                     <i class="bi bi-cash-stack me-2"></i>{{ transacaoOpenFinanceEmRevisao ? 'Revisar receita Open Finance' : novaReceita.id ? 'Editar Receita' : 'Nova Receita' }}
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="ym-icon-button ms-auto" data-bs-dismiss="modal" aria-label="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
             <div class="modal-body pt-4">
                 <form>
@@ -325,6 +346,8 @@
                             : 'Confira os dados antes de confirmar. O banco ainda pode alterar valor ou data se a entrada estiver pendente.' }}
                     </p>
                     <div class="row g-3">
+                        <app-seletor-origem class="col-12" [categorias]="categoriasReceita"
+                            [(idCategoria)]="novaReceita.idCategoria" [salvando]="salvandoReceita"></app-seletor-origem>
                         <div class="col-12">
                             <label class="form-label" for="receita-descricao">Descrição <span class="ym-required" aria-hidden="true">*</span></label>
                               <input id="receita-descricao" type="text" class="form-control" [(ngModel)]="novaReceita.descricao"
@@ -362,18 +385,6 @@
                                 <option value="Reembolso">Reembolso</option>
                             </select>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label" for="receita-categoria">Categoria (opcional)</label>
-                            <select id="receita-categoria" class="form-select" [(ngModel)]="novaReceita.idCategoria" name="receitaCategoria">
-                                <option value="">Sem categoria</option>
-                                <option *ngFor="let categoria of categoriasReceita" [value]="categoria.id">{{ categoria.descricao }}</option>
-                            </select>
-                            <div class="categoria-selection-preview" *ngIf="categoriaReceitaSelecionada(novaReceita.idCategoria) as categoria">
-                                <i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i>
-                                <span>{{ categoria.descricao }}</span>
-                            </div>
-                            <small class="form-text">Ajuda a reconhecer a origem desta receita nos seus resumos.</small>
-                        </div>
                         <div class="col-md-6" *ngIf="novaReceita.natureza === 'Reembolso'">
                             <label class="form-label" for="receita-despesaVinculada">Despesa vinculada <span class="ym-required" aria-hidden="true">*</span></label>
                               <select id="receita-despesaVinculada" class="form-select" [(ngModel)]="novaReceita.despesaVinculadaId"
@@ -397,7 +408,7 @@
                 <button type="button" class="ym-button" data-bs-dismiss="modal">Cancelar</button>
                 <button type="button" class="ym-button primary" (click)="salvarReceita()"
                     [disabled]="salvandoReceita">
-                    <i class="bi" [class.bi-hourglass-split]="salvandoReceita"
+                    <i class="bi" aria-hidden="true" [class.bi-hourglass-split]="salvandoReceita"
                         [class.bi-check2]="!salvandoReceita"></i>
                     {{ salvandoReceita ? 'Salvando...' : transacaoOpenFinanceEmRevisao ? 'Confirmar receita' : 'Salvar Receita' }}
                 </button>
@@ -413,13 +424,14 @@
                 <h5 class="modal-title fw-bold">
                     <i class="bi bi-arrow-repeat me-2"></i>{{ recorrenciaEditandoId ? 'Editar' : 'Nova' }} Receita Recorrente
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                    aria-label="Fechar"></button>
+                <button type="button" class="ym-icon-button ms-auto" data-bs-dismiss="modal" aria-label="Fechar"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
             <div class="modal-body pt-4">
                 <form>
                   <p class="ym-form-hint">Campos com * são obrigatórios.</p>
                     <div class="row g-3">
+                        <app-seletor-origem class="col-12" [categorias]="categoriasReceita"
+                            [(idCategoria)]="novaRecorrencia.idCategoria" [salvando]="salvandoRecorrencia"></app-seletor-origem>
                         <div class="col-12">
                             <label class="form-label" for="recorrenciaDescricao">Descrição <span class="ym-required" aria-hidden="true">*</span></label>
                               <input id="recorrenciaDescricao" type="text" maxlength="255" class="form-control"
@@ -447,18 +459,6 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="recorrenciaCategoria">Categoria (opcional)</label>
-                            <select id="recorrenciaCategoria" class="form-select" [(ngModel)]="novaRecorrencia.idCategoria" name="recorrenciaCategoria">
-                                <option value="">Sem categoria</option>
-                                <option *ngFor="let categoria of categoriasReceita" [value]="categoria.id">{{ categoria.descricao }}</option>
-                            </select>
-                            <div class="categoria-selection-preview" *ngIf="categoriaReceitaSelecionada(novaRecorrencia.idCategoria) as categoria">
-                                <i class="bi" [ngClass]="classeIconeCategoria(categoria.icone)" aria-hidden="true"></i>
-                                <span>{{ categoria.descricao }}</span>
-                            </div>
-                            <small class="form-text">As receitas confirmadas desta recorrência manterão esta categoria.</small>
-                        </div>
-                        <div class="col-md-6">
                             <label class="form-label" for="recorrenciaRecebimento">Data-base de recebimento <span class="ym-required" aria-hidden="true">*</span></label>
                               <input id="recorrenciaRecebimento" type="date" class="form-control"
                                 [(ngModel)]="novaRecorrencia.dataRecebimento" name="recorrenciaRecebimento" required>
@@ -477,7 +477,7 @@
                             <label *ngIf="regraAtiva('investimentos.renda-salarial')" class="ym-check-row accent-success" for="recorrenciaSalario">
                               <input id="recorrenciaSalario" type="checkbox" [(ngModel)]="novaRecorrencia.ehSalario"
                                     name="recorrenciaSalario">
-                                <span>Identificar como salário</span>
+                                <span>Usar como salário nos investimentos</span>
                             </label>
                         </div>
                         <div class="col-md-6">

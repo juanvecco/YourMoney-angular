@@ -16,7 +16,7 @@ import {
     SugestaoReceitaRecorrenteResponse
 } from '../../../models/receita-recorrente.model';
 import Swal from 'sweetalert2';
-import { Observable, Subject, takeUntil } from 'rxjs';
+import { Observable, Subject, catchError, map, of, switchMap, takeUntil, tap, throwError } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { FinancialViewState, financialStateMessage } from '../../../models/financial-view-state.model';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
@@ -27,7 +27,10 @@ import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
 import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
 import { OpenFinanceService } from '../../../services/openfinance';
-import { PluggyTransactionPreview } from '../../../models/pluggy.model';
+import { PluggyTransactionImportRequest, PluggyTransactionPreview } from '../../../models/pluggy.model';
+import { categoriaDaOrigem, escolhaNova, origemDaReceita, origensReceita } from './origem-receita';
+import { SeletorOrigemComponent } from './seletor-origem';
+import { ResumoOrigensComponent } from './resumo-origens';
 
 type ReceitaRecorrenteForm = {
     descricao: string;
@@ -53,7 +56,8 @@ type ConfirmacaoSugestaoReceitaForm = {
 @Component({
     selector: 'app-receita-page',
     standalone: true,
-    imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent],
+    imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent,
+        PageHeaderComponent, ViewStateComponent, SeletorOrigemComponent, ResumoOrigensComponent],
     templateUrl: './receita-page.html',
     styleUrls: ['./receita-page.scss']
 })
@@ -65,6 +69,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     // === DADOS ===
     receitas: Receita[] = [];
     buscaReceitas = '';
+    filtroOrigem = '';
+    readonly origemDaReceita = origemDaReceita;
     readonly tamanhoPaginaReceitas = 10;
     paginaAtualReceitas = 1;
     receitaDetalhadaId: string | null = null;
@@ -162,26 +168,41 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
 
     private carregarCategoriasReceita(): void {
         this.despesaService.listarCategorias().pipe(takeUntil(this.destroy$)).subscribe({
-            next: categorias => this.categoriasReceita = categorias
-                .filter(categoria => categoria.tipoMovimentacao === 'Receita' && !categoria.categoriaPaiId)
-                .sort((a, b) => a.descricao.localeCompare(b.descricao)),
+            next: categorias => this.definirCategoriasReceita(categorias),
             error: () => this.categoriasReceita = [],
         });
     }
 
-    categoriaReceitaSelecionada(idCategoria?: string | null): Categoria | undefined {
-        return idCategoria ? this.categoriasReceita.find(categoria => categoria.id === idCategoria) : undefined;
+    private definirCategoriasReceita(categorias: Categoria[]): void {
+        this.categoriasReceita = categorias
+            .filter(categoria => categoria.tipoMovimentacao === 'Receita' && !categoria.categoriaPaiId)
+            .sort((a, b) => a.descricao.localeCompare(b.descricao, 'pt-BR'));
     }
 
-    classeIconeCategoria(icone?: Categoria['icone']): string {
-        const classes: Record<NonNullable<Categoria['icone']>, string> = {
-            casa: 'bi-house-door',
-            saude: 'bi-heart-pulse',
-            alimentacao: 'bi-basket2',
-            transporte: 'bi-car-front',
-            outros: 'bi-stars',
-        };
-        return classes[icone ?? 'outros'];
+    private resolverCategoria(escolha: string): Observable<string | null> {
+        const origem = origensReceita.find(item => escolhaNova(item.nome) === escolha);
+        if (!origem) return of(escolha || null);
+        const existente = categoriaDaOrigem(this.categoriasReceita, origem);
+        if (existente) return of(existente.id);
+
+        return this.despesaService.criarCategoria({
+            descricao: origem.nome, tipoMovimentacao: 'Receita', tipoTransacao: 1, icone: 'outros', categoriaPaiId: null
+        }).pipe(
+            tap(categoria => this.definirCategoriasReceita([...this.categoriasReceita, categoria])),
+            map(categoria => categoria.id),
+            catchError(erro => {
+                if (erro.status !== 409) return throwError(() => erro);
+                // A categoria pode ter sido criada em outra aba após a abertura do formulário.
+                return this.despesaService.listarCategorias().pipe(
+                    tap(categorias => this.definirCategoriasReceita(categorias)),
+                    map(() => {
+                        const atual = categoriaDaOrigem(this.categoriasReceita, origem);
+                        if (!atual) throw erro;
+                        return atual.id;
+                    })
+                );
+            })
+        );
     }
 
     regraAtiva(codigo: string): boolean {
@@ -382,6 +403,7 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
         const ano = this.mesAtual.getFullYear();
         this.paginaAtualReceitas = 1;
         this.receitaDetalhadaId = null;
+        this.filtroOrigem = '';
         this.receitas = [];
         this.totalReceitas = 0;
         this.estadoCarregamento = 'loading';
@@ -535,15 +557,17 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             mesReferencia: this.converterMesReferenciaParaApi(this.novaReceita.mesReferencia),
             natureza: this.novaReceita.natureza,
             idContaFinanceira: this.novaReceita.idContaFinanceira || null,
-            idCategoria: this.novaReceita.idCategoria || null,
             despesaVinculadaId: this.novaReceita.natureza === 'Reembolso'
                 ? this.novaReceita.despesaVinculadaId || null
                 : null
         };
 
-        const request$: Observable<Receita | void> = this.editando
-            ? this.receitaService.atualizarReceita({ id: this.novaReceita.id, ...payload })
-            : this.receitaService.criarReceita(payload);
+        const id = this.editando ? this.novaReceita.id : '';
+        const request$ = this.resolverCategoria(this.novaReceita.idCategoria).pipe(
+            switchMap(idCategoria => id
+                ? this.receitaService.atualizarReceita({ id, ...payload, idCategoria })
+                : this.receitaService.criarReceita({ ...payload, idCategoria }))
+        );
 
         this.salvandoReceita = true;
         request$.pipe(takeUntil(this.destroy$)).subscribe({
@@ -579,8 +603,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             return;
         }
 
-        this.salvandoReceita = true;
-        this.openFinanceService.importarTransacaoPluggy({
+        const openFinance = this.openFinanceService;
+        const payload: PluggyTransactionImportRequest = {
             transactionId: transaction.transactionId,
             recordType: 'revenue',
             reviewedClassification: transaction.classification === 'REVIEW' ? 'revenue' : null,
@@ -592,7 +616,12 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             despesaVinculadaId: this.novaReceita.natureza === 'Reembolso'
                 ? this.novaReceita.despesaVinculadaId || null
                 : null
-        }).pipe(takeUntil(this.destroy$)).subscribe({
+        };
+        this.salvandoReceita = true;
+        this.resolverCategoria(this.novaReceita.idCategoria).pipe(
+            switchMap(idCategoria => openFinance.importarTransacaoPluggy({ ...payload, idCategoria })),
+            takeUntil(this.destroy$)
+        ).subscribe({
             next: () => {
                 this.funnel?.track('income_saved');
                 transaction.registrationStatus = 'REGISTERED';
@@ -738,6 +767,8 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
                         next: () => {
                             this.receitas = this.receitas.filter(d => d.id !== id);
                             if (this.receitaDetalhadaId === id) this.receitaDetalhadaId = null;
+                            if (!this.receitas.some(r => origemDaReceita(r).chave === this.filtroOrigem)) this.filtroOrigem = '';
+                            this.paginaAtualReceitas = Math.max(1, Math.min(this.paginaAtualReceitas, this.totalPaginasReceitas));
                             this.totalReceitas = this.receitas.reduce((s, d) => s + d.valor, 0);
                             Swal.fire('Deletado!', '', 'success');
                         },
@@ -770,12 +801,14 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
             consideraReservaEmergencia: this.novaRecorrencia.consideraReservaEmergencia,
             dataRecebimento: this.novaRecorrencia.dataRecebimento,
             dataInicio: this.novaRecorrencia.dataInicio,
-            dataTermino: this.novaRecorrencia.dataTermino || null,
-            idCategoria: this.novaRecorrencia.idCategoria || null
+            dataTermino: this.novaRecorrencia.dataTermino || null
         };
-        const request$ = this.recorrenciaEditandoId
-            ? this.receitaRecorrenteService.atualizar(this.recorrenciaEditandoId, payload)
-            : this.receitaRecorrenteService.criar(payload);
+        const id = this.recorrenciaEditandoId;
+        const request$ = this.resolverCategoria(this.novaRecorrencia.idCategoria).pipe(
+            switchMap(idCategoria => id
+                ? this.receitaRecorrenteService.atualizar(id, { ...payload, idCategoria })
+                : this.receitaRecorrenteService.criar({ ...payload, idCategoria }))
+        );
 
         this.salvandoRecorrencia = true;
         request$.pipe(takeUntil(this.destroy$)).subscribe({
@@ -950,11 +983,14 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
 
     get receitasFiltradas(): Receita[] {
         const termo = this.normalizarBusca(this.buscaReceitas);
-        if (!termo) return this.receitas;
+        const receitas = this.filtroOrigem
+            ? this.receitas.filter(r => origemDaReceita(r).chave === this.filtroOrigem)
+            : this.receitas;
+        if (!termo) return receitas;
 
-        return this.receitas.filter(receita => this.normalizarBusca([
+        return receitas.filter(receita => this.normalizarBusca([
             receita.descricao,
-            receita.categoriaDescricao,
+            origemDaReceita(receita).nome,
             receita.contaDescricao,
             receita.despesaVinculadaDescricao,
             this.obterNaturezaTexto(receita.natureza),
@@ -969,6 +1005,16 @@ export class ReceitaPageComponent implements OnInit, OnDestroy {
     atualizarBuscaReceitas(): void {
         this.paginaAtualReceitas = 1;
         this.receitaDetalhadaId = null;
+    }
+
+    filtrarOrigem(chave: string): void {
+        this.filtroOrigem = chave;
+        this.atualizarBuscaReceitas();
+    }
+
+    get nomeFiltroOrigem(): string {
+        const receita = this.receitas.find(r => origemDaReceita(r).chave === this.filtroOrigem);
+        return receita ? origemDaReceita(receita).nome : '';
     }
 
     get receitasDaPagina(): Receita[] {

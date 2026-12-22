@@ -11,6 +11,10 @@ import { CriarReceitaResponse, Receita } from '../../../models/receita.model';
 import { Categoria, Despesa } from '../../../models/despesa.model';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
+import { escolhaNova, origemDaReceita } from './origem-receita';
+import { agruparOrigens } from './resumo-origens';
+import { OpenFinanceService } from '../../../services/openfinance';
+import { PluggyTransactionPreview } from '../../../models/pluggy.model';
 
 describe('ReceitaPageComponent', () => {
   let component: ReceitaPageComponent;
@@ -54,7 +58,7 @@ describe('ReceitaPageComponent', () => {
       'atualizarReceita',
       'deletarReceita'
     ]);
-    despesaService = jasmine.createSpyObj<DespesaService>('DespesaService', ['obterPorReferencia', 'listarContas', 'listarCategorias']);
+    despesaService = jasmine.createSpyObj<DespesaService>('DespesaService', ['obterPorReferencia', 'listarContas', 'listarCategorias', 'criarCategoria']);
     receitaRecorrenteService = jasmine.createSpyObj<ReceitaRecorrenteService>('ReceitaRecorrenteService', [
       'listar',
       'obterPorId',
@@ -137,6 +141,70 @@ describe('ReceitaPageComponent', () => {
     component.salvarReceita();
 
     expect(receitaService.criarReceita).toHaveBeenCalledWith(jasmine.objectContaining({ idCategoria: 'income-beneficio' }));
+    component.ngOnDestroy();
+  });
+
+  it('agrupa o mês inteiro por origem sem deduzir a categoria pela descrição', () => {
+    const itens = Array.from({ length: 11 }, (_, index) => criarReceitaMock({
+      id: String(index), descricao: 'CDB', valor: 10, idCategoria: 'rend', categoriaDescricao: 'Rendimentos'
+    }));
+    component.receitas = [...itens, criarReceitaMock({ descricao: 'Salário' })];
+    const resumo = agruparOrigens(component.receitas);
+    expect(resumo.map(g => [g.nome, g.total])).toEqual([['Rendimentos', 110], ['Sem categoria', 5000]]);
+    expect(resumo[0].icone).toBe('bi-graph-up-arrow');
+    expect(origemDaReceita(criarReceitaMock({ categoriaDescricao: 'SALARIO' })).icone).toBe('bi-briefcase');
+
+    component.paginaAtualReceitas = 2;
+    component.receitaDetalhadaId = '10';
+    component.filtrarOrigem('rend');
+    expect(component.paginaAtualReceitas).toBe(1);
+    expect(component.receitaDetalhadaId).toBeNull();
+    expect(component.receitasDaPagina.length).toBe(10);
+    component.buscaReceitas = 'Salário';
+    expect(component.receitasFiltradas).toEqual([]);
+    component.carregarReceitas();
+    expect(component.filtroOrigem).toBe('');
+  });
+
+  it('reaproveita a categoria criada em outra aba e preserva a natureza ao editar', () => {
+    spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+    despesaService.criarCategoria.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    despesaService.listarCategorias.and.returnValue(of([
+      { id: 'gasto', descricao: 'Salário', tipoMovimentacao: 'Despesa', tipoTransacao: 1 },
+      { id: 'renda', descricao: 'SALARIO', tipoMovimentacao: 'Receita', tipoTransacao: 1 },
+    ]));
+    receitaService.atualizarReceita.and.returnValue(of(criarReceitaMock()));
+    component.editando = true;
+    Object.assign(component.novaReceita, {
+      id: 'anterior', descricao: 'Folha', valor: 3000, natureza: 'EntradaVinculadaDespesa', idCategoria: escolhaNova('Salário')
+    });
+    component.salvarReceita();
+    expect(receitaService.atualizarReceita).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      id: 'anterior', idCategoria: 'renda', natureza: 'EntradaVinculadaDespesa'
+    }));
+  });
+
+  it('preserva a escolha e não cria receita sem categoria se o cadastro da origem falhar', () => {
+    spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
+    despesaService.criarCategoria.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+    Object.assign(component.novaReceita, { descricao: 'Venda', valor: 45, idCategoria: escolhaNova('Vendas') });
+    component.salvarReceita();
+    expect(receitaService.criarReceita).not.toHaveBeenCalled();
+    expect(component.novaReceita.idCategoria).toBe(escolhaNova('Vendas'));
+    expect(component.salvandoReceita).toBeFalse();
+  });
+
+  it('envia a origem da receita revisada no Open Finance', () => {
+    const openFinance = jasmine.createSpyObj<OpenFinanceService>('OpenFinanceService', ['importarTransacaoPluggy']);
+    openFinance.importarTransacaoPluggy.and.returnValue(new Subject());
+    component = new ReceitaPageComponent(receitaService, despesaService, receitaRecorrenteService, authService,
+      router, new FinancialNavigationContextService(), null, openFinance);
+    component.transacaoOpenFinanceEmRevisao = { transactionId: 'of-1', classification: 'REVIEW' } as PluggyTransactionPreview;
+    Object.assign(component.novaReceita, { descricao: 'Crédito', valor: 20, idContaFinanceira: 'conta', idCategoria: 'rend' });
+    component.salvarReceita();
+    expect(openFinance.importarTransacaoPluggy).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      recordType: 'revenue', reviewedClassification: 'revenue', idCategoria: 'rend'
+    }));
     component.ngOnDestroy();
   });
 
