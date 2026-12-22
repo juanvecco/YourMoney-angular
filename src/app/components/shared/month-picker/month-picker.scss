@@ -1,13 +1,29 @@
-:host { display: block; }
+:host { display: block; min-width: 0; max-width: 100%; }
 .ym-month-picker {
-  display: inline-grid; grid-template-columns: 44px minmax(11rem, 1fr) 44px; align-items: center; overflow: hidden;
+  display: inline-grid; width: 19rem; max-width: 100%; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; overflow: hidden;
   color: var(--ym-text); background: var(--ym-surface); border: 1px solid var(--ym-border); border-radius: var(--ym-radius);
 }
 .ym-month-picker__button {
   min-width: 44px; min-height: 44px; color: var(--ym-text); background: transparent; border: 0;
 }
 .ym-month-picker__button:hover { background: var(--ym-surface-interactive); }
+.ym-month-picker__button:focus-visible { outline: 2px solid var(--ym-focus); outline-offset: -2px; }
+.ym-month-picker__button:disabled { opacity: .45; }
 .ym-month-picker__current {
-  position: relative; display: grid; min-height: 44px; place-items: center; margin: 0; font-weight: 600; text-transform: capitalize;
+  display: flex; gap: .5rem; justify-content: center; align-items: center; font-weight: 600;
+  span::first-letter { text-transform: uppercase; }
+  i { color: var(--ym-primary); }
 }
-.ym-month-picker__current input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.ym-period-dialog {
+  width: min(23rem, 100% - 1.5rem); padding: 1.25rem;
+  background: var(--ym-surface); color: var(--ym-text); border: 1px solid var(--ym-border);
+  border-radius: var(--ym-radius); box-shadow: var(--ym-shadow-lg);
+  &::backdrop { background: var(--ym-overlay); }
+  &__fields { display: grid; grid-template-columns: minmax(0, 1fr) 6rem; gap: .75rem; margin: 1.25rem 0; }
+  label { display: grid; gap: .35rem; min-width: 0; font-weight: 600; }
+  select, input { min-height: 44px; min-width: 0; }
+  &__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+}
+@media (max-width: 360px) {
+  .ym-period-dialog__fields { grid-template-columns: 1fr; }
+}

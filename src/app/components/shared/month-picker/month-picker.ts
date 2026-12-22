@@ -8,13 +8,23 @@ export class MonthPickerComponent {
   @Input({ required: true }) period = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   @Output() readonly periodChange = new EventEmitter<Date>();
   get label(): string { return this.period.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }); }
-  get inputValue(): string { return `${this.period.getFullYear()}-${String(this.period.getMonth() + 1).padStart(2, '0')}`; }
+  readonly months = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  ];
+
+  open(dialog: HTMLDialogElement, month: HTMLSelectElement, year: HTMLInputElement): void {
+    month.selectedIndex = this.period.getMonth();
+    year.valueAsNumber = this.period.getFullYear();
+    dialog.showModal();
+  }
+
   shift(monthDelta: number): void {
     this.periodChange.emit(new Date(this.period.getFullYear(), this.period.getMonth() + monthDelta, 1));
   }
-  select(value: string): void {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return;
-    const [year, month] = value.split('-').map(Number);
-    this.periodChange.emit(new Date(year, month - 1, 1));
+
+  apply(year: number, monthIndex: number): void {
+    if (year === this.period.getFullYear() && monthIndex === this.period.getMonth()) return;
+    this.periodChange.emit(new Date(year, monthIndex, 1));
   }
 }

@@ -1,13 +1,37 @@
 <div class="ym-month-picker" role="group" aria-label="Período financeiro">
-  <button type="button" class="ym-month-picker__button" aria-label="Mês anterior" (click)="shift(-1)">
+  <button type="button" class="ym-month-picker__button" aria-label="Mês anterior" (click)="shift(-1)"
+    [disabled]="period.getFullYear() === 1900 && period.getMonth() === 0">
     <i class="bi bi-chevron-left" aria-hidden="true"></i>
   </button>
-  <label class="ym-month-picker__current">
+  <button type="button" class="ym-month-picker__button ym-month-picker__current"
+    aria-haspopup="dialog" title="Escolher mês e ano" (click)="open(dialog, month, year)">
+    <i class="bi bi-calendar3" aria-hidden="true"></i>
+    <span class="visually-hidden">Escolher mês e ano, período atual </span>
     <span aria-live="polite">{{ label }}</span>
-    <span class="visually-hidden">Selecionar mês</span>
-    <input type="month" [value]="inputValue" aria-label="Selecionar mês financeiro" (change)="select($any($event.target).value)">
-  </label>
-  <button type="button" class="ym-month-picker__button" aria-label="Próximo mês" (click)="shift(1)">
+  </button>
+  <button type="button" class="ym-month-picker__button" aria-label="Próximo mês" (click)="shift(1)"
+    [disabled]="period.getFullYear() === 9999 && period.getMonth() === 11">
     <i class="bi bi-chevron-right" aria-hidden="true"></i>
   </button>
 </div>
+<dialog #dialog class="ym-period-dialog" aria-label="Escolher mês e ano" (keydown.escape)="$event.stopPropagation()">
+  <form method="dialog" (submit)="apply(year.valueAsNumber, month.selectedIndex)">
+    <h2 class="ym-section-title">Escolher mês e ano</h2>
+    <div class="ym-period-dialog__fields">
+      <label>Mês
+        <select #month class="form-select" autofocus>
+          @for (name of months; track name) {
+            <option>{{ name }}</option>
+          }
+        </select>
+      </label>
+      <label>Ano
+        <input #year class="form-control" type="number" inputmode="numeric" min="1900" max="9999" required>
+      </label>
+    </div>
+    <div class="ym-period-dialog__actions">
+      <button class="ym-button secondary" type="button" (click)="dialog.close()">Cancelar</button>
+      <button class="ym-button primary" type="submit">Aplicar</button>
+    </div>
+  </form>
+</dialog>
