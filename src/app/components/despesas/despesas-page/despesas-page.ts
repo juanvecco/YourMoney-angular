@@ -113,7 +113,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
     erroConferencia = '';
     marcandoConferenciaId = '';
     tiposDespesa: Categoria[] = [];
-    tiposDespesaOpenFinance: Categoria[] = [];
+    tiposDespesaCadastro: Categoria[] = [];
     naturezasDespesa: Categoria[] = [];
     categoriasEspecificas: Categoria[] = [];
     categoriasPaiOpenFinance: Categoria[] = [];
@@ -290,7 +290,7 @@ export class DespesasComponent implements OnInit, OnDestroy {
                     this.tiposDespesa = categorias.filter(c =>
                         c.categoriaPaiId === null && this.eCategoriaDespesa(c)
                     );
-                    this.tiposDespesaOpenFinance = this.tiposDespesa.filter(categoria => {
+                    this.tiposDespesaCadastro = this.tiposDespesa.filter(categoria => {
                         const descricao = categoria.descricao.normalize('NFD')
                             .replace(/[\u0300-\u036f]/g, '')
                             .replace(/[^a-z0-9]/gi, '')
@@ -1138,14 +1138,13 @@ export class DespesasComponent implements OnInit, OnDestroy {
     }
 
     private aplicarCategoriaPadraoDespesa() {
-        if (this.editando || this.novaDespesa.idTipoDespesa || this.tiposDespesa.length === 0) return;
+        const tipos = this.tiposDespesaCadastro;
+        if (this.editando || this.novaDespesa.idTipoDespesa || tipos.length === 0) return;
 
         const porDescricao = (itens: Categoria[], descricao: string) =>
             itens.find(item => item.descricao.localeCompare(descricao, 'pt-BR', { sensitivity: 'base' }) === 0);
         const todas = this.despesaService.todasCategorias;
-        const tipo = porDescricao(this.tiposDespesa, 'Essencial')
-            ?? porDescricao(this.tiposDespesa, 'Essenciais')
-            ?? this.tiposDespesa[0];
+        const tipo = porDescricao(tipos, 'Essencial') ?? tipos[0];
         this.novaDespesa.idTipoDespesa = tipo.id;
         this.naturezasDespesa = todas.filter(categoria => categoria.categoriaPaiId === tipo.id);
 
