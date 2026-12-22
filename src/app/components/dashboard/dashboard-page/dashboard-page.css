@@ -351,7 +351,6 @@
 
 .ym-open-finance-dialog::backdrop {
     background: rgba(5, 14, 32, .72);
-    backdrop-filter: blur(4px);
 }
 
 .ym-open-finance-dialog-layout {

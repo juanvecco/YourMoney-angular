@@ -317,7 +317,7 @@
     }
 
     @if (transacaoEmRevisao; as transacao) {
-      <div class="of-dialog-backdrop" (click)="fecharRevisaoTransacao()">
+      <div class="of-dialog-backdrop ym-modal-backdrop" (click)="fecharRevisaoTransacao()">
         <section class="of-import-dialog" role="dialog" aria-modal="true" aria-labelledby="ofImportTitle" (click)="$event.stopPropagation()">
           <header class="of-import-header">
             <div><p class="of-eyebrow">Confirmação necessária</p><h2 id="ofImportTitle">Cadastrar transação</h2></div>

@@ -2,11 +2,24 @@
   color: var(--ym-text) !important; background: var(--ym-surface) !important; border: 1px solid var(--ym-border) !important;
 }
 // Dialogs and their backdrop must cover the fixed application header and sidebar.
-.modal-backdrop { z-index: 1500; }
+.modal-backdrop {
+  z-index: 1500;
+  // The theme overlay already includes transparency. Keep the blur fully visible.
+  --bs-backdrop-opacity: 1;
+}
 .modal { z-index: 1600; }
 .swal2-container { z-index: 1700; }
 .modal[aria-hidden='true']:not(.show) { display: none !important; }
 .modal-backdrop, .swal2-container.swal2-backdrop-show { background: var(--ym-overlay) !important; }
+
+.modal-backdrop,
+.swal2-container.swal2-backdrop-show,
+.ym-modal-backdrop,
+dialog::backdrop {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 .swal2-title, .swal2-html-container { color: var(--ym-text) !important; }
 .swal2-confirm { min-height: 44px; background: var(--ym-primary) !important; }
 .swal2-cancel { min-height: 44px; color: var(--ym-text) !important; background: var(--ym-surface-strong) !important; }
