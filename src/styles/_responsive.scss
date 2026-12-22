@@ -5,17 +5,15 @@
   .ym-grid, .row { min-width: 0; }
 }
 @media (max-width: 700px) {
-  app-despesas-page .ym-page-header { gap: .65rem; margin-bottom: .75rem; }
-  app-despesas-page .ym-page-header__eyebrow,
-  app-despesas-page .ym-page-header__description { display: none; }
-  app-despesas-page .ym-page-header h1 { font-size: 1.5rem; }
-  app-despesas-page .ym-page-header__actions,
-  app-despesas-page .ym-month-picker { width: 100%; }
-  app-despesas-page .ym-page-header__actions > app-month-picker { min-width: 0; }
-  app-despesas-page .ym-page-header .ym-month-picker {
-    min-width: 0;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-  }
+  .ym-page-header__actions > * { flex: 1 1 auto; min-width: 0; }
+  .ym-page-header__actions .ym-month-picker { width: 100%; }
+  .ym-kpi-grid { gap: 8px; }
+  .ym-kpi-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ym-kpi-grid.three > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  .ym-kpi-grid .ym-kpi-icon { display: none; }
+  .ym-kpi-grid .ym-kpi-label { margin: 0 0 6px; letter-spacing: 0; }
+  .ym-kpi { min-height: 0; padding: 12px; }
+  .ym-kpi-value { font-size: clamp(1.05rem, 4.5vw, 1.45rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

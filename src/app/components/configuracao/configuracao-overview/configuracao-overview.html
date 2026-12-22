@@ -1,22 +1,6 @@
-<section class="settings-overview" aria-labelledby="settingsOverviewTitle">
-  <div class="settings-overview__topline">
-    <span>ESPAÇO PESSOAL</span>
-  </div>
-
-  <header class="settings-overview__heading">
-    <p class="settings-overview__eyebrow">PREFERÊNCIAS / VISÃO GERAL</p>
-    <h1 id="settingsOverviewTitle">Do seu jeito.</h1>
-    <p>Gerencie seus dados, preferências de leitura e opções de organização.</p>
-  </header>
-
-  <section class="settings-overview__hero" aria-labelledby="settingsOverviewHeroTitle">
-    <div>
-      <p class="settings-overview__hero-eyebrow">SEU ESPAÇO, SUAS ESCOLHAS</p>
-      <h2 id="settingsOverviewHeroTitle">Personalize o seu YourMoney.</h2>
-      <p>Encontre seus dados e ajustes em um só lugar.</p>
-    </div>
-    <div class="settings-overview__hero-art" aria-hidden="true"><i class="bi bi-stars"></i></div>
-  </section>
+<section class="settings-overview" aria-label="Configurações">
+  <app-page-header eyebrow="Preferências" heading="Configurações"
+    description="Gerencie seus dados, preferências de leitura e opções de organização."></app-page-header>
 
   <div class="settings-overview__grid" aria-label="Preferências da conta">
     @for (atalho of atalhos; track atalho.secao) {

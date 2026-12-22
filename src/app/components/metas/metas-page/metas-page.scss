@@ -28,11 +28,6 @@
   text-transform: uppercase;
 }
 
-.metas-header h1 {
-  margin: 0;
-  font-size: 2rem;
-}
-
 .metas-header p {
   margin: 6px 0 0;
   color: var(--ym-muted);
@@ -75,10 +70,10 @@
 
 .metas-summary {
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 1rem;
 }
 
-.metas-kpi,
 .metas-panel,
 .metas-alerts,
 .metas-error {
@@ -87,23 +82,8 @@
   border-radius: var(--ym-radius);
 }
 
-.metas-kpi {
-  flex: 1 1 190px;
-  min-height: 116px;
-  padding: 18px;
-  box-shadow: var(--ym-shadow);
-}
-
-.metas-kpi span,
-.metas-kpi small {
-  color: var(--ym-muted);
-}
-
-.metas-kpi strong {
-  display: block;
-  margin-top: 8px;
-  font-size: 1.45rem;
-}
+.metas-summary .ym-kpi { flex: 1 1 190px; }
+.metas-summary .ym-kpi-label { margin-right: 0; }
 
 .metas-balance {
   border-color: var(--ym-success);

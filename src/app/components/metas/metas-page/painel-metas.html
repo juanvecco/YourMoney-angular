@@ -1,9 +1,9 @@
-<header>
-  <h1>Metas</h1>
-  <button class="principal" (click)="abrir()" [disabled]="oculto() || estado !== 'pronto'">
+<app-page-header eyebrow="Planejamento" heading="Metas"
+  description="Acompanhe seus objetivos e planeje quanto reservar a cada mês.">
+  <button type="button" pageHeaderActions class="ym-button primary" (click)="abrir()" [disabled]="oculto() || estado !== 'pronto'">
     <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova meta
   </button>
-</header>
+</app-page-header>
 @if (aviso) { <p role="status" class="ajuda">{{ aviso }}</p> }
 @if (oculto()) { <p>Para editar uma meta, escolha “Mostrar valores” no menu.</p> }
 @if (estado === 'carregando') {
@@ -73,7 +73,7 @@
       <p>O saldo vem dos investimentos ligados a cada meta.</p>
       <p>A previsão começa em {{ inicio }} e não inclui rendimentos.</p>
     </div>
-    <a routerLink="/investimento">Ver investimentos</a>
+    <a class="ym-button secondary" routerLink="/investimento">Ver investimentos</a>
   </aside>
 }
 <dialog #editor aria-labelledby="titulo-plano" (cancel)="salvando && $event.preventDefault()">

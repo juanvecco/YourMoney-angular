@@ -3,7 +3,7 @@
   @if (regraAtiva('investimentos.objetivos')) {
     <app-painel-metas (alterado)="atualizarPlanos()"></app-painel-metas>
     <div class="metas-header">
-      <div><h2>Planejamento mensal</h2><p>Escolha quanto reservar da sua renda neste mês.</p></div>
+      <div><h2 class="ym-section-title">Planejamento mensal</h2><p>Escolha quanto reservar da sua renda neste mês.</p></div>
       <app-month-picker [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
     </div>
   } @else {
@@ -16,34 +16,34 @@
     [retryAvailable]="estadoCompartilhado === 'loadError'" (retry)="carregarResumo()"></app-view-state>
 
   <section class="metas-summary" *ngIf="resumo && estado !== 'loading'">
-    <article class="metas-kpi">
-      <span>Receita elegível para metas</span>
-      <strong>{{ formatarMoeda(resumo.receitaTotal) | financialValue }}</strong>
-      <small *ngIf="resumo.receitaExcluidaMetas > 0">
+    <article class="ym-card ym-kpi">
+      <h3 class="ym-kpi-label">Receita elegível para metas</h3>
+      <p class="ym-kpi-value">{{ formatarMoeda(resumo.receitaTotal) | financialValue }}</p>
+      <p class="ym-kpi-meta" *ngIf="resumo.receitaExcluidaMetas > 0">
         Bruta {{ formatarMoeda(resumo.receitaTotalBruta) | financialValue }} · fora das metas {{ formatarMoeda(resumo.receitaExcluidaMetas) | financialValue }}
-      </small>
+      </p>
     </article>
-    <article class="metas-kpi">
-      <span>Reservado em metas</span>
-      <strong>{{ formatarMoeda(resumo.valorTotalReservado) | financialValue }}</strong>
-      <small>{{ formatarPercentual(resumo.percentualTotalComprometido) }} comprometido</small>
+    <article class="ym-card ym-kpi">
+      <h3 class="ym-kpi-label">Reservado em metas</h3>
+      <p class="ym-kpi-value">{{ formatarMoeda(resumo.valorTotalReservado) | financialValue }}</p>
+      <p class="ym-kpi-meta">{{ formatarPercentual(resumo.percentualTotalComprometido) }} comprometido</p>
     </article>
-    <article class="metas-kpi">
-      <span>Restante antes das despesas</span>
-      <strong>{{ formatarMoeda(resumo.valorRestanteAntesDespesas) | financialValue }}</strong>
-      <small>{{ formatarPercentual(resumo.percentualRestante) }} restante</small>
+    <article class="ym-card ym-kpi">
+      <h3 class="ym-kpi-label">Restante antes das despesas</h3>
+      <p class="ym-kpi-value">{{ formatarMoeda(resumo.valorRestanteAntesDespesas) | financialValue }}</p>
+      <p class="ym-kpi-meta">{{ formatarPercentual(resumo.percentualRestante) }} restante</p>
     </article>
-    <article class="metas-kpi">
-      <span>Despesas do mês</span>
-      <strong>{{ formatarMoeda(resumo.despesaTotal) | financialValue }}</strong>
-      <small *ngIf="resumo.despesaTotalReembolsada > 0">
+    <article class="ym-card ym-kpi">
+      <h3 class="ym-kpi-label">Despesas do mês</h3>
+      <p class="ym-kpi-value">{{ formatarMoeda(resumo.despesaTotal) | financialValue }}</p>
+      <p class="ym-kpi-meta" *ngIf="resumo.despesaTotalReembolsada > 0">
         Bruta {{ formatarMoeda(resumo.despesaTotalBruta) | financialValue }} · reembolsada {{ formatarMoeda(resumo.despesaTotalReembolsada) | financialValue }}
-      </small>
+      </p>
     </article>
-    <article class="metas-kpi metas-balance" [class.negative]="resumo.status === 'faltando'">
-      <span>{{ obterStatusTexto(resumo.status) }}</span>
-      <strong>{{ formatarMoeda(resumo.saldoFinal) | financialValue }}</strong>
-      <small *ngIf="resumo.valorFaltante > 0">Faltam {{ formatarMoeda(resumo.valorFaltante) | financialValue }}</small>
+    <article class="ym-card ym-kpi metas-balance" [class.negative]="resumo.status === 'faltando'">
+      <h3 class="ym-kpi-label">{{ obterStatusTexto(resumo.status) }}</h3>
+      <p class="ym-kpi-value">{{ formatarMoeda(resumo.saldoFinal) | financialValue }}</p>
+      <p class="ym-kpi-meta" *ngIf="resumo.valorFaltante > 0">Faltam {{ formatarMoeda(resumo.valorFaltante) | financialValue }}</p>
     </article>
   </section>
 

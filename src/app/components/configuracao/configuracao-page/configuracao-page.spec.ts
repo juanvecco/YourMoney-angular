@@ -5,12 +5,12 @@ import { FeedbackService } from '../../../services/feedback.service';
 import { ContaFinanceiraService } from '../../../services/conta';
 import { ConfiguracaoPageComponent } from './configuracao-page';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { provideHttpClient } from '@angular/common/http';
 
 describe('ConfiguracaoPageComponent', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient()] }));
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([])] }));
   it('saves, changes and clears goals from an undefined preference', async () => {
     const auth = {
       getExternalAccountLinkStatus: () => of({ googleAvailable: false, googleLinked: false }),
@@ -83,6 +83,7 @@ describe('ConfiguracaoPageComponent', () => {
     const fixture = TestBed.createComponent(ConfiguracaoPageComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     component.selecionarSecao('regras');
     component.buscaRegras = 'RECORRENCIA';
     fixture.detectChanges();
@@ -108,6 +109,13 @@ describe('ConfiguracaoPageComponent', () => {
     const fixture = TestBed.createComponent(ConfiguracaoPageComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('h1')).toHaveSize(1);
+    expect(fixture.nativeElement.querySelector('app-page-header h1').textContent).toBe('Configurações');
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.nativeElement.querySelector('button[aria-label="Abrir Categorias"]').click();
+    fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/configuracao', 'categoria']);
+    expect(fixture.nativeElement.querySelectorAll('h1')).toHaveSize(1);
+    expect(fixture.nativeElement.querySelector('app-page-header h1').textContent).toBe('Categorias');
     expect(Array.from(fixture.nativeElement.querySelectorAll('button')).some(
       (button: unknown) => (button as HTMLButtonElement).textContent?.includes('Nova categoria')
     )).toBeTrue();

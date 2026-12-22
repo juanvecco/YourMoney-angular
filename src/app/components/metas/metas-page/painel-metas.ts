@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { Component, DestroyRef, ElementRef, EventEmitter, Output, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +51,7 @@ export function montarPainel(grupos: GrupoObjetivoResumo[], hoje: Date) {
 @Component({
   standalone: true,
   selector: 'app-painel-metas',
-  imports: [FormsModule, RouterLink, FinancialValuePipe],
+  imports: [PageHeaderComponent, FormsModule, RouterLink, FinancialValuePipe],
   templateUrl: './painel-metas.html',
   styleUrl: './painel-metas.scss'
 })

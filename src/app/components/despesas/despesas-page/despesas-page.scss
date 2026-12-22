@@ -35,13 +35,6 @@
 .ym-review-button--done { color: var(--ym-primary); border-color: var(--ym-primary); }
 .ym-review-button:focus-visible { outline: 2px solid var(--ym-primary); outline-offset: 2px; }
 @media (max-width: 700px) {
-  .ym-kpi-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .ym-kpi-grid.three .ym-kpi { min-width: 0; min-height: 0; padding: 12px; }
-  .ym-kpi-grid.three .ym-kpi:first-child { grid-column: 1 / -1; }
-  .ym-kpi-grid.three .ym-kpi-icon { display: none; }
-  .ym-kpi-grid.three .ym-kpi-label { margin: 0 0 6px; font-size: 11px; letter-spacing: 0; }
-  .ym-kpi-grid.three .ym-kpi-value { font-size: clamp(1.1rem, 5vw, 1.45rem); overflow-wrap: anywhere; }
-  .ym-kpi-grid.three .ym-kpi-meta { margin-top: 4px; font-size: 11px; overflow-wrap: anywhere; }
 
   .ym-bill-reconcile { margin: 10px 0; padding: 14px; }
   .ym-bill-reconcile .ym-section-header { align-items: center; margin-bottom: 0; gap: 10px; }

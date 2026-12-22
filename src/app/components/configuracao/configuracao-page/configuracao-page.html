@@ -4,10 +4,11 @@
       <app-configuracao-overview [mostrarOpenFinance]="regraAtiva('openfinance.visivel')"
         (sectionSelect)="selecionarSecao($event)"></app-configuracao-overview>
     } @else {
-      <a class="settings-page-back" routerLink="/configuracao">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i>Todas as configurações
-      </a>
-      <app-page-header eyebrow="PREFERÊNCIAS" [heading]="tituloSecao" [description]="descricaoSecao"></app-page-header>
+      <app-page-header eyebrow="Preferências" [heading]="tituloSecao" [description]="descricaoSecao">
+        <a pageHeaderActions class="settings-page-back" routerLink="/configuracao">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>Todas as configurações
+        </a>
+      </app-page-header>
     }
 
     @if (secao !== 'visao-geral') {

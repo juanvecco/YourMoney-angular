@@ -1,3 +1,4 @@
+import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
@@ -7,7 +8,7 @@ type AtalhoConfiguracao = { secao: SecaoOverview; titulo: string; descricao: str
 @Component({
   selector: 'app-configuracao-overview',
   standalone: true,
-  imports: [CommonModule],
+  imports: [PageHeaderComponent, CommonModule],
   templateUrl: './configuracao-overview.html',
   styleUrl: './configuracao-overview.css',
 })

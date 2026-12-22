@@ -30,11 +30,9 @@
 .ym-nature-expense__copy strong { overflow-wrap: anywhere; }
 
 @media (max-width: 700px) {
-    .ym-dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .ym-dashboard-kpis .ym-kpi { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 12px; }
-    .ym-dashboard-kpis .ym-kpi-icon, .ym-dashboard-kpis .ym-kpi-meta { display: none; }
-    .ym-dashboard-kpis .ym-kpi-label { margin: 0 0 6px; font-size: 11px; letter-spacing: 0; }
-    .ym-dashboard-kpis .ym-kpi-value { font-size: clamp(1.05rem, 4.5vw, 1.45rem); overflow-wrap: anywhere; }
+    .ym-dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ym-dashboard-kpis .ym-kpi { display: flex; flex-direction: column; }
+    .ym-dashboard-kpis .ym-kpi-meta { display: none; }
     .ym-dashboard-kpis .ym-button { width: 100%; min-height: 36px; margin-top: auto; padding: 7px 4px; font-size: 11px; text-align: center; }
 }
 
@@ -132,31 +130,6 @@
 .ym-dashboard-grid .ym-expense-type-card .ym-metric-row {
     min-height: 58px;
     padding: 10px 4px;
-}
-
-.ym-dashboard-kpis {
-    gap: 10px;
-    margin-bottom: 8px;
-}
-
-.ym-dashboard-kpis .ym-kpi {
-    min-height: 128px;
-    padding: 8px 12px;
-}
-
-.ym-dashboard-kpis .ym-kpi-label {
-    margin: 0 30px 4px 0;
-    font-size: 11px;
-}
-
-.ym-dashboard-kpis .ym-kpi-value {
-    font-size: clamp(1.3rem, 1.55vw, 1.6rem);
-}
-
-.ym-dashboard-kpis .ym-kpi-meta {
-    margin-top: 3px;
-    font-size: 11px;
-    line-height: 1.2;
 }
 
 .ym-dashboard-kpis .ym-button {

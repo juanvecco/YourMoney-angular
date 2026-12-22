@@ -194,14 +194,6 @@ a {
 .ym-topbar:not(.ym-topbar--app) .ym-menu a[href="#como-funciona"]:hover,
 .ym-topbar:not(.ym-topbar--app) .ym-menu a[href="#seguranca"]:hover { color: var(--ym-primary); background: transparent; }
 
-.ym-page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 24px;
-}
-
 .ym-title-group {
   display: grid;
   gap: 6px;
@@ -281,12 +273,12 @@ a {
 .ym-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: 12px;
+  margin-bottom: 1rem;
 }
 
 .ym-kpi-grid.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
 
 .ym-card {
@@ -307,8 +299,8 @@ a {
 }
 
 .ym-kpi {
-  min-height: 148px;
-  padding: 20px;
+  min-height: 128px;
+  padding: 12px 14px;
 }
 
 .ym-kpi::before {
@@ -328,9 +320,9 @@ a {
 }
 
 .ym-kpi-label {
-  margin: 0 42px 14px 0;
+  margin: 0 32px 5px 0;
   color: var(--ym-subtle);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -345,7 +337,7 @@ a {
 }
 
 .ym-kpi-meta {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   color: var(--ym-subtle);
   font-size: 12px;
 }
@@ -630,11 +622,6 @@ a {
   .ym-kpi-grid.three,
   .ym-grid {
     grid-template-columns: 1fr;
-  }
-
-  .ym-page-header {
-    align-items: flex-start;
-    flex-direction: column;
   }
 }
 
