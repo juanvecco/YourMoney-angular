@@ -42,6 +42,9 @@ for (const form of [
 test('marks only the active goal definition and preserves optional objectives', async ({ page, mockApi, authenticateAs, userA }) => {
   await mockApi();
   await authenticateAs(userA);
+  await page.route('**/regras-negocio', route => route.fulfill({ json:
+    ['metas.mensais', 'investimentos.objetivos'].map(codigo => ({ codigo, efetiva: true }))
+  }));
   await page.goto('/metas');
   const form = page.locator('form').filter({ has: page.getByLabel('Definir meta por') });
   await expect(form.getByText('Campos com * são obrigatórios.')).toBeVisible();

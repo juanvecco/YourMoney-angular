@@ -1,0 +1,53 @@
+<div class="filtros" role="group" aria-label="Filtros da carteira">
+  <h2 class="ym-section-title" id="tituloCarteira" aria-live="polite">
+    {{ titulo() }}
+    <span class="ym-chip">{{ quantidade() }}</span>
+  </h2>
+  <div class="ym-investment-search">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" aria-label="Buscar investimentos" [ngModel]="busca()" (ngModelChange)="busca.set($event)"
+      placeholder="Buscar investimento" autocomplete="off">
+    @if (busca()) {
+      <button type="button" (click)="busca.set('')" aria-label="Limpar busca de investimentos">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+  @if (grupos()) {
+    <div class="filtro-objetivo" [class.ativo]="grupo() !== 'todos'">
+      <i class="bi bi-sliders" aria-hidden="true"></i>
+      <select id="filtroObjetivo" class="form-select" aria-label="Objetivo financeiro"
+        [ngModel]="grupo()" (ngModelChange)="filtrar.emit($event)">
+        <option value="todos">Todos os objetivos</option>
+        <option value="semGrupo">Sem objetivos</option>
+        @for (grupo of grupos(); track grupo.id) {
+          <option [value]="grupo.id">{{ nomeGrupoObjetivo(grupo) }}</option>
+        }
+      </select>
+    </div>
+  }
+</div>
+@if (grupo() !== 'todos' || tipo() !== 'todos' || busca().trim()) {
+  <div class="resultado">
+    @if (totalFiltrado() !== null) {
+      <div class="total-filtrado">
+        <h3 class="visually-hidden">Total filtrado</h3>
+        @if (tipo() !== 'todos') {
+          <span>{{ nomeTipo }} · </span>
+        }
+        @if (grupo() !== 'todos') {
+          <span>{{ nomeFiltroObjetivo }} · </span>
+        }
+        {{ quantidadeFiltrada() }} {{ quantidadeFiltrada() === 1 ? 'ativo' : 'ativos' }} ·
+        <strong>{{ totalFiltrado() | financialValue }}</strong>
+        @if (grupo() !== 'todos' && grupo() !== 'semGrupo') {
+          <small>Somente a parcela destinada ao objetivo selecionado.</small>
+        }
+      </div>
+    }
+    @if (busca().trim()) {
+      <span>A busca altera apenas a lista de investimentos.</span>
+    }
+    <button type="button" (click)="limpar.emit()">Limpar filtros</button>
+  </div>
+}

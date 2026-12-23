@@ -1,0 +1,70 @@
+<section class="ym-card" aria-label="Resumo da carteira completa">
+  <h2><i class="bi bi-wallet2" aria-hidden="true"></i>Total investido</h2>
+  <div class="periodo" role="group" aria-label="Histórico do saldo">
+    @for (meses of [6, 12]; track meses) {
+      <button type="button" [attr.aria-pressed]="periodo() === meses" [attr.aria-label]="meses + ' meses'"
+        (click)="periodo.set(meses)">{{ meses }}M</button>
+    }
+  </div>
+  <strong class="total">{{ total | financialValue }}</strong>
+  @if (oculto()) {
+    <p role="status">Valores ocultos</p>
+  } @else if (estado() === 'erro') {
+    <p role="alert">Não foi possível carregar o histórico.</p>
+    <button type="button" class="ym-button secondary" (click)="carregar()">Tentar novamente</button>
+  } @else if (estado() === 'carregando') {
+    <p role="status">Consultando o histórico…</p>
+  } @else if (grafico(); as dados) {
+    <p aria-live="polite">
+      @if (dados.variacao !== null) {
+        <strong [class.positivo]="dados.variacao > 0" [class.negativo]="dados.variacao < 0">
+          <i class="bi" [class.bi-graph-up-arrow]="dados.variacao > 0"
+            [class.bi-graph-down-arrow]="dados.variacao < 0" aria-hidden="true"></i>
+          {{ dados.variacao > 0 ? '+' : '' }}{{ dados.variacao | financialValue }}
+        </strong> de variação no mês
+      } @else if (dados.quantidade === 1) {
+        Primeiro saldo registrado neste período.
+      } @else {
+        Sem registro no mês anterior.
+      }
+    </p>
+    <div class="historico" role="group" [attr.aria-label]="'Último saldo registrado em cada um dos últimos ' + periodo() + ' meses'">
+      <div class="grafico">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="evolucao-carteira-gradiente" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="currentColor" stop-opacity=".23" />
+              <stop offset="1" stop-color="currentColor" stop-opacity=".015" />
+            </linearGradient>
+          </defs>
+          <path d="M0 12H100 M0 51H100 M0 90H100" stroke="var(--ym-border)" stroke-dasharray="3 4"
+            fill="none" vector-effect="non-scaling-stroke" />
+          <path [attr.d]="dados.area" fill="url(#evolucao-carteira-gradiente)" />
+          <path [attr.d]="dados.linha" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        </svg>
+        @for (ponto of dados.pontos; track ponto.chave) {
+          @if (ponto.total !== undefined) {
+            <button #marcador type="button" [class.ultimo]="$last" (click)="marcador.focus()"
+              [style.left.%]="ponto.x" [style.--altura]="ponto.y + '%'"
+              [style.width.%]="100 / (periodo() - 1)"
+              [attr.aria-label]="ponto.rotulo + ' ' + ponto.ano + ' · ' + (ponto.total | financialValue)">
+              <span [class.inicio]="ponto.x < 35" [class.fim]="ponto.x > 65">
+                {{ ponto.rotulo }} {{ ponto.ano }} · {{ ponto.total | financialValue }}
+              </span>
+            </button>
+          }
+        }
+      </div>
+      <div class="eixo" aria-hidden="true">
+        @for (ponto of dados.pontos; track ponto.chave) {
+          @if (ponto.mostrarRotulo) {
+            <span [style.left.%]="ponto.x">{{ ponto.rotulo }}</span>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <p role="status">Ainda não há saldos registrados.</p>
+  }
+</section>

@@ -1,0 +1,81 @@
+@if (linhas().length) {
+  <div class="linha cabecalho" aria-hidden="true">
+    <span>Investimento</span>
+    <span class="tipo">Tipo</span>
+    @if (objetivos()) { <span class="ym-organization-chips">Objetivo</span> }
+    <span class="saldo">Saldo atual</span>
+  </div>
+}
+@for (linha of linhas(); track linha.ativo.id) {
+  @let ativo = linha.ativo;
+  @let aberto = expandido() === ativo.id;
+  <article class="ym-list-item" [style.--cor]="linha.tipo.cor">
+    <button class="linha" type="button" [attr.aria-expanded]="aberto"
+      [attr.aria-controls]="aberto ? 'detalhes-ativo-' + $index : null"
+      (click)="expandido.set(aberto ? null : ativo.id)">
+      <span class="nome">
+        <i class="bi {{ linha.tipo.icone }}" aria-hidden="true"></i>
+        <span>
+          <span class="visually-hidden">Detalhes de </span>{{ ativo.nome }}
+          <small class="produto">{{ ativo.tipo }}</small>
+          <small class="tipo-compacto">{{ linha.tipo.rotulo }}</small>
+        </span>
+      </span>
+      <span class="tipo">{{ linha.tipo.rotulo }}</span>
+      @if (objetivos()) {
+        <span class="ym-organization-chips">
+          {{ linha.objetivo }}
+          @if (linha.destinos) { <small>{{ linha.destinos }}</small> }
+        </span>
+      }
+      <span class="saldo">{{ ativo.valorAtual | financialValue }}</span>
+      <i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+
+    @if (aberto) {
+      <div class="detalhes" [id]="'detalhes-ativo-' + $index">
+        <dl>
+          <div><dt>Produto ou modalidade</dt><dd>{{ ativo.tipo }}</dd></div>
+          <div><dt>Data do investimento</dt><dd>{{ (ativo.dataInvestimento.slice(0, 10) | date:'dd/MM/yyyy') || 'Não informada' }}</dd></div>
+          @if (!oculto() && total() > 0) {
+            <div><dt>Participação na carteira</dt><dd>{{ ativo.valorAtual / total() * 100 | number:'1.0-1' }}%</dd></div>
+          }
+          @if (ativo.codigoAtivo) { <div><dt>Código</dt><dd>{{ ativo.codigoAtivo }}</dd></div> }
+          @if (ativo.isin) { <div><dt>ISIN</dt><dd>{{ ativo.isin }}</dd></div> }
+          @if (ativo.precoUnitarioAtual != null) {
+            <div><dt>Cotação unitária atual</dt><dd>{{ ativo.precoUnitarioAtual | financialValue }}</dd></div>
+          }
+          @if (ativo.descricao && ativo.descricao !== ativo.nome && ativo.descricao !== ativo.tipo) {
+            <div><dt>Descrição</dt><dd>{{ ativo.descricao }}</dd></div>
+          }
+        </dl>
+        @if (objetivos()) {
+          <div class="alocacoes">
+            @for (item of linha.alocacoes; track $index) {
+              <span>
+                <i class="bi bi-bullseye" aria-hidden="true"></i>
+                {{ item.nomeObjetivo || 'Objetivo' }}{{ item.destino ? ' · ' + item.destino : '' }}
+                · {{ item.valorAlocado | financialValue }}
+              </span>
+            } @empty { <span>Sem objetivos</span> }
+          </div>
+        }
+        @if (rendaSalarial() && ativo.reservaAssociada; as reserva) {
+          <div>
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
+            {{ reserva.descricao }} · {{ reserva.contaDescricao }}
+            @if (!reserva.elegivelParaNovaAssociacao) { <strong>Indisponível</strong> }
+          </div>
+        }
+        <div class="acoes">
+          <button type="button" aria-label="Editar investimento" (click)="editar.emit(ativo)">
+            <i class="bi bi-pencil" aria-hidden="true"></i>Editar
+          </button>
+          <button type="button" aria-label="Excluir investimento" (click)="excluir.emit(ativo.id)">
+            <i class="bi bi-trash" aria-hidden="true"></i>Excluir
+          </button>
+        </div>
+      </div>
+    }
+  </article>
+}

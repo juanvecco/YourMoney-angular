@@ -8,27 +8,17 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.grade, .total {
+.grade {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
   gap: 1rem;
 }
-.total, article, aside {
+article, aside {
   padding: clamp(1rem, 2vw, 2rem);
   border-radius: 1.4rem;
   border: 1px solid var(--ym-border-strong);
   background: var(--ym-surface);
   min-width: 0;
-}
-.total {
-  background: #102c4a;
-  color: white;
-  align-items: center;
-  font-size: 1.25rem;
-  strong { display: block; color: white; font-size: clamp(1.65rem, 3vw, 2.75rem); }
-  span { color: #d7e9ff; font-size: 1.05rem; }
-  div + div { border-inline-start: 3px solid #60dec9; padding-inline-start: 1rem; }
-  div + div strong { font-size: clamp(1.5rem, 2.5vw, 2.2rem); }
 }
 article {
   --destaque: var(--ym-success);
@@ -46,27 +36,9 @@ h3 { display: flex; gap: .8rem; align-items: center; }
   background: color-mix(in srgb, var(--destaque) 10%, var(--ym-surface));
 }
 .saldo { display: block; font-size: clamp(1.65rem, 2.5vw, 2.25rem); margin-block: .6rem; }
-.regua, .faixa { display: flex; height: 1.1rem; gap: 3px; margin: .7rem 0 1rem; }
+.regua { display: flex; height: 1.1rem; gap: 3px; margin: .7rem 0 1rem; }
 .regua span { flex: 1; background: var(--ym-surface-interactive); border: 1px solid var(--ym-border-strong); border-radius: .25rem; }
 .regua .cheio { background: var(--destaque); border-color: transparent; }
-.faixa { border-radius: 1rem; overflow: hidden; gap: 1px; }
-.linha {
-  display: flex;
-  justify-content: space-between;
-  gap: .3rem .75rem;
-  flex-wrap: wrap;
-  padding: .55rem 0;
-  border-bottom: 1px solid var(--ym-border);
-  i { display: inline-block; width: .8rem; height: .8rem; margin-right: .55rem; border-radius: 50%; }
-}
-.barras {
-  display: flex;
-  height: 9rem;
-  gap: .35rem;
-  margin-bottom: 1rem;
-  div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
-  span { background: var(--ym-primary); border-radius: .4rem .4rem 0 0; }
-}
 aside { background: var(--ym-surface-strong); border-left: .35rem solid var(--ym-primary); }
 aside b, label { display: block; }
 button, input { font: inherit; min-height: 3.1rem; }

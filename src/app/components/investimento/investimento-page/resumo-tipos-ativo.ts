@@ -1,92 +1,113 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
-import { SubtotalTipoAtivoInvestimento } from '../../../models/investimento.model';
+import { FormsModule } from '@angular/forms';
+import { SubtotalTipoAtivoInvestimento, TIPOS_ATIVO } from '../../../models/investimento.model';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
 import { FinancialVisibilityService } from '../../../services/financial-visibility.service';
 import { FiltroTipoAtivo, visualTipoAtivo } from './tipo-ativo';
 
 @Component({
   selector: 'app-resumo-tipos-ativo',
-  imports: [DecimalPipe, FinancialValuePipe],
+  imports: [DecimalPipe, FinancialValuePipe, FormsModule],
   template: `
-    <section class="ym-card ym-card-pad" aria-labelledby="tituloTiposAtivo">
-      <h2 class="ym-section-title" id="tituloTiposAtivo">Carteira por tipo</h2>
-      <strong class="total">{{ total() | financialValue }}</strong>
-      @if (!oculto() && tipos().length > 1 && total() > 0) {
-        <div class="barra" aria-hidden="true">
-          @for (tipo of tipos(); track tipo.chave) {
-            <span [style.flex-grow]="tipo.valorAtual" [style.background]="tipo.cor"></span>
-          }
-        </div>
-      }
-      <div class="atalhos">
-        <small>Selecione para filtrar</small>
+    <section class="ym-card" aria-label="Carteira por tipo">
+      <header>
+        <h2 class="ym-section-title">Por tipo de ativo</h2>
+        <span class="visually-hidden">Total {{ total() | financialValue }}</span>
         @if (filtro() !== 'todos') {
           <button type="button" (click)="filtrar.emit('todos')">Ver todos</button>
         }
-      </div>
+        <label class="seletor" [class.ativo]="filtro() !== 'todos'">
+          @if (filtro() === 'todos') { <span>Selecione para filtrar</span> }
+          <i aria-hidden="true" class="bi bi-chevron-down"></i>
+          <select id="filtroTipoAtivo" aria-label="Tipo de ativo" [ngModel]="filtro()" (ngModelChange)="filtrar.emit($event)">
+            <option value="todos">Todos os tipos</option>
+            <option value="naoClassificado">Não classificado</option>
+            @for (tipo of opcoes; track tipo.codigo) {
+              <option [value]="tipo.codigo">{{ tipo.nome }}</option>
+            }
+          </select>
+        </label>
+      </header>
+      @if (!oculto() && tipos().length && total() > 0) {
+        <div class="barra" aria-hidden="true">
+          @for (tipo of tipos(); track tipo.chave) {
+            @if (tipo.valorAtual > 0) {
+              <span [style.flex-grow]="tipo.valorAtual" [style.background]="tipo.cor"></span>
+            }
+          }
+        </div>
+      }
       <div class="tipos">
         @for (tipo of tipos(); track tipo.chave) {
           @let ativo = filtro() === tipo.chave;
           <button type="button" class="tipo" [style.--cor]="tipo.cor" [attr.aria-pressed]="ativo"
             [attr.aria-label]="'Filtrar por ' + tipo.rotulo" [attr.aria-describedby]="'saldo-' + tipo.chave"
             (click)="filtrar.emit(ativo ? 'todos' : tipo.chave)">
-            <i class="bi {{ tipo.icone }}" aria-hidden="true">
-              @if (ativo) { <i class="bi bi-check-circle-fill"></i> }
-            </i>
-            <span [id]="'saldo-' + tipo.chave">
-              <b>{{ tipo.rotulo }}</b>
-              <small>{{ tipo.quantidadeInvestimentos }} {{ tipo.quantidadeInvestimentos === 1 ? 'ativo' : 'ativos' }}</small>
-              <strong>{{ tipo.valorAtual | financialValue }}</strong>
-              @if (!oculto() && total() > 0) {
-                <small>{{ tipo.percentual | number:'1.0-1' }}%</small>
-              }
-            </span>
+            <span class="rotulo"><i class="bi {{ ativo ? 'bi-check-lg' : tipo.icone }}" aria-hidden="true"></i>{{ tipo.rotulo }}</span>
+            <strong [id]="'saldo-' + tipo.chave">{{ tipo.valorAtual | financialValue }}</strong>
+            @if (!oculto() && total() > 0) {
+              <small>{{ tipo.percentual | number:'1.0-1' }}%</small>
+            }
           </button>
         }
       </div>
-      @if (tipos().length === 1 && tipos()[0].tipoAtivo === null) {
+      @if (!tipos().length) {
+        <p>A distribuição aparece após o primeiro cadastro.</p>
+      } @else if (tipos().length === 1 && tipos()[0].tipoAtivo === null) {
         <p>Edite um investimento para indicar o tipo de ativo.</p>
       }
     </section>
   `,
   styles: `
     :host { display: block; container-type: inline-size; }
-    .total { display: block; font-size: 1.45rem; margin-top: .3rem; overflow-wrap: anywhere; }
-    .barra { display: flex; height: .55rem; border-radius: 1rem; overflow: hidden; gap: 3px; margin-top: .75rem; }
+    section { height: 100%; padding: 14px 18px; display: flex; flex-direction: column; gap: .65rem; }
+    header, .rotulo, .seletor { display: flex; align-items: center; }
+    header { flex-wrap: wrap; gap: 0 .45rem; }
+    h2 { margin-right: auto; font-size: 1.05rem; }
+    .seletor { position: relative; gap: .3rem; min-height: 32px; color: var(--ym-muted); font-size: .76rem; }
+    .seletor.ativo { min-width: 24px; justify-content: center; color: var(--ym-primary); }
+    select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    button { border: 0; background: none; color: var(--ym-primary); font-weight: 600; font-size: .8rem; padding: 0; }
+    button:focus-visible, .seletor:focus-within { outline: 2px solid var(--ym-focus); outline-offset: 1px; }
+    .barra { display: flex; height: .6rem; border-radius: 1rem; overflow: hidden; gap: 3px; }
     .barra span { flex-basis: 0; }
-    .atalhos { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; margin: .65rem 0 .35rem; }
-    small, p { color: var(--ym-muted); font-size: .8rem; }
-    p { margin: .5rem 0 0; }
-    button { border: 0; background: none; color: var(--ym-primary); font-weight: 600; font-size: .82rem; padding: 0; }
-    button:focus-visible { outline: 2px solid var(--ym-focus); outline-offset: 1px; }
-    .tipos { display: grid; gap: .2rem .9rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
+    .tipos { display: grid; flex: 1; margin: 0 -.4rem; }
     .tipo {
-      display: flex; align-items: center; gap: .55rem; border-radius: var(--ym-radius-sm);
-      text-align: left; padding: .6rem .4rem; color: var(--ym-text); font-size: .875rem; font-weight: 400;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 .5rem; align-items: center;
+      text-align: left; color: var(--ym-text); border-radius: .6rem; min-height: 40px; padding: .25rem .4rem;
+      font-size: .84rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; font-weight: 500;
     }
     .tipo:hover, .tipo[aria-pressed=true] { background: color-mix(in srgb, var(--cor) 9%, var(--ym-surface)); }
     .tipo[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--cor); }
-    .tipo span { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 .35rem; overflow-wrap: anywhere; }
-    .tipo small:first-of-type { grid-row: 2; }
-    .tipo strong, .tipo small:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
-    .tipo i { color: var(--cor); }
-    .tipo > i {
-      display: grid; position: relative; place-items: center; flex: 0 0 2rem; height: 2rem; font-size: 1.05rem;
-      border-radius: .6rem; background: color-mix(in srgb, var(--cor) 12%, var(--ym-surface));
+    .rotulo { gap: .55rem; }
+    .rotulo i {
+      display: grid; place-items: center; flex: 0 0 1.9rem; height: 1.9rem; font-size: 1rem; color: var(--cor);
+      border-radius: .6rem; background: color-mix(in srgb, var(--cor) 11%, var(--ym-surface));
     }
-    .bi-check-circle-fill {
-      position: absolute; bottom: -.25rem; right: -.25rem; border-radius: 50%;
-      background: var(--ym-surface); font-size: .8rem; line-height: 1;
+    small, p { color: var(--ym-muted); font-size: .77rem; }
+    small { text-align: right; min-width: 3rem; }
+    p { margin: 0; }
+    @media (max-width: 767px) {
+      section { padding: 10px 14px 14px; gap: .45rem; }
+      .tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tipo { grid-template-columns: minmax(0, 1fr) auto; font-size: .76rem; gap: 0 .25rem; min-height: 46px; }
+      .tipo strong { grid-column: 1 / -1; grid-row: 2; font-size: .83rem; }
+      .rotulo { gap: .3rem; }
+      .rotulo i { flex-basis: .45rem; height: .45rem; background: var(--cor); font-size: 0; }
+      [aria-pressed=true] i { font-size: .7rem; height: auto; background: none; }
+      small { min-width: 0; }
     }
     @container (max-width: 325px) {
-      .tipo strong { text-align: left; }
-      .tipo small:first-of-type { grid-row: auto; text-align: right; }
-      .tipo { font-size: .82rem; }
+      .seletor span { display: none; }
+      .seletor { min-width: 28px; justify-content: center; }
+      .tipo { grid-template-columns: minmax(0, 1fr) auto; }
+      .tipo strong { grid-column: 1 / -1; grid-row: 2; }
     }
   `
 })
 export class ResumoTiposAtivoComponent {
+  readonly opcoes = TIPOS_ATIVO;
   readonly distribuicao = input.required<(SubtotalTipoAtivoInvestimento & { percentual: number })[]>();
   readonly total = input.required<number>();
   readonly filtro = input.required<FiltroTipoAtivo>();
@@ -94,5 +115,5 @@ export class ResumoTiposAtivoComponent {
   readonly oculto = inject(FinancialVisibilityService).valuesHidden;
   readonly tipos = computed(() => this.distribuicao().map(item => ({
     ...item, ...visualTipoAtivo(item.tipoAtivo), chave: item.tipoAtivo ?? 'naoClassificado' as const
-  })));
+  })).sort((a, b) => b.valorAtual - a.valorAtual));
 }

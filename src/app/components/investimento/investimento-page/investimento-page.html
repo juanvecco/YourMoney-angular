@@ -1,27 +1,65 @@
 <div class="ym-shell">
   <div class="ym-container">
     <app-page-header [eyebrow]="secao?.caminho ? 'Investimentos' : 'Patrimônio'" [heading]="secao?.caminho ? secao!.nome : 'Investimentos'"
-      description="Acompanhe seus investimentos e organize o patrimônio do seu jeito.">
-        <a *ngIf="secao?.caminho !== 'carteira'" pageHeaderActions class="ym-button secondary" routerLink="/investimento/carteira">Ver investimentos</a>
+      [description]="exibeCarteira && regraAtiva('investimentos.objetivos') ? 'Acompanhe sua carteira e o progresso dos seus objetivos.' : 'Acompanhe seus investimentos e organize o patrimônio do seu jeito.'">
+        <a *ngIf="!exibeCarteira" pageHeaderActions class="ym-button secondary" routerLink="/investimento/carteira">Ver investimentos</a>
         <button pageHeaderActions class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">
           <i class="bi bi-plus-lg"></i>Novo investimento
         </button>
-        <button *ngIf="regraAtiva('investimentos.objetivos')" pageHeaderActions class="ym-button secondary" type="button" (click)="abrirGerenciadorObjetivos()">
+        <button *ngIf="!exibeCarteira && regraAtiva('investimentos.objetivos')" pageHeaderActions class="ym-button secondary" type="button" (click)="abrirGerenciadorObjetivos()">
           <i class="bi bi-bullseye"></i>Gerenciar objetivos
         </button>
     </app-page-header>
-    <app-view-state [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
+    <app-view-state *ngIf="!exibeCarteira || (estadoCompartilhado !== 'emptyPeriod' && estadoCompartilhado !== 'emptyFilter')" [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
       [retryAvailable]="estadoCompartilhado === 'loadError' || estadoCompartilhado === 'stale'" (retry)="carregarInvestimentos()"></app-view-state>
 
-    <app-painel-investimentos *ngIf="(!secao?.caminho || secao?.caminho === 'reserva') && consultaCarteira as consulta"
-      [somenteReserva]="secao?.caminho === 'reserva'" [consulta]="consulta"
-      [total]="totalInvestimentos" [distribuicao]="distribuicaoCarteira"
-      [objetivos]="regraAtiva('investimentos.objetivos') ? objetivosResumo : []"></app-painel-investimentos>
+    @if (exibeCarteira && consultaCarteira) {
+      @let visiveis = investimentosVisiveis;
+      @let comObjetivos = regraAtiva('investimentos.objetivos');
+      <div class="visao-investimentos">
+        <div class="resumo-carteira">
+          <app-evolucao-carteira [total]="totalInvestimentos" />
+          <app-resumo-tipos-ativo [distribuicao]="distribuicaoPorTipoAtivo" [total]="totalInvestimentos"
+            [filtro]="filtroTipo" (filtrar)="filtrarPorTipo($event)" />
+        </div>
+
+        <section #carteira class="ym-card carteira" aria-labelledby="tituloCarteira">
+          <app-filtros-carteira [titulo]="secao?.caminho ? 'Investimentos' : 'Minha carteira'"
+            [quantidade]="visiveis.length" [(busca)]="buscaInvestimentos" [grupos]="comObjetivos ? gruposAtivos : null"
+            [grupo]="filtroGrupo" [tipo]="filtroTipo" [quantidadeFiltrada]="investimentos.length"
+            [totalFiltrado]="filtrosAtivos && (estadoCarregamento === 'loadedWithData' || estadoCarregamento === 'emptyFilter') ? totalFiltrado : null"
+            (filtrar)="filtrarPorGrupo($event)" (limpar)="limparFiltros()" />
+          @if (estadoCarregamento === 'loadedWithData' && visiveis.length) {
+            <app-lista-ativos [itens]="visiveis" [objetivos]="comObjetivos"
+              [rendaSalarial]="regraAtiva('investimentos.renda-salarial')" [total]="totalInvestimentos"
+              (editar)="abrirModalEditar($event)" (excluir)="deletarInvestimento($event)" />
+          } @else if (estadoCarregamento === 'loadedWithData' || estadoCarregamento === 'emptyFilter' || estadoCarregamento === 'emptyPeriod') {
+            <p role="status">{{ estadoCarregamento === 'loadedWithData' ? 'Nenhum investimento corresponde à busca.' : mensagemEstado }}</p>
+          }
+        </section>
+
+        @if (comObjetivos) {
+          <app-resumo-objetivos [objetivos]="objetivosResumo" [grupo]="filtroGrupo"
+            (gerenciar)="abrirGerenciadorObjetivos()" (filtrar)="filtrarPorGrupo($event); carteira.scrollIntoView({ block: 'start' })" />
+          @if (subtotaisPorGrupo.length && estadoCarregamento === 'loadedWithData') {
+            <details>
+              <summary>Ver distribuição por objetivo</summary>
+              <app-subtotais-investimentos [grupos]="subtotaisPorGrupo" [filtrado]="filtrosAtivos"
+                [tipos]="filtroGrupo !== 'todos' ? subtotaisPorTipoAtivo : []" />
+            </details>
+          }
+        }
+      </div>
+    }
+
+    @if (secao?.caminho === 'reserva' && consultaCarteira) {
+      <app-painel-investimentos [objetivos]="regraAtiva('investimentos.objetivos') ? objetivosResumo : []" />
+    }
 
     @if (secao?.caminho === 'objetivos' && !objetivosResumo.length && consultaCarteira) {
       <p class="ym-card ym-card-pad">Use “Gerenciar objetivos” para criar um objetivo ou revisar os existentes.</p>
     }
-    <section class="ym-objective-summary" *ngIf="regraAtiva('investimentos.objetivos') && objetivosResumo.length && (!secao?.caminho || secao?.caminho === 'objetivos')" aria-labelledby="objetivosResumoTitulo">
+    <section class="ym-objective-summary" *ngIf="regraAtiva('investimentos.objetivos') && objetivosResumo.length && secao?.caminho === 'objetivos'" aria-labelledby="objetivosResumoTitulo">
       <div class="ym-section-header"><div><h2 class="ym-section-title" id="objetivosResumoTitulo">Progresso dos objetivos</h2><p class="ym-subtitle">Patrimônio atual e cumprimento do valor planejado no mês, sem duplicar saldos.</p></div></div>
       <div class="ym-objective-summary__grid">
         <article class="ym-card ym-objective-card" *ngFor="let objetivo of objetivosPrincipais(); let primeiro = first">
@@ -76,7 +114,7 @@
       </div>
     </section>
 
-    <section *ngIf="(!secao?.caminho || secao?.caminho === 'carteira') && regraAtiva('investimentos.ativos-openfinance')" class="ym-card ym-card-pad ym-openfinance-investments" aria-labelledby="openFinanceInvestimentosTitulo">
+    <section *ngIf="exibeCarteira && regraAtiva('investimentos.ativos-openfinance')" class="ym-card ym-card-pad ym-openfinance-investments" aria-labelledby="openFinanceInvestimentosTitulo">
       <div class="ym-openfinance-investments__header">
         <div>
           <h2 class="ym-section-title" id="openFinanceInvestimentosTitulo">Ativos de investimento Open Finance</h2>
@@ -170,7 +208,7 @@
       </div>
     </section>
 
-    <section class="ym-reserve-section" *ngIf="(!secao?.caminho || secao?.caminho === 'reserva') && regraAtiva('investimentos.renda-salarial') && reservas.length">
+    <section class="ym-reserve-section" *ngIf="secao?.caminho === 'reserva' && regraAtiva('investimentos.renda-salarial') && reservas.length">
       <div class="ym-section-header"><h2 class="ym-section-title">Reservas por renda</h2></div>
       <div class="ym-reserve-grid">
         <article class="ym-card ym-card-pad ym-reserve-card" *ngFor="let reserva of reservas">
@@ -190,111 +228,6 @@
       </div>
     </section>
 
-    <section class="ym-grid carteira" *ngIf="!secao?.caminho || secao?.caminho === 'carteira'">
-      @let visiveis = investimentosVisiveis;
-      <div class="ym-stack">
-        <section class="ym-card ym-card-pad">
-          <div class="ym-section-header">
-            <h2 class="ym-section-title" aria-live="polite">
-              {{ filtrosAtivos || temBuscaInvestimentos ? 'Resultado filtrado' : 'Carteira completa' }}
-              <span *ngIf="estadoCarregamento === 'loadedWithData'" class="ym-chip">{{ visiveis.length }}</span>
-            </h2>
-            <button *ngIf="filtrosAtivos || temBuscaInvestimentos" class="ym-button secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
-            <button *ngIf="!secao?.caminho && !filtrosAtivos && !temBuscaInvestimentos" class="ym-button primary accent-investment"
-              type="button" (click)="abrirModalInvestimento()"><i class="bi bi-plus-lg"></i>Novo investimento</button>
-          </div>
-
-          <section class="ym-investment-filters" aria-label="Filtros da carteira">
-            <div class="ym-investment-search">
-              <i class="bi bi-search" aria-hidden="true"></i>
-              <input type="search" aria-label="Buscar investimentos" [(ngModel)]="buscaInvestimentos"
-                placeholder="Buscar na carteira" autocomplete="off">
-              <button *ngIf="buscaInvestimentos" type="button" (click)="buscaInvestimentos = ''" aria-label="Limpar busca de investimentos">
-                <i class="bi bi-x-lg" aria-hidden="true"></i>
-              </button>
-            </div>
-            <div class="ym-filter-grid">
-              <div *ngIf="regraAtiva('investimentos.objetivos')"><label for="filtroObjetivo">Objetivo financeiro</label><select id="filtroObjetivo" class="form-select" [(ngModel)]="filtroGrupo" (ngModelChange)="aplicarFiltros()"><option value="todos">Todos os objetivos</option><option value="semGrupo">Sem grupo</option><option *ngFor="let grupo of gruposAtivos" [value]="grupo.id">{{ nomeGrupoObjetivo(grupo) }}</option></select></div>
-              <div>
-                <label for="filtroTipoAtivo">Tipo de ativo</label>
-                <select id="filtroTipoAtivo" class="form-select" [ngModel]="filtroTipo" (ngModelChange)="filtrarPorTipo($event)">
-                  <option value="todos">Todos os tipos</option>
-                  <option value="naoClassificado">Não classificado</option>
-                  <option *ngFor="let tipo of tiposAtivo" [value]="tipo.codigo">{{ tipo.nome }}</option>
-                </select>
-              </div>
-            </div>
-            @if (filtrosAtivos && (estadoCarregamento === 'loadedWithData' || estadoCarregamento === 'emptyFilter')) {
-              <div class="total-filtrado">
-                <h2 class="ym-section-title">Total filtrado</h2>
-                <strong>{{ totalFiltrado | financialValue }}</strong>
-                @if (filtroGrupo !== 'todos' && filtroGrupo !== 'semGrupo') {
-                  <small>Somente a parcela destinada ao objetivo selecionado.</small>
-                }
-              </div>
-            }
-            <small *ngIf="temBuscaInvestimentos">A busca altera apenas a lista de investimentos.</small>
-          </section>
-
-          <div class="ym-list" *ngIf="estadoCarregamento === 'loadedWithData'">
-            <article *ngFor="let investimento of visiveis" class="ym-list-item">
-              <div class="ym-list-main">
-                @let tipo = visualTipoAtivo(investimento.tipoAtivo);
-                <div class="titulo-ativo">
-                  <h3 class="ym-list-title">{{ investimento.nome }}</h3>
-                  <span class="ym-chip" [style.--cor]="tipo.cor" [title]="rotuloTipoAtivo(investimento.tipoAtivo)">
-                    <i class="bi {{ tipo.icone }}" aria-hidden="true"></i>{{ tipo.rotulo }}
-                  </span>
-                </div>
-                <div class="ym-list-meta">
-                  <span>{{ investimento.tipo }}</span>
-                  <span><i class="bi bi-calendar3"></i> {{ formatarDataCivil(investimento.dataInvestimento) }}</span>
-                  <span *ngIf="investimento.codigoAtivo">Código: {{ investimento.codigoAtivo }}</span>
-                  <span *ngIf="investimento.isin">ISIN: {{ investimento.isin }}</span>
-                  <span *ngIf="investimento.precoUnitarioAtual != null">Cotação unitária atual: {{ formatarMoeda(investimento.precoUnitarioAtual) | financialValue }}</span>
-                </div>
-                <div class="ym-organization-chips" *ngIf="regraAtiva('investimentos.objetivos')">
-                  <span *ngFor="let alocacao of alocacoesInvestimento(investimento)" class="ym-badge">
-                    <i class="bi bi-bullseye" aria-hidden="true"></i>{{ alocacao.nomeObjetivo || 'Objetivo' }}{{ alocacao.destino ? ' · ' + alocacao.destino : '' }} · {{ alocacao.valorAlocado | financialValue }}
-                  </span>
-                  <span *ngIf="!alocacoesInvestimento(investimento).length" class="ym-badge"><i class="bi bi-bullseye"></i>Sem objetivos</span>
-                </div>
-                <p class="ym-association" *ngIf="regraAtiva('investimentos.renda-salarial') && investimento.reservaAssociada">
-                  <i class="bi bi-shield-check"></i>{{ investimento.reservaAssociada.descricao }} · {{ investimento.reservaAssociada.contaDescricao }}
-                  <span class="ym-badge unavailable" *ngIf="!investimento.reservaAssociada.elegivelParaNovaAssociacao">Indisponível</span>
-                </p>
-              </div>
-              <div class="ym-list-actions accent-investment">
-                <span class="ym-amount">{{ investimento.valorAtual | financialValue }}</span>
-                <button class="ym-icon-button" type="button" (click)="abrirModalEditar(investimento)"
-                  aria-label="Editar investimento">
-                  <i class="bi bi-pencil"></i>
-                </button>
-                <button class="ym-icon-button" type="button" (click)="deletarInvestimento(investimento.id)"
-                  aria-label="Excluir investimento">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </div>
-            </article>
-          </div>
-          <p class="ym-investment-search__empty" *ngIf="estadoCarregamento === 'loadedWithData' && visiveis.length === 0">
-            Nenhum investimento corresponde à busca.
-          </p>
-        </section>
-      </div>
-
-      @if (distribuicaoPorTipoAtivo.length || (regraAtiva('investimentos.objetivos') && subtotaisPorGrupo.length)) {
-        <aside class="ym-stack">
-          <app-resumo-tipos-ativo *ngIf="distribuicaoPorTipoAtivo.length"
-            [distribuicao]="distribuicaoPorTipoAtivo" [total]="totalInvestimentos"
-            [filtro]="filtroTipo" (filtrar)="filtrarPorTipo($event)"></app-resumo-tipos-ativo>
-          @if (regraAtiva('investimentos.objetivos') && subtotaisPorGrupo.length && estadoCarregamento === 'loadedWithData') {
-            <app-subtotais-investimentos [grupos]="subtotaisPorGrupo" [filtrado]="filtrosAtivos"
-              [tipos]="filtroGrupo !== 'todos' ? subtotaisPorTipoAtivo : []"></app-subtotais-investimentos>
-          }
-        </aside>
-      }
-    </section>
   </div>
 </div>
 

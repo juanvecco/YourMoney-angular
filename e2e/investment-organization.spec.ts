@@ -1,13 +1,16 @@
 import { Route } from '@playwright/test';
 import { expect, test, consolidatedOrganizationFixture, organizationGroupFixture, organizationInvestmentFixture } from './fixtures/api.fixture';
 
-test('creates objectives, associates organization and filters authoritative totals', async ({ page, mockApi, authenticateAs, userA }) => {
+test.beforeEach(async ({ page, mockApi }) => {
   await mockApi();
+  await page.route('**/regras-negocio', route => route.fulfill({ json: [{ codigo: 'investimentos.objetivos', efetiva: true }] }));
+});
+
+test('creates objectives, associates organization and filters authoritative totals', async ({ page, authenticateAs, userA }) => {
   await authenticateAs(userA);
   const groups = [organizationGroupFixture({ id: 'g1', nome: 'Reserva', quantidadeInvestimentos: 1 })];
   let investmentPayload: any;
 
-  await page.route('**/regras-negocio', route => route.fulfill({ json: [{ codigo: 'investimentos.objetivos', efetiva: true }] }));
   await page.route('**/api/InvestimentoGrupos**', async (route: Route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -94,8 +97,7 @@ test('creates objectives, associates organization and filters authoritative tota
   await expect(totalCarteira).toBeVisible();
 });
 
-test('keeps objective groups isolated when the authenticated user changes', async ({ page, mockApi, userA, userB }) => {
-  await mockApi();
+test('keeps objective groups isolated when the authenticated user changes', async ({ page, userA, userB }) => {
   await page.route('**/api/InvestimentoGrupos**', async route => {
     const authorization = route.request().headers()['authorization'] ?? '';
     const group = authorization.includes(userB.token)
@@ -116,7 +118,7 @@ test('keeps objective groups isolated when the authenticated user changes', asyn
   const groupList = page.getByLabel('Objetivos financeiros cadastrados');
   await expect(groupList.getByText('Objetivo da Ana', { exact: true })).toBeVisible();
   await expect(groupList.getByText('Objetivo do Bruno', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Fechar' }).click();
+  await page.getByRole('button', { name: 'Fechar', exact: true }).click();
 
   await page.evaluate(user => {
     localStorage.setItem('access_token', user.token);
@@ -131,8 +133,8 @@ test('keeps objective groups isolated when the authenticated user changes', asyn
   await expect(reloadedGroupList.getByText('Objetivo da Ana', { exact: true })).toHaveCount(0);
 });
 
-test('requires transfer or unlink and forwards concurrency versions', async ({ page, mockApi, authenticateAs, userA }) => {
-  await mockApi(); await authenticateAs(userA);
+test('requires transfer or unlink and forwards concurrency versions', async ({ page, authenticateAs, userA }) => {
+  await authenticateAs(userA);
   const groups = [
     organizationGroupFixture({ id: 'g1', nome: 'Origem', versao: 'AQ==', quantidadeInvestimentos: 2 }),
     organizationGroupFixture({ id: 'g2', nome: 'Destino', versao: 'Ag==', quantidadeInvestimentos: 0 }),
@@ -155,8 +157,8 @@ test('requires transfer or unlink and forwards concurrency versions', async ({ p
   expect(exclusion).toEqual({ versaoOrigem: 'AQ==', acaoVinculos: 'Transferir', grupoDestinoId: 'g2', versaoDestino: 'Ag==' });
 });
 
-test('deletes an empty group and preserves a used only group on stale and rollback failures before unlinking', async ({ page, mockApi, authenticateAs, userA }) => {
-  await mockApi(); await authenticateAs(userA);
+test('deletes an empty group and preserves a used only group on stale and rollback failures before unlinking', async ({ page, authenticateAs, userA }) => {
+  await authenticateAs(userA);
   const groups = [
     organizationGroupFixture({ id: 'empty', nome: 'Sem vínculos', versao: 'AA==', quantidadeInvestimentos: 0 }),
     organizationGroupFixture({ id: 'used', nome: 'Objetivo único', versao: 'AQ==', quantidadeInvestimentos: 2 }),

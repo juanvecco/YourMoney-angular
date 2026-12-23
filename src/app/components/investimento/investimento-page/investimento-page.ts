@@ -14,7 +14,7 @@ import {
 } from '../../../services/investimento';
 import { AuthService } from '../../../services/auth.service';
 import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
-import { AlocacaoObjetivoInvestimento, FiltroOrganizacaoInvestimentos, ReservaSalarial, SubtotalGrupoInvestimento, SubtotalTipoAtivoInvestimento, TIPOS_ATIVO, TipoAtivoCodigo } from '../../../models/investimento.model';
+import { FiltroOrganizacaoInvestimentos, ReservaSalarial, SubtotalGrupoInvestimento, SubtotalTipoAtivoInvestimento, TIPOS_ATIVO, TipoAtivoCodigo } from '../../../models/investimento.model';
 import { GrupoObjetivoInvestimento, GrupoObjetivoResumo } from '../../../models/investimento-grupo.model';
 import { imagemSugeridaObjetivo, resolverImagemObjetivo } from '../../../models/objetivo-imagem';
 import { SalarioElegivelInvestimento } from '../../../models/receita-recorrente.model';
@@ -26,6 +26,10 @@ import { InvestimentoGrupoService } from '../../../services/investimento-grupo';
 import { FeedbackService } from '../../../services/feedback.service';
 import { GrupoObjetivoDialogComponent } from '../grupo-objetivo-dialog/grupo-objetivo-dialog';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
+import { EvolucaoCarteiraComponent } from './evolucao-carteira';
+import { FiltrosCarteiraComponent } from './filtros-carteira';
+import { ListaAtivosComponent } from './lista-ativos';
+import { ResumoObjetivosComponent } from './resumo-objetivos';
 import { PainelInvestimentosComponent } from './painel-investimentos';
 import { ResumoTiposAtivoComponent } from './resumo-tipos-ativo';
 import { SeletorTipoAtivoComponent } from './seletor-tipo-ativo';
@@ -79,6 +83,7 @@ interface OpcaoReserva extends SalarioElegivelInvestimento {
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent,
     ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent, PainelInvestimentosComponent,
+    EvolucaoCarteiraComponent, FiltrosCarteiraComponent, ListaAtivosComponent, ResumoObjetivosComponent,
     ResumoTiposAtivoComponent, SeletorTipoAtivoComponent, SubtotaisInvestimentosComponent],
   templateUrl: './investimento-page.html',
   styleUrls: ['./investimento-page.scss']
@@ -95,7 +100,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   salariosElegiveis: OpcaoReserva[] = [];
   totalInvestimentos = 0;
   consultaCarteira?: Date;
-  distribuicaoCarteira: SubtotalGrupoInvestimento[] = [];
+
   totalFiltrado = 0;
   grupos: GrupoObjetivoInvestimento[] = [];
   objetivosResumo: GrupoObjetivoResumo[] = [];
@@ -150,6 +155,10 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   }
 
   readonly secao?: SecaoInvestimento;
+
+  get exibeCarteira(): boolean {
+    return !this.secao?.caminho || this.secao.caminho === 'carteira';
+  }
 
   constructor(
     private investimentoService: InvestimentoService,
@@ -206,7 +215,6 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
           this.reservas = carteira.reservas;
           this.totalInvestimentos = carteira.totalInvestido;
           this.consultaCarteira = new Date();
-          this.distribuicaoCarteira = carteira.distribuicaoCarteira ?? (this.filtrosAtivos ? this.distribuicaoCarteira : carteira.subtotaisPorGrupo ?? []);
           this.totalFiltrado = carteira.totalFiltrado ?? carteira.totalInvestido;
           this.subtotaisPorGrupo = this.adicionarPercentuais(carteira.subtotaisPorGrupo ?? []);
           this.subtotaisPorTipoAtivo = carteira.subtotaisPorTipoAtivo ?? [];
@@ -1102,7 +1110,6 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
   }
 
-  get temBuscaInvestimentos(): boolean { return !!this.buscaInvestimentos.trim(); }
   get filtrosAtivos(): boolean { return this.filtroGrupo !== 'todos' || this.filtroTipo !== 'todos'; }
   get gruposAtivos(): GrupoObjetivoInvestimento[] { return this.grupos.filter(grupo => grupo.ativo !== false); }
 
@@ -1137,12 +1144,9 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
         this.novoInvestimento.valorAtual);
   }
 
-  alocacoesInvestimento(investimento: Investimento): AlocacaoObjetivoInvestimento[] {
-    return investimento.alocacoesObjetivos?.length
-      ? investimento.alocacoesObjetivos
-      : investimento.grupoObjetivoId
-        ? [{ grupoObjetivoId: investimento.grupoObjetivoId, nomeObjetivo: investimento.grupoObjetivo?.nome, destino: 'Destino não informado', valorAlocado: investimento.valorAtual }]
-        : [];
+  filtrarPorGrupo(grupo: string): void {
+    this.filtroGrupo = grupo;
+    this.aplicarFiltros();
   }
 
   aplicarFiltros(): void { this.carregarInvestimentos(); }

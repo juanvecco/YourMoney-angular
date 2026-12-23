@@ -1,17 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, Injector, Input, OnChanges, SimpleChanges, ViewChild, afterNextRender, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, Input, OnChanges, ViewChild, afterNextRender, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { GrupoObjetivoResumo } from '../../../models/investimento-grupo.model';
-import { SubtotalGrupoInvestimento } from '../../../models/investimento.model';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
 import { FinancialVisibilityService } from '../../../services/financial-visibility.service';
 
 interface Base { objetivoId: string; destino: string; valor: number }
-interface Saldo { mes: string; total: number }
 
 @Component({
   selector: 'app-painel-investimentos',
@@ -21,26 +18,17 @@ interface Saldo { mes: string; total: number }
   styleUrls: ['./painel-investimentos.scss']
 })
 export class PainelInvestimentosComponent implements OnChanges {
-  @Input() somenteReserva = false;
-  @Input() total = 0;
   @Input() objetivos: GrupoObjetivoResumo[] = [];
-  @Input() distribuicao: SubtotalGrupoInvestimento[] = [];
-  @Input() consulta!: Date;
 
   readonly oculto = inject(FinancialVisibilityService).valuesHidden;
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly url = environment.apiUrl + '/Investimento/painel';
-  private pedido?: Subscription;
   private bases: Base[] = [];
   readonly segmentos = Array.from({length: 12}, (_, i) => i);
-  readonly cores = ['#128777', '#4977da', '#bb6821', '#9464c9', '#bf4673', '#488099'];
   reserva?: GrupoObjetivoResumo;
-  grupos: SubtotalGrupoInvestimento[] = [];
-  meses: { nome: string; total?: number; altura: number }[] = [];
   estadoBases: 'inicial' | 'carregando' | 'erro' | 'pronto' = 'inicial';
-  erroHistorico = false;
   editando = '';
   mensal = '';
   salvando = false;
@@ -51,38 +39,12 @@ export class PainelInvestimentosComponent implements OnChanges {
     campo?.nativeElement.focus();
   }
 
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['distribuicao']) {
-      this.grupos = [...this.distribuicao].sort((a, b) => b.valorAtual - a.valorAtual);
-    }
-    if (changes['objetivos']) {
-      const anterior = this.reserva?.id;
-      this.reserva = this.objetivos.find(o => o.ativo !== false &&
-        /^reserva (de )?emergencia$/.test(o.nome.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
-      if (anterior !== this.reserva?.id) this.editando = '';
-      if (this.reserva && this.estadoBases === 'inicial') this.carregarBases();
-    }
-    if (!this.somenteReserva && changes['total']) this.historico();
-  }
-
-  historico() {
-    this.erroHistorico = false;
-    this.pedido?.unsubscribe();
-    this.pedido = this.http.post<Saldo[]>(this.url + '/saldo-mensal', {})
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: dados => {
-          if (!dados.length) { this.erroHistorico = true; return; }
-          const [ano, mes] = dados[dados.length - 1].mes.split('-').map(Number);
-          const maior = Math.max(1, ...dados.map(s => s.total));
-          this.meses = Array.from({length: 6}, (_, i) => {
-            const data = new Date(Date.UTC(ano, mes - 6 + i, 1));
-            const total = dados.find(s => s.mes === data.toISOString().slice(0, 10))?.total;
-            const nome = data.toLocaleDateString('pt-BR', {month: 'short', year: 'numeric', timeZone: 'UTC'});
-            return { nome, total, altura: 100 * (total ?? 0) / maior };
-          });
-        },
-        error: () => this.erroHistorico = true
-      });
+  ngOnChanges(): void {
+    const anterior = this.reserva?.id;
+    this.reserva = this.objetivos.find(o => o.ativo !== false &&
+      /^reserva (de )?emergencia$/.test(o.nome.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
+    if (anterior !== this.reserva?.id) this.editando = '';
+    if (this.reserva && this.estadoBases === 'inicial') this.carregarBases();
   }
 
   carregarBases() {

@@ -1,6 +1,6 @@
 
 .ym-reserve-section { margin-bottom: 1.5rem; }
-.ym-reserve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem; }
+.ym-reserve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
 .ym-reserve-card { display: grid; gap: 1rem; }
 .ym-reserve-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
 .ym-reserve-heading h3 { margin: 0; font-size: 1.05rem; }
@@ -12,36 +12,24 @@
 .ym-goal-label { display: flex; justify-content: space-between; font-size: .85rem; }
 .ym-progress { height: .55rem; margin-top: .45rem; overflow: hidden; border-radius: 999px; background: #e9edf2; }
 .ym-progress span { display: block; height: 100%; border-radius: inherit; background: #b49452; transition: width .2s ease; }
-.ym-association { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .55rem 0 0; color: #526173; font-size: .82rem; }
-
 @media (max-width: 640px) {
   .ym-reserve-heading { flex-direction: column; }
-  .ym-page-header { align-items: flex-start; }
 }
-.carteira { overflow-wrap: anywhere; }
-.carteira > :only-child { grid-column: 1 / -1; }
-.carteira .ym-section-header { flex-wrap: wrap; gap: .5rem; }
-.ym-investment-filters { margin-bottom: 1rem; }
-.ym-investment-filters small { color: var(--ym-muted); font-size: .8rem; }
-.ym-filter-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .8rem; }
-.ym-filter-grid label { margin-bottom: .35rem; font-weight: 600; font-size: .875rem; }
-.total-filtrado { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; margin-top: .8rem; }
-.total-filtrado h2 { font-size: .95rem; }
-.total-filtrado small { flex-basis: 100%; }
-.titulo-ativo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.titulo-ativo .ym-chip { gap: .35rem; color: var(--cor); background: color-mix(in srgb, var(--cor) 9%, var(--ym-surface)); }
-.ym-organization-chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
-.ym-organization-chips .ym-badge { gap: .35rem; align-items: center; }
-.carteira .ym-list { container-type: inline-size; }
 
-@media (max-width: 920px) {
-  .carteira aside { display: contents; }
-  app-resumo-tipos-ativo { order: -1; }
+.visao-investimentos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  container-type: inline-size;
+  margin-bottom: 1rem;
 }
-@container (max-width: 30rem) {
-  .carteira .ym-list-item { flex-direction: column; align-items: stretch; gap: .5rem; }
-  .carteira .ym-list-actions { flex-direction: row; align-items: center; flex-wrap: wrap; }
-  .carteira .ym-amount { margin-right: auto; }
+.resumo-carteira { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 1rem; }
+.carteira { scroll-margin-top: 5rem; font-size: .85rem; overflow-wrap: anywhere; }
+.carteira p { color: var(--ym-muted); font-size: .8rem; margin: 0; padding: .5rem 1rem 1.5rem; text-align: center; }
+summary { color: var(--ym-primary); font-size: .85rem; padding: .3rem 0; width: fit-content; }
+
+@container (max-width: 680px) {
+  .resumo-carteira { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 }
 
 .ym-objective-summary { margin: 1rem 0 1.5rem; }

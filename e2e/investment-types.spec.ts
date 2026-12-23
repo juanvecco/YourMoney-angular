@@ -69,6 +69,7 @@ for (const width of [320, 1366]) {
     await expect(itens.first()).toContainText('....');
     await page.getByRole('button', { name: 'Mostrar valores' }).click();
 
+    await itens.first().getByRole('button', { name: /Detalhes de/ }).click();
     await itens.first().getByRole('button', { name: 'Editar investimento' }).click();
     const modal = page.locator('#modalInvestimento');
     const tipos = modal.getByRole('group', { name: 'Tipo de ativo (opcional)' });
