@@ -190,48 +190,64 @@
       </div>
     </section>
 
-    <section class="ym-grid" *ngIf="!secao?.caminho || secao?.caminho === 'carteira'">
+    <section class="ym-grid carteira" *ngIf="!secao?.caminho || secao?.caminho === 'carteira'">
+      @let visiveis = investimentosVisiveis;
       <div class="ym-stack">
-        <div class="ym-investment-kpis" *ngIf="estadoCarregamento !== 'loading' && filtrosAtivos"><article class="ym-card ym-kpi accent-investment"><i class="ym-kpi-icon bi bi-funnel"></i><h2 class="ym-kpi-label">Total filtrado</h2><p class="ym-kpi-value">{{ totalFiltrado | financialValue }}</p><p class="ym-kpi-meta">Soma dos investimentos selecionados</p></article></div>
-
         <section class="ym-card ym-card-pad">
           <div class="ym-section-header">
-            <h2 class="ym-section-title">{{ filtrosAtivos || temBuscaInvestimentos ? 'Resultado filtrado' : 'Carteira completa' }}</h2>
-            <button class="ym-button primary accent-investment" type="button" (click)="abrirModalInvestimento()">
-              <i class="bi bi-plus-lg"></i>Novo investimento
-            </button>
+            <h2 class="ym-section-title" aria-live="polite">
+              {{ filtrosAtivos || temBuscaInvestimentos ? 'Resultado filtrado' : 'Carteira completa' }}
+              <span *ngIf="estadoCarregamento === 'loadedWithData'" class="ym-chip">{{ visiveis.length }}</span>
+            </h2>
+            <button *ngIf="filtrosAtivos || temBuscaInvestimentos" class="ym-button secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
+            <button *ngIf="!secao?.caminho && !filtrosAtivos && !temBuscaInvestimentos" class="ym-button primary accent-investment"
+              type="button" (click)="abrirModalInvestimento()"><i class="bi bi-plus-lg"></i>Novo investimento</button>
           </div>
 
-          <section class="ym-investment-filters" aria-labelledby="filtrosInvestimentosTitulo">
-            <div class="ym-section-header">
-              <div>
-                <h3 class="ym-section-title" id="filtrosInvestimentosTitulo">Filtros da carteira</h3>
-                <p class="ym-subtitle">Busque por nome, modalidade ou código e combine com os filtros da carteira.</p>
-              </div>
-              <button *ngIf="filtrosAtivos || temBuscaInvestimentos" class="ym-button secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
-            </div>
+          <section class="ym-investment-filters" aria-label="Filtros da carteira">
             <div class="ym-investment-search">
               <i class="bi bi-search" aria-hidden="true"></i>
               <input type="search" aria-label="Buscar investimentos" [(ngModel)]="buscaInvestimentos"
-                placeholder="Nome, descrição, ticker ou ISIN" autocomplete="off">
+                placeholder="Buscar na carteira" autocomplete="off">
               <button *ngIf="buscaInvestimentos" type="button" (click)="buscaInvestimentos = ''" aria-label="Limpar busca de investimentos">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
               </button>
             </div>
             <div class="ym-filter-grid">
               <div *ngIf="regraAtiva('investimentos.objetivos')"><label for="filtroObjetivo">Objetivo financeiro</label><select id="filtroObjetivo" class="form-select" [(ngModel)]="filtroGrupo" (ngModelChange)="aplicarFiltros()"><option value="todos">Todos os objetivos</option><option value="semGrupo">Sem grupo</option><option *ngFor="let grupo of gruposAtivos" [value]="grupo.id">{{ nomeGrupoObjetivo(grupo) }}</option></select></div>
-              <div><label for="filtroTipoAtivo">Tipo de ativo</label><select id="filtroTipoAtivo" class="form-select" [(ngModel)]="filtroTipo" (ngModelChange)="aplicarFiltros()"><option value="todos">Todos os tipos</option><option value="naoClassificado">Não classificado</option><option *ngFor="let tipo of tiposAtivo" [value]="tipo.codigo">{{ tipo.nome }}</option></select></div>
+              <div>
+                <label for="filtroTipoAtivo">Tipo de ativo</label>
+                <select id="filtroTipoAtivo" class="form-select" [ngModel]="filtroTipo" (ngModelChange)="filtrarPorTipo($event)">
+                  <option value="todos">Todos os tipos</option>
+                  <option value="naoClassificado">Não classificado</option>
+                  <option *ngFor="let tipo of tiposAtivo" [value]="tipo.codigo">{{ tipo.nome }}</option>
+                </select>
+              </div>
             </div>
+            @if (filtrosAtivos && (estadoCarregamento === 'loadedWithData' || estadoCarregamento === 'emptyFilter')) {
+              <div class="total-filtrado">
+                <h2 class="ym-section-title">Total filtrado</h2>
+                <strong>{{ totalFiltrado | financialValue }}</strong>
+                @if (filtroGrupo !== 'todos' && filtroGrupo !== 'semGrupo') {
+                  <small>Somente a parcela destinada ao objetivo selecionado.</small>
+                }
+              </div>
+            }
+            <small *ngIf="temBuscaInvestimentos">A busca altera apenas a lista de investimentos.</small>
           </section>
 
-          <app-view-state *ngIf="estadoCarregamento === 'loading'" state="loading" skeleton="list"
-            message="Carregando investimentos..."></app-view-state>
           <div class="ym-list" *ngIf="estadoCarregamento === 'loadedWithData'">
-            <article *ngFor="let investimento of investimentosVisiveis" class="ym-list-item">
+            <article *ngFor="let investimento of visiveis" class="ym-list-item">
               <div class="ym-list-main">
-                <h3 class="ym-list-title">{{ investimento.nome }}</h3>
+                @let tipo = visualTipoAtivo(investimento.tipoAtivo);
+                <div class="titulo-ativo">
+                  <h3 class="ym-list-title">{{ investimento.nome }}</h3>
+                  <span class="ym-chip" [style.--cor]="tipo.cor" [title]="rotuloTipoAtivo(investimento.tipoAtivo)">
+                    <i class="bi {{ tipo.icone }}" aria-hidden="true"></i>{{ tipo.rotulo }}
+                  </span>
+                </div>
                 <div class="ym-list-meta">
-                  <span>Produto ou modalidade: {{ investimento.tipo }}</span>
+                  <span>{{ investimento.tipo }}</span>
                   <span><i class="bi bi-calendar3"></i> {{ formatarDataCivil(investimento.dataInvestimento) }}</span>
                   <span *ngIf="investimento.codigoAtivo">Código: {{ investimento.codigoAtivo }}</span>
                   <span *ngIf="investimento.isin">ISIN: {{ investimento.isin }}</span>
@@ -239,11 +255,10 @@
                 </div>
                 <div class="ym-organization-chips" *ngIf="regraAtiva('investimentos.objetivos')">
                   <span *ngFor="let alocacao of alocacoesInvestimento(investimento)" class="ym-badge">
-                    <i class="bi bi-bullseye"></i>{{ alocacao.nomeObjetivo || 'Objetivo' }} · {{ formatarMoeda(alocacao.valorAlocado) | financialValue }}
+                    <i class="bi bi-bullseye" aria-hidden="true"></i>{{ alocacao.nomeObjetivo || 'Objetivo' }}{{ alocacao.destino ? ' · ' + alocacao.destino : '' }} · {{ alocacao.valorAlocado | financialValue }}
                   </span>
                   <span *ngIf="!alocacoesInvestimento(investimento).length" class="ym-badge"><i class="bi bi-bullseye"></i>Sem objetivos</span>
                 </div>
-                <div class="ym-organization-chips"><span class="ym-badge"><i class="bi bi-pie-chart"></i>{{ rotuloTipoAtivo(investimento.tipoAtivo) }}</span></div>
                 <p class="ym-association" *ngIf="regraAtiva('investimentos.renda-salarial') && investimento.reservaAssociada">
                   <i class="bi bi-shield-check"></i>{{ investimento.reservaAssociada.descricao }} · {{ investimento.reservaAssociada.contaDescricao }}
                   <span class="ym-badge unavailable" *ngIf="!investimento.reservaAssociada.elegivelParaNovaAssociacao">Indisponível</span>
@@ -262,30 +277,38 @@
               </div>
             </article>
           </div>
-          <p class="ym-investment-search__empty" *ngIf="estadoCarregamento === 'loadedWithData' && investimentosVisiveis.length === 0">
+          <p class="ym-investment-search__empty" *ngIf="estadoCarregamento === 'loadedWithData' && visiveis.length === 0">
             Nenhum investimento corresponde à busca.
           </p>
         </section>
       </div>
 
-      <aside class="ym-card ym-card-pad">
-        <h2 class="ym-section-title">Subtotais da seleção</h2><p class="ym-subtitle">Valores calculados pelo servidor, sem duplicação.</p>
-        <section *ngIf="regraAtiva('investimentos.objetivos')" class="ym-subtotal-section"><h3>Por objetivo</h3><p *ngIf="!subtotaisPorGrupo.length">Nenhum subtotal disponível.</p><ul><li *ngFor="let subtotal of subtotaisPorGrupo"><span>{{ subtotal.nome }} <small>({{ subtotal.quantidadeInvestimentos }})</small></span><span class="ym-subtotal-value"><strong>{{ formatarMoeda(subtotal.valorAtual) | financialValue }}</strong><span class="ym-objective-percentage">{{ subtotal.percentual ?? 0 | number:'1.1-1' }}%</span></span></li></ul></section>
-        <section class="ym-subtotal-section"><h3>Por tipo de ativo</h3><p *ngIf="!subtotaisPorTipoAtivo.length">Nenhum subtotal disponível.</p><ul><li *ngFor="let subtotal of subtotaisPorTipoAtivo"><span>{{ subtotal.nome }} <small>({{ subtotal.quantidadeInvestimentos }})</small></span><strong>{{ formatarMoeda(subtotal.valorAtual) | financialValue }}</strong></li></ul></section>
-      </aside>
+      @if (distribuicaoPorTipoAtivo.length || (regraAtiva('investimentos.objetivos') && subtotaisPorGrupo.length)) {
+        <aside class="ym-stack">
+          <app-resumo-tipos-ativo *ngIf="distribuicaoPorTipoAtivo.length"
+            [distribuicao]="distribuicaoPorTipoAtivo" [total]="totalInvestimentos"
+            [filtro]="filtroTipo" (filtrar)="filtrarPorTipo($event)"></app-resumo-tipos-ativo>
+          @if (regraAtiva('investimentos.objetivos') && subtotaisPorGrupo.length && estadoCarregamento === 'loadedWithData') {
+            <app-subtotais-investimentos [grupos]="subtotaisPorGrupo" [filtrado]="filtrosAtivos"
+              [tipos]="filtroGrupo !== 'todos' ? subtotaisPorTipoAtivo : []"></app-subtotais-investimentos>
+          }
+        </aside>
+      }
     </section>
   </div>
 </div>
 
 <div class="modal fade ym-modal accent-investment" id="modalInvestimento" tabindex="-1"
   aria-labelledby="modalInvestimentoLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="modalInvestimentoLabel">
           {{ novoInvestimento.id ? 'Editar' : 'Novo' }} Investimento
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar" (click)="cancelarCadastroOpenFinance()"></button>
+        <button type="button" class="ym-icon-button ms-auto" data-bs-dismiss="modal" aria-label="Fechar" (click)="cancelarCadastroOpenFinance()">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
       </div>
       <div class="modal-body">
         <div *ngIf="ativoOpenFinanceContext as contexto" class="ym-openfinance-review-note">
@@ -298,9 +321,17 @@
         <form>
           <p class="ym-form-hint">Campos com * são obrigatórios.</p>
           <div class="row g-3">
-            <div class="col-12">
+            <app-seletor-tipo-ativo class="col-12" [(tipoAtivo)]="novoInvestimento.tipoAtivo"
+              [salvando]="salvandoInvestimento || salvandoOpenFinance"></app-seletor-tipo-ativo>
+            <div class="col-md-6">
               <label class="form-label" for="nomeInvestimento">Nome <span class="ym-required" aria-hidden="true">*</span></label>
                 <input id="nomeInvestimento" type="text" class="form-control" [(ngModel)]="novoInvestimento.nome" name="nome"
+                maxlength="100" required aria-required="true" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="modalidadeInvestimento">Produto ou modalidade <span class="ym-required" aria-hidden="true">*</span></label>
+                <input id="modalidadeInvestimento" type="text" class="form-control" [(ngModel)]="novoInvestimento.tipo" name="tipo"
+                [placeholder]="'Ex.: ' + visualTipoAtivo(novoInvestimento.tipoAtivo).produto"
                 maxlength="100" required aria-required="true" />
             </div>
             <div class="col-12">
@@ -308,11 +339,43 @@
                 <input id="descricaoInvestimento" type="text" class="form-control" [(ngModel)]="novoInvestimento.descricao" name="descricao"
                 maxlength="500" required aria-required="true" />
             </div>
-            <div class="col-12">
-              <label class="form-label" for="modalidadeInvestimento">Produto ou modalidade <span class="ym-required" aria-hidden="true">*</span></label>
-                <input id="modalidadeInvestimento" type="text" class="form-control" [(ngModel)]="novoInvestimento.tipo" name="tipo"
-                maxlength="100" required aria-required="true" />
-              <div class="form-text">Ex.: Tesouro Selic 2029, CDB Banco X ou ETF IVVB11.</div>
+            <div class="col-md-6">
+              <label class="form-label" for="quantidadeInvestimento">Quantidade <span class="ym-required" aria-hidden="true">*</span></label>
+                <input id="quantidadeInvestimento" type="number" step="0.00000001" min="0.00000001" class="form-control"
+                [(ngModel)]="novoInvestimento.quantidade" name="quantidade" required aria-required="true" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="precoMedioInvestimento">Preço médio (R$) <span class="ym-required" aria-hidden="true">*</span></label>
+                <input id="precoMedioInvestimento" type="number" financialValueInput step="0.00000001" min="0.00000001" class="form-control"
+                [(ngModel)]="novoInvestimento.precoMedio" name="precoMedio" required aria-required="true" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="codigoAtivoInvestimento">Código / ticker (opcional)</label>
+                <input id="codigoAtivoInvestimento" type="text" class="form-control" maxlength="100" [(ngModel)]="novoInvestimento.codigoAtivo" name="codigoAtivo" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="isinInvestimento">ISIN (opcional)</label>
+                <input id="isinInvestimento" type="text" class="form-control" maxlength="20" [(ngModel)]="novoInvestimento.isin" name="isin" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="cotacaoUnitarioInvestimento">Cotação unitária atual (R$)</label>
+                <input id="cotacaoUnitarioInvestimento" type="number" step="0.00000001" min="0.00000001" class="form-control" [(ngModel)]="novoInvestimento.precoUnitarioAtual" name="precoUnitarioAtual" />
+              <div class="form-text">Campo separado do preço médio de aquisição.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="valorAtualInvestimento">Valor (R$) <span class="ym-required" aria-hidden="true">*</span></label>
+                <input id="valorAtualInvestimento" type="number" financialValueInput step="0.01" min="0.01" class="form-control"
+                [(ngModel)]="novoInvestimento.valorAtual" (ngModelChange)="ajustarAlocacoesAoValorAtual()" name="valor" required aria-required="true" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="dataInvestimento">Data do investimento <span class="ym-required" aria-hidden="true">*</span></label>
+                <input id="dataInvestimento" type="date" class="form-control" [(ngModel)]="novoInvestimento.dataInvestimento" name="data"
+                required aria-required="true" />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="mesReferenciaInvestimento">Mês de referência <span class="ym-required" aria-hidden="true">*</span></label>
+                <input id="mesReferenciaInvestimento" type="month" class="form-control" [(ngModel)]="novoInvestimento.mesReferencia"
+                name="mesReferencia" required aria-required="true" />
             </div>
             <div *ngIf="regraAtiva('investimentos.objetivos')" class="col-12">
               <section class="border rounded-3 p-3" aria-labelledby="alocacoesObjetivosTitulo">
@@ -364,45 +427,6 @@
                 </div>
               </section>
             </div>
-            <div class="col-md-6"><label class="form-label" for="tipoAtivoInvestimento">Tipo de ativo (opcional)</label><select id="tipoAtivoInvestimento" class="form-select" [(ngModel)]="novoInvestimento.tipoAtivo" name="tipoAtivo"><option [ngValue]="null">Não classificado</option><option *ngFor="let tipo of tiposAtivo" [ngValue]="tipo.codigo">{{ tipo.nome }}</option></select></div>
-            <div class="col-md-6">
-              <label class="form-label" for="quantidadeInvestimento">Quantidade <span class="ym-required" aria-hidden="true">*</span></label>
-                <input id="quantidadeInvestimento" type="number" step="0.00000001" min="0.00000001" class="form-control"
-                [(ngModel)]="novoInvestimento.quantidade" name="quantidade" required aria-required="true" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="precoMedioInvestimento">Preço médio (R$) <span class="ym-required" aria-hidden="true">*</span></label>
-                <input id="precoMedioInvestimento" type="number" financialValueInput step="0.00000001" min="0.00000001" class="form-control"
-                [(ngModel)]="novoInvestimento.precoMedio" name="precoMedio" required aria-required="true" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="codigoAtivoInvestimento">Código / ticker (opcional)</label>
-                <input id="codigoAtivoInvestimento" type="text" class="form-control" maxlength="100" [(ngModel)]="novoInvestimento.codigoAtivo" name="codigoAtivo" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="isinInvestimento">ISIN (opcional)</label>
-                <input id="isinInvestimento" type="text" class="form-control" maxlength="20" [(ngModel)]="novoInvestimento.isin" name="isin" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="cotacaoUnitarioInvestimento">Cotação unitária atual (R$)</label>
-                <input id="cotacaoUnitarioInvestimento" type="number" step="0.00000001" min="0.00000001" class="form-control" [(ngModel)]="novoInvestimento.precoUnitarioAtual" name="precoUnitarioAtual" />
-              <div class="form-text">Campo separado do preço médio de aquisição.</div>
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="valorAtualInvestimento">Valor (R$) <span class="ym-required" aria-hidden="true">*</span></label>
-                <input id="valorAtualInvestimento" type="number" financialValueInput step="0.01" min="0.01" class="form-control"
-                [(ngModel)]="novoInvestimento.valorAtual" (ngModelChange)="ajustarAlocacoesAoValorAtual()" name="valor" required aria-required="true" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="dataInvestimento">Data do investimento <span class="ym-required" aria-hidden="true">*</span></label>
-                <input id="dataInvestimento" type="date" class="form-control" [(ngModel)]="novoInvestimento.dataInvestimento" name="data"
-                required aria-required="true" />
-            </div>
-            <div class="col-md-6">
-              <label class="form-label" for="mesReferenciaInvestimento">Mês de referência <span class="ym-required" aria-hidden="true">*</span></label>
-                <input id="mesReferenciaInvestimento" type="month" class="form-control" [(ngModel)]="novoInvestimento.mesReferencia"
-                name="mesReferencia" required aria-required="true" />
-            </div>
             <div *ngIf="regraAtiva('investimentos.renda-salarial')" class="col-12">
               <label class="form-label" for="reservaSalarialInvestimento">Reserva salarial (opcional)</label>
                 <select id="reservaSalarialInvestimento" class="form-select" [(ngModel)]="novoInvestimento.receitaRecorrenteId" name="receitaRecorrenteId" [disabled]="carregandoSalarios">
@@ -421,9 +445,10 @@
           Cancelar
         </button>
         <button type="button" class="ym-button primary" (click)="salvarInvestimento()"
+          [attr.aria-label]="salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : 'Salvar Investimento'"
           [disabled]="salvandoInvestimento || salvandoOpenFinance" [attr.aria-busy]="salvandoInvestimento || salvandoOpenFinance">
           <i class="bi" [ngClass]="salvandoInvestimento || salvandoOpenFinance ? 'bi-hourglass-split' : 'bi-check2'"></i>
-          {{ salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : 'Salvar Investimento' }}
+          {{ salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : 'Salvar' }}
         </button>
       </div>
     </div>

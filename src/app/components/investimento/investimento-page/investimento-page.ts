@@ -27,6 +27,10 @@ import { FeedbackService } from '../../../services/feedback.service';
 import { GrupoObjetivoDialogComponent } from '../grupo-objetivo-dialog/grupo-objetivo-dialog';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
 import { PainelInvestimentosComponent } from './painel-investimentos';
+import { ResumoTiposAtivoComponent } from './resumo-tipos-ativo';
+import { SeletorTipoAtivoComponent } from './seletor-tipo-ativo';
+import { SubtotaisInvestimentosComponent } from './subtotais-investimentos';
+import { FiltroTipoAtivo, visualTipoAtivo } from './tipo-ativo';
 import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
 import { OpenFinanceService } from '../../../services/openfinance';
 import { RegraNegocioService } from '../../../services/regra-negocio.service';
@@ -73,7 +77,9 @@ interface OpcaoReserva extends SalarioElegivelInvestimento {
 @Component({
   selector: 'app-investimento-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent, ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent, PainelInvestimentosComponent],
+  imports: [CommonModule, RouterLink, FormsModule, FinancialValuePipe, FinancialValueInputDirective, PageHeaderComponent,
+    ViewStateComponent, GrupoObjetivoDialogComponent, SaldosPorDestinoComponent, PainelInvestimentosComponent,
+    ResumoTiposAtivoComponent, SeletorTipoAtivoComponent, SubtotaisInvestimentosComponent],
   templateUrl: './investimento-page.html',
   styleUrls: ['./investimento-page.scss']
 })
@@ -96,10 +102,12 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   private subobjetivosExpandidos = new Set<string>();
   subtotaisPorGrupo: SubtotalGrupoInvestimento[] = [];
   subtotaisPorTipoAtivo: SubtotalTipoAtivoInvestimento[] = [];
+  distribuicaoPorTipoAtivo: (SubtotalTipoAtivoInvestimento & { percentual: number })[] = [];
   filtroGrupo = 'todos';
-  filtroTipo = 'todos';
+  filtroTipo: FiltroTipoAtivo = 'todos';
   buscaInvestimentos = '';
   readonly tiposAtivo = TIPOS_ATIVO;
+  readonly visualTipoAtivo = visualTipoAtivo;
   estadoCarregamento: FinancialViewState = 'loading';
   salvandoInvestimento = false;
   editando = false;
@@ -134,6 +142,10 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
 
   get estadoCompartilhado(): FinancialViewState { return this.estadoCarregamento; }
   get mensagemEstado(): string {
+    if (this.estadoCarregamento === 'emptyPeriod') return 'Cadastre seu primeiro investimento para acompanhar a carteira.';
+    if (this.estadoCarregamento === 'emptyFilter') return 'Nenhum investimento corresponde aos filtros selecionados.';
+    if (this.estadoCarregamento === 'loading') return 'Carregando investimentos...';
+    if (this.estadoCarregamento === 'refreshing') return 'Atualizando investimentos...';
     return financialStateMessage(this.estadoCompartilhado, this.financialContext.period().date, 'investimentos');
   }
 
@@ -196,8 +208,11 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
           this.consultaCarteira = new Date();
           this.distribuicaoCarteira = carteira.distribuicaoCarteira ?? (this.filtrosAtivos ? this.distribuicaoCarteira : carteira.subtotaisPorGrupo ?? []);
           this.totalFiltrado = carteira.totalFiltrado ?? carteira.totalInvestido;
-          this.subtotaisPorGrupo = this.adicionarPercentuaisObjetivos(carteira.subtotaisPorGrupo ?? []);
+          this.subtotaisPorGrupo = this.adicionarPercentuais(carteira.subtotaisPorGrupo ?? []);
           this.subtotaisPorTipoAtivo = carteira.subtotaisPorTipoAtivo ?? [];
+          if (carteira.distribuicaoPorTipoAtivo || !this.filtrosAtivos) {
+            this.distribuicaoPorTipoAtivo = this.adicionarPercentuais(carteira.distribuicaoPorTipoAtivo ?? this.subtotaisPorTipoAtivo);
+          }
           this.estadoCarregamento = carteira.itens.length > 0 ? 'loadedWithData' : (this.filtrosAtivos ? 'emptyFilter' : 'emptyPeriod');
         },
         error: erro => {
@@ -367,17 +382,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     const investimentoLocal = action === 'replace'
       ? this.investimentos.find(item => item.id === candidata?.investmentId)
       : undefined;
-    this.novoInvestimento.alocacoesObjetivos = this.distribuirAlocacoes(
-      investimentoLocal
-        ? this.lerAlocacoes(investimentoLocal)
-        : (candidata?.alocacoesObjetivos?.map(item => ({
-          grupoObjetivoId: item.grupoObjetivoId,
-          destino: item.destino ?? '',
-          valorAlocado: item.valorAlocado
-        })) ?? (candidata?.grupoObjetivoId
-          ? [{ grupoObjetivoId: candidata.grupoObjetivoId, destino: '', valorAlocado: candidata.valorAtual ?? ativo.balance }]
-          : [])),
-      ativo.balance);
+    const origem = investimentoLocal ?? { ...candidata, valorAtual: candidata?.valorAtual ?? ativo.balance };
+    this.novoInvestimento.alocacoesObjetivos = this.distribuirAlocacoes(this.lerAlocacoes(origem), ativo.balance);
     this.novoInvestimento.grupoObjetivoId = this.novoInvestimento.alocacoesObjetivos.length === 1
       ? this.novoInvestimento.alocacoesObjetivos[0].grupoObjetivoId
       : null;
@@ -623,7 +629,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  private adicionarPercentuaisObjetivos(subtotais: SubtotalGrupoInvestimento[]): SubtotalGrupoInvestimento[] {
+  private adicionarPercentuais<T extends { valorAtual: number }>(subtotais: T[]): (T & { percentual: number })[] {
     const total = subtotais.reduce((soma, subtotal) => soma + subtotal.valorAtual, 0);
     if (total <= 0) return subtotais.map(subtotal => ({ ...subtotal, percentual: 0 }));
 
@@ -875,8 +881,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     if (this.novoInvestimento.nome.trim().length > 100) return 'O nome deve ter no máximo 100 caracteres.';
     if (!this.novoInvestimento.descricao.trim()) return 'Informe a descrição do investimento.';
     if (this.novoInvestimento.descricao.trim().length > 500) return 'A descrição deve ter no máximo 500 caracteres.';
-    if (!this.novoInvestimento.tipo.trim()) return 'Informe o tipo do investimento.';
-    if (this.novoInvestimento.tipo.trim().length > 100) return 'O tipo deve ter no máximo 100 caracteres.';
+    if (!this.novoInvestimento.tipo.trim()) return 'Informe o produto ou a modalidade do investimento.';
+    if (this.novoInvestimento.tipo.trim().length > 100) return 'O produto ou modalidade deve ter no máximo 100 caracteres.';
     if (this.novoInvestimento.quantidade <= 0) return 'A quantidade deve ser maior que zero.';
     if (this.novoInvestimento.precoMedio <= 0) return 'O preço médio deve ser maior que zero.';
     if (this.novoInvestimento.valorAtual <= 0) return 'O valor atual deve ser maior que zero.';
@@ -1084,7 +1090,9 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
       investimento.codigoAtivo,
       investimento.isin,
       investimento.grupoObjetivo?.nome,
-      investimento.tipoAtivo ? this.rotuloTipoAtivo(investimento.tipoAtivo) : '',
+      ...(investimento.alocacoesObjetivos?.flatMap(item => [item.nomeObjetivo, item.destino]) ?? []),
+      this.rotuloTipoAtivo(investimento.tipoAtivo),
+      visualTipoAtivo(investimento.tipoAtivo).rotulo,
       investimento.reservaAssociada?.descricao,
       investimento.reservaAssociada?.contaDescricao,
     ].filter(Boolean).join(' ')).includes(termo));
@@ -1139,6 +1147,11 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
 
   aplicarFiltros(): void { this.carregarInvestimentos(); }
 
+  filtrarPorTipo(tipo: FiltroTipoAtivo): void {
+    this.filtroTipo = tipo;
+    this.aplicarFiltros();
+  }
+
   limparFiltros(): void {
     this.filtroGrupo = 'todos';
     this.filtroTipo = 'todos';
@@ -1154,8 +1167,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     this.carregarResumoObjetivos();
   }
 
-  private lerAlocacoes(investimento?: Investimento | null): AlocacaoObjetivoForm[] {
-    if (!investimento) return [];
+  private lerAlocacoes(investimento: Pick<Investimento, 'alocacoesObjetivos' | 'grupoObjetivoId' | 'valorAtual'>): AlocacaoObjetivoForm[] {
     if (investimento.alocacoesObjetivos?.length)
       return investimento.alocacoesObjetivos.map(item => ({
         grupoObjetivoId: item.grupoObjetivoId,
@@ -1224,7 +1236,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     if (this.filtroGrupo === 'semGrupo') filtro.semGrupo = true;
     else if (this.filtroGrupo !== 'todos') filtro.grupoObjetivoId = this.filtroGrupo;
     if (this.filtroTipo === 'naoClassificado') filtro.naoClassificado = true;
-    else if (this.filtroTipo !== 'todos') filtro.tipoAtivo = this.filtroTipo as TipoAtivoCodigo;
+    else if (this.filtroTipo !== 'todos') filtro.tipoAtivo = this.filtroTipo;
     return filtro;
   }
 

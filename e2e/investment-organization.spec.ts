@@ -7,8 +7,12 @@ test('creates objectives, associates organization and filters authoritative tota
   const groups = [organizationGroupFixture({ id: 'g1', nome: 'Reserva', quantidadeInvestimentos: 1 })];
   let investmentPayload: any;
 
+  await page.route('**/regras-negocio', route => route.fulfill({ json: [{ codigo: 'investimentos.objetivos', efetiva: true }] }));
   await page.route('**/api/InvestimentoGrupos**', async (route: Route) => {
     const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/resumo')) return route.fulfill({ json: [] });
+    if (path.endsWith('/imagens/status')) return route.fulfill({ json: { uploadHabilitado: false } });
     if (request.method() === 'GET') return route.fulfill({ json: groups });
     if (request.method() === 'POST' && !request.url().endsWith('/exclusao')) {
       const body = request.postDataJSON();
@@ -44,39 +48,50 @@ test('creates objectives, associates organization and filters authoritative tota
   });
 
   await page.goto('/investimento', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('R$ 350,00')).toBeVisible();
-  await expect(page.getByText('28,6%')).toBeVisible();
-  await expect(page.getByText('71,4%')).toBeVisible();
+  const totalCarteira = page.getByLabel('Resumo da carteira completa').getByText('R$ 350,00');
+  await expect(totalCarteira).toBeVisible();
+  await expect(page.locator('.ym-objective-percentage')).toHaveText(['28,6%', '71,4%']);
 
   const manageObjectives = page.getByRole('button', { name: 'Gerenciar objetivos' });
   await manageObjectives.click();
-  await expect(page.getByLabel('Nome do novo objetivo')).toBeFocused();
-  await page.getByLabel('Nome do novo objetivo').fill('Viver de renda');
+  await expect(page.getByLabel('Nome do objetivo')).toBeFocused();
+  await page.getByLabel('Nome do objetivo').fill('Viver de renda');
   await page.getByRole('button', { name: 'Criar objetivo' }).click();
   await page.getByRole('button', { name: 'Entendi' }).click();
   await expect(manageObjectives).toBeFocused();
-  await expect(page.getByLabel('Objetivo financeiro').locator('option[value="g2"]')).toHaveText('Viver de renda');
+  await expect(page.locator('#filtroObjetivo option[value="g2"]')).toHaveText('Viver de renda');
 
   await page.getByRole('button', { name: 'Novo investimento' }).first().click();
-  await page.getByRole('textbox', { name: 'Nome', exact: true }).fill('ETF internacional');
-  await page.getByLabel('Descrição').fill('Longo prazo');
-  await page.getByLabel('Produto ou modalidade').fill('IVVB11');
-  await page.getByLabel('Objetivo financeiro (opcional)').selectOption({ label: 'Viver de renda' });
-  await page.getByLabel('Tipo de ativo (opcional)').selectOption({ label: 'Investimento no exterior' });
-  await page.getByLabel('Quantidade').fill('1');
-  await page.getByLabel('Preço médio (R$)').fill('100');
-  await page.getByLabel('Valor (R$)').fill('110');
-  await page.getByRole('button', { name: 'Salvar Investimento' }).click();
+  const modal = page.locator('#modalInvestimento');
+  await modal.getByRole('textbox', { name: 'Nome', exact: true }).fill('ETF internacional');
+  await modal.getByLabel('Descrição').fill('Longo prazo');
+  await modal.getByLabel('Produto ou modalidade').fill('IVVB11');
+  const exterior = modal.getByRole('button', { name: 'Exterior', exact: true });
+  await exterior.click();
+  await expect(exterior).toHaveAttribute('aria-pressed', 'true');
+  await modal.getByLabel('Quantidade').fill('1');
+  await modal.getByLabel('Preço médio (R$)').fill('100');
+  await modal.getByLabel('Valor (R$)').fill('110');
+  await modal.getByRole('button', { name: 'Adicionar objetivo' }).click();
+  await modal.getByLabel('Objetivo', { exact: true }).selectOption({ label: 'Viver de renda' });
+  await modal.getByLabel('Destino / titular').fill('Minha aposentadoria');
+  await expect(modal.getByLabel('Valor destinado (R$)')).toHaveValue('110');
+  await modal.getByRole('button', { name: 'Salvar Investimento' }).click();
   await page.getByRole('button', { name: 'Entendi' }).click();
-  expect(investmentPayload).toMatchObject({ tipo: 'IVVB11', grupoObjetivoId: 'g2', tipoAtivo: 'Exterior' });
+  expect(investmentPayload).toMatchObject({
+    tipo: 'IVVB11', grupoObjetivoId: 'g2', tipoAtivo: 'Exterior',
+    alocacoesObjetivos: [{ grupoObjetivoId: 'g2', destino: 'Minha aposentadoria', valorAlocado: 110 }],
+  });
   expect(investmentPayload.usuarioId).toBeUndefined();
 
   await page.getByLabel('Objetivo financeiro', { exact: true }).selectOption('semGrupo');
   await page.getByLabel('Tipo de ativo', { exact: true }).selectOption('RendaFixa');
   await expect(page.getByRole('heading', { name: 'Total filtrado' }).locator('..').getByText('R$ 100,00', { exact: true })).toBeVisible();
-  await expect(page.locator('.ym-organization-chips').getByText('Sem grupo')).toBeVisible();
+  await expect(page.locator('.ym-organization-chips').getByText('Sem objetivos')).toBeVisible();
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
-  await expect(page.getByText('R$ 350,00')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Total filtrado' })).toHaveCount(0);
+  await expect(page.locator('.ym-list-item')).toHaveCount(2);
+  await expect(totalCarteira).toBeVisible();
 });
 
 test('keeps objective groups isolated when the authenticated user changes', async ({ page, mockApi, userA, userB }) => {

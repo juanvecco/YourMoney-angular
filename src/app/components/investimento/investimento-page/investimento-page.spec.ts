@@ -293,6 +293,45 @@ describe('InvestimentoPageComponent consolidated view', () => {
     expect(component.estadoCarregamento).toBe('loadedWithData');
   });
 
+  it('preserva o objetivo e a busca ao alternar o tipo e mantém os percentuais globais', () => {
+    const ativo = { ...investimento, tipoAtivo: 'RendaFixa' as const, alocacoesObjetivos: [
+      { grupoObjetivoId: 'g1', nomeObjetivo: 'Viagem', destino: 'João', valorAlocado: 600 },
+      { grupoObjetivoId: 'g2', nomeObjetivo: 'Estudos', destino: 'Ana', valorAlocado: 900 },
+    ] };
+    const rendaFixa = { tipoAtivo: ativo.tipoAtivo, nome: 'Renda fixa', quantidadeInvestimentos: 1, valorAtual: 1500 };
+    investimentoService.obterConsolidado.and.returnValue(of({
+      totalInvestido: 2000, totalFiltrado: 600, reservas: [], itens: [ativo],
+      subtotaisPorTipoAtivo: [rendaFixa],
+      distribuicaoPorTipoAtivo: [rendaFixa, {
+        tipoAtivo: null, nome: 'Não classificado', quantidadeInvestimentos: 1, valorAtual: 500,
+      }],
+    }));
+    component.filtroGrupo = 'g1';
+    component.buscaInvestimentos = 'joao';
+    component.filtrarPorTipo('RendaFixa');
+    expect(investimentoService.obterConsolidado).toHaveBeenCalledWith({ grupoObjetivoId: 'g1', tipoAtivo: 'RendaFixa' });
+    expect(component.investimentosVisiveis).toEqual([ativo]);
+    expect(component.totalFiltrado).toBe(600);
+    expect(component.distribuicaoPorTipoAtivo.map(t => t.percentual)).toEqual([75, 25]);
+    component.filtrarPorTipo('naoClassificado');
+    expect(investimentoService.obterConsolidado).toHaveBeenCalledWith({ grupoObjetivoId: 'g1', naoClassificado: true });
+    component.filtrarPorTipo('todos');
+    expect(investimentoService.obterConsolidado).toHaveBeenCalledWith({ grupoObjetivoId: 'g1' });
+    expect(component.buscaInvestimentos).toBe('joao');
+  });
+
+  it('mantém o produto ao remover a classificação na edição', () => {
+    const ativo = { ...investimento, tipo: 'CDB do banco', tipoAtivo: 'RendaFixa' as const };
+    investimentoService.atualizarInvestimento.and.returnValue(of({ ...ativo, tipoAtivo: null }));
+    component.abrirModalEditar(ativo);
+    expect(component.novoInvestimento.tipoAtivo).toBe('RendaFixa');
+    component.novoInvestimento.tipoAtivo = null;
+    component.salvarInvestimento();
+    expect(investimentoService.atualizarInvestimento).toHaveBeenCalledWith(jasmine.objectContaining({
+      id: ativo.id, tipo: 'CDB do banco', tipoAtivo: null,
+    }));
+  });
+
   it('uses empty and error states from consolidated loading', () => {
     investimentoService.obterConsolidado.and.returnValue(of({ totalInvestido: 0, itens: [], reservas: [] }));
     component.carregarInvestimentos();
@@ -861,7 +900,10 @@ describe('InvestimentoPageComponent Open Finance review', () => {
     component.salvarInvestimento();
     expect(openFinanceService.reconciliarAtivoInvestimentoPluggy).toHaveBeenCalledWith(jasmine.objectContaining({
       action: 'replace', targetInvestmentId: 'legacy', expectedLocalValue: 95,
-      investment: jasmine.objectContaining({ nome: 'Minha reserva', valorAtual: 120, precoMedio: 9.5, codigoAtivo: 'CDB-A', isin: 'BR0000000001' })
+      investment: jasmine.objectContaining({
+        nome: 'Minha reserva', tipoAtivo: 'RendaFixa', valorAtual: 120, precoMedio: 9.5, codigoAtivo: 'CDB-A', isin: 'BR0000000001',
+        alocacoesObjetivos: [{ grupoObjetivoId: 'grupo-reserva', destino: 'Destino não informado', valorAlocado: 120 }]
+      })
     }));
   });
 

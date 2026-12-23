@@ -88,6 +88,7 @@ export interface CarteiraInvestimentosConsolidada {
   reservas: ReservaSalarial[];
   subtotaisPorGrupo?: SubtotalGrupoInvestimento[];
   distribuicaoCarteira?: SubtotalGrupoInvestimento[];
+  distribuicaoPorTipoAtivo?: SubtotalTipoAtivoInvestimento[];
   subtotaisPorTipoAtivo?: SubtotalTipoAtivoInvestimento[];
 }
 
