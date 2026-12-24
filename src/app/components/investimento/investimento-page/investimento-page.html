@@ -237,9 +237,10 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="modalInvestimentoLabel">
-          {{ novoInvestimento.id ? 'Editar' : 'Novo' }} Investimento
+          {{ modoAporte ? 'Novo aporte' : novoInvestimento.id ? 'Editar Investimento' : 'Novo Investimento' }}
         </h5>
-        <button type="button" class="ym-icon-button ms-auto" data-bs-dismiss="modal" aria-label="Fechar" (click)="cancelarCadastroOpenFinance()">
+        <button type="button" class="ym-icon-button ms-auto" data-bs-dismiss="modal" aria-label="Fechar"
+          [disabled]="salvandoInvestimento || salvandoOpenFinance" (click)="cancelarCadastroOpenFinance()">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </div>
@@ -251,7 +252,61 @@
           <p *ngIf="contexto.action === 'create'">Os dados disponíveis foram preenchidos para revisão. Complete os campos ausentes. A cotação unitária não representa o preço médio de aquisição.</p>
         </div>
         <p *ngIf="(ativoOpenFinanceContext || transacaoOpenFinanceParaCadastro) && erroReconciliacaoOpenFinance" class="ym-openfinance-alert error" role="alert">{{ erroReconciliacaoOpenFinance }}</p>
-        <form>
+        @if (!editando && !ativoOpenFinanceContext && !transacaoOpenFinanceParaCadastro) {
+          <label class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" [ngModel]="modoAporte" [ngModelOptions]="{standalone: true}"
+              (ngModelChange)="alternarModoAporte($event)" [disabled]="salvandoInvestimento">
+            <span class="form-check-label">Adicionar dinheiro a um investimento existente</span>
+          </label>
+        }
+        @if (modoAporte) {
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="alvoAporte" class="form-label">Investimento existente</label>
+              <select id="alvoAporte" class="form-select" [(ngModel)]="aporteId" required
+                [disabled]="carregandoAportes || salvandoInvestimento">
+                <option value="">{{ carregandoAportes ? 'Carregando…' : 'Selecione um investimento' }}</option>
+                @for (item of investimentosParaAporte; track item.id) {
+                  <option [value]="item.id">{{ item.nome }} · {{ item.tipo }} · {{ item.valorAtual | financialValue }}</option>
+                }
+              </select>
+              @if (!erroAporte && !carregandoAportes && !investimentosParaAporte.length) {
+                <small>Cadastre um investimento para adicionar dinheiro a ele.</small>
+              }
+            </div>
+            <div class="col-12">
+              <label for="valorAporte" class="form-label">Valor a acrescentar (R$)</label>
+              <input id="valorAporte" type="number" financialValueInput inputmode="decimal" required min="0.01"
+                step="0.01" max="999999999.99" class="form-control" [(ngModel)]="aporteValor"
+                (ngModelChange)="erroAporte = ''" [disabled]="salvandoInvestimento || !investimentoDoAporte">
+              @if (visibilidade?.valuesHidden()) {
+                <button class="ym-button secondary mt-2" type="button" (click)="visibilidade?.toggle()">Exibir valores para preencher</button>
+              } @else if (aporteValor !== null && !aporteValido) {
+                <small class="text-danger">Informe um valor positivo de até R$ 999.999.999,99 com no máximo duas casas decimais.</small>
+              }
+            </div>
+            @if (investimentoDoAporte; as alvo) {
+              <div class="col-12">
+                <div class="aporte-saldos" aria-live="polite">
+                  <div><small>Saldo atual</small><strong>{{ alvo.valorAtual | financialValue }}</strong></div>
+                  <div><small>Saldo após o aporte</small><strong>{{ saldoAposAporte === null ? '—' : (saldoAposAporte | financialValue) }}</strong></div>
+                </div>
+                <p class="form-text">Quantidade e preço médio permanecem iguais.
+                  @if (alvo.alocacoesObjetivos?.length || alvo.grupoObjetivoId) {
+                    O aporte será distribuído na proporção dos objetivos atuais.
+                  }
+                </p>
+              </div>
+            }
+            @if (erroAporte) {
+              <p role="alert" class="text-danger">{{ erroAporte }}</p>
+              @if (!carregandoAportes && !investimentosParaAporte.length) {
+                <div><button type="button" class="ym-button secondary" (click)="alternarModoAporte(true)">Tentar novamente</button></div>
+              }
+            }
+          </div>
+        }
+        <form *ngIf="!modoAporte">
           <p class="ym-form-hint">Campos com * são obrigatórios.</p>
           <div class="row g-3">
             <app-seletor-tipo-ativo class="col-12" [(tipoAtivo)]="novoInvestimento.tipoAtivo"
@@ -378,10 +433,11 @@
           Cancelar
         </button>
         <button type="button" class="ym-button primary" (click)="salvarInvestimento()"
-          [attr.aria-label]="salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : 'Salvar Investimento'"
-          [disabled]="salvandoInvestimento || salvandoOpenFinance" [attr.aria-busy]="salvandoInvestimento || salvandoOpenFinance">
+          [attr.aria-label]="salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : modoAporte ? 'Confirmar aporte' : 'Salvar Investimento'"
+          [disabled]="salvandoInvestimento || salvandoOpenFinance || (modoAporte && (!investimentoDoAporte || !aporteValido || !!visibilidade?.valuesHidden()))"
+          [attr.aria-busy]="salvandoInvestimento || salvandoOpenFinance">
           <i class="bi" [ngClass]="salvandoInvestimento || salvandoOpenFinance ? 'bi-hourglass-split' : 'bi-check2'"></i>
-          {{ salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : 'Salvar' }}
+          {{ salvandoInvestimento || salvandoOpenFinance ? 'Salvando...' : modoAporte ? 'Confirmar aporte' : 'Salvar' }}
         </button>
       </div>
     </div>

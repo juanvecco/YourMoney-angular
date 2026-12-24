@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { SecaoInvestimento } from '../secoes';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, Subject, takeUntil } from 'rxjs';
+import { finalize, Subject, Subscription, takeUntil } from 'rxjs';
 import {
   AtualizarInvestimentoRequest,
   CriarInvestimentoRequest,
@@ -19,6 +19,7 @@ import { GrupoObjetivoInvestimento, GrupoObjetivoResumo } from '../../../models/
 import { imagemSugeridaObjetivo, resolverImagemObjetivo } from '../../../models/objetivo-imagem';
 import { SalarioElegivelInvestimento } from '../../../models/receita-recorrente.model';
 import { FinancialNavigationContextService } from '../../../services/financial-navigation-context.service';
+import { FinancialVisibilityService } from '../../../services/financial-visibility.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { ViewStateComponent } from '../../shared/view-state/view-state';
 import { FinancialViewState, financialStateMessage } from '../../../models/financial-view-state.model';
@@ -118,6 +119,13 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   editando = false;
   carregandoSalarios = false;
   novoInvestimento = this.criarFormularioVazio();
+  modoAporte = false;
+  investimentosParaAporte: Investimento[] = [];
+  aporteId = '';
+  aporteValor: number | null = null;
+  erroAporte = '';
+  carregandoAportes = false;
+  private consultaAportes?: Subscription;
   mostrarTransacoesOpenFinance = false;
   carregandoOpenFinance = false;
   erroOpenFinance: string | null = null;
@@ -170,7 +178,8 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
     private feedbackService: FeedbackService = new FeedbackService(),
     private openFinanceService: OpenFinanceService = undefined!,
     @Optional() private readonly regras: RegraNegocioService | null = null,
-    @Optional() route?: ActivatedRoute
+    @Optional() route?: ActivatedRoute,
+    @Optional() readonly visibilidade: FinancialVisibilityService | null = null
   ) {
     this.secao = route?.snapshot.data['secao'];
     this.carregarGrupos();
@@ -699,6 +708,11 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.modoAporte) {
+      this.salvarAporte();
+      return;
+    }
+
     const mensagemValidacao = this.validarFormulario();
     if (mensagemValidacao) {
       this.mostrarAviso(mensagemValidacao);
@@ -753,6 +767,71 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
         error: erro => {
           console.error('Erro ao salvar investimento', erro);
           this.mostrarErro(erro);
+        }
+      });
+  }
+
+  alternarModoAporte(ativo: boolean): void {
+    this.consultaAportes?.unsubscribe();
+    this.modoAporte = ativo;
+    this.erroAporte = '';
+    this.aporteId = '';
+    this.aporteValor = null;
+    this.investimentosParaAporte = [];
+    if (ativo) this.carregarInvestimentosParaAporte();
+  }
+
+  get investimentoDoAporte(): Investimento | undefined {
+    return this.investimentosParaAporte.find(item => item.id === this.aporteId);
+  }
+
+  get aporteValido(): boolean {
+    const valor = this.aporteValor;
+    return valor !== null && valor > 0 && valor <= 999999999.99 && this.centavos(valor) / 100 === valor;
+  }
+
+  get saldoAposAporte(): number | null {
+    const alvo = this.investimentoDoAporte;
+    if (!alvo || !this.aporteValido || this.aporteValor === null) return null;
+    return (this.centavos(alvo.valorAtual) + this.centavos(this.aporteValor)) / 100;
+  }
+
+  private carregarInvestimentosParaAporte(): void {
+    this.carregandoAportes = true;
+    this.investimentosParaAporte = [];
+    this.consultaAportes = this.investimentoService.listar()
+      .pipe(takeUntil(this.destroy$), finalize(() => this.carregandoAportes = false))
+      .subscribe({
+        next: itens => {
+          this.investimentosParaAporte = itens.filter(item => item.ativo);
+          if (!this.investimentoDoAporte) this.aporteId = '';
+        },
+        error: () => this.erroAporte = 'Não foi possível carregar os investimentos existentes.'
+      });
+  }
+
+  private salvarAporte(): void {
+    const alvo = this.investimentoDoAporte;
+    if (!alvo || !this.aporteValido || this.aporteValor === null || this.visibilidade?.valuesHidden()) return;
+    this.salvandoInvestimento = true;
+    this.erroAporte = '';
+    this.investimentoService.aportar(alvo.id, this.aporteValor, alvo.valorAtual)
+      .pipe(takeUntil(this.destroy$), finalize(() => this.salvandoInvestimento = false))
+      .subscribe({
+        next: () => {
+          this.fecharModal();
+          this.carregarInvestimentos();
+          this.carregarResumoObjetivos();
+          void this.feedbackService.success('Aporte registrado', 'O valor foi somado ao saldo do investimento.');
+        },
+        error: (erro: HttpErrorResponse) => {
+          // Exige uma nova entrada depois de atualizar o saldo para evitar repetir um aporte incerto.
+          this.aporteValor = null;
+          this.erroAporte = erro.status === 409 || erro.status === 404
+            ? 'O investimento mudou. Confira o saldo atualizado antes de informar o aporte novamente.'
+            : 'Não foi possível confirmar o aporte. Confira o saldo antes de tentar novamente.';
+          this.carregarInvestimentosParaAporte();
+          this.carregarInvestimentos();
         }
       });
   }
@@ -1063,6 +1142,7 @@ export class InvestimentoPageComponent implements OnInit, OnDestroy {
   }
 
   private mostrarModal(modal: HTMLElement | null): void {
+    this.alternarModoAporte(false);
     if (!modal) return;
     const bootstrapModal = (window as any).bootstrap?.Modal;
     if (bootstrapModal) new bootstrapModal(modal).show();

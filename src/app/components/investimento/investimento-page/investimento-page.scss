@@ -1,4 +1,15 @@
 
+.aporte-saldos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .8rem;
+  padding: 1rem;
+  border-radius: var(--ym-radius-sm);
+  background: var(--ym-surface-strong);
+}
+.aporte-saldos small { display: block; color: var(--ym-muted); }
+.aporte-saldos div + div strong { color: var(--ym-success); }
+
 .ym-reserve-section { margin-bottom: 1.5rem; }
 .ym-reserve-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 1rem; }
 .ym-reserve-card { display: grid; gap: 1rem; }

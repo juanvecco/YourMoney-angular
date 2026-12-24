@@ -114,7 +114,8 @@
 </header>
 
 @if (isLoggedIn()) {
-  <nav class="ym-mobile-nav" aria-label="Atalhos de navegação">
+  @let exibirMetas = regraAtiva('metas.mensais');
+  <nav class="ym-mobile-nav" [class.com-metas]="exibirMetas" aria-label="Atalhos de navegação">
     <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
       <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Início</span>
     </a>
@@ -127,5 +128,10 @@
     <a routerLink="/investimento" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
       <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Investimentos</span>
     </a>
+    @if (exibirMetas) {
+      <a routerLink="/metas" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
+        <i class="bi bi-bullseye" aria-hidden="true"></i><span>Metas</span>
+      </a>
+    }
   </nav>
 }

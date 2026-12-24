@@ -1,0 +1,69 @@
+@let mes = resumo();
+@let painel = dados();
+<div class="resumo">
+  <section class="ym-card progresso" aria-label="Progresso mensal">
+    <div class="principal">
+      <div>
+        <h2><i class="bi bi-bullseye" aria-hidden="true"></i>Confirmado no mês</h2>
+        <strong>{{ painel.confirmado | financialValue }}</strong>
+        <p>de {{ mes.valorTotalReservado | financialValue }} planejados</p>
+      </div>
+      @if (!oculto() && painel.percentual !== null) {
+        <div class="anel" role="img" [attr.aria-label]="(painel.percentual | number:'1.0-1') + '% das metas cobertas'">
+          <svg viewBox="0 0 112 112" aria-hidden="true">
+            <circle cx="56" cy="56" r="49" stroke="var(--ym-border)" />
+            @if (painel.percentual > 0) {
+              <circle cx="56" cy="56" r="49" pathLength="100" stroke="currentColor" transform="rotate(-90 56 56)"
+                stroke-linecap="round" [attr.stroke-dasharray]="painel.percentual + ' 100'" />
+            }
+          </svg>
+          <b>{{ painel.percentual | number:'1.0-1' }}%</b>
+        </div>
+      }
+    </div>
+    <div class="indicadores">
+      <div><small><i class="bi bi-clock" aria-hidden="true"></i>Falta confirmar</small><b>{{ painel.falta | financialValue }}</b></div>
+      <div><small><i class="bi bi-check-circle" aria-hidden="true"></i>Metas atingidas</small>
+        <b>{{ oculto() ? '....' : painel.atingidas + ' de ' + mes.metas.length }}</b>
+      </div>
+    </div>
+    @if (!oculto() && painel.excedente > 0) {
+      <p>{{ painel.excedente | financialValue }} acima do previsto em metas atingidas. Esse valor não reduz o que falta nas demais.</p>
+    }
+  </section>
+  <section class="ym-card renda" aria-labelledby="tituloDistribuicao">
+    <div class="cabecalho">
+      <h2 id="tituloDistribuicao" class="ym-section-title">Distribuição da renda</h2>
+      <b><span class="visually-hidden">Receita elegível para metas </span>{{ painel.receita | financialValue }}</b>
+    </div>
+    @if (!oculto() && painel.exibirBarra) {
+      <div class="barra" aria-hidden="true">
+        @for (item of painel.distribuicao; track item.nome) {
+          @if (item.valor > 0) { <span [style.flex-grow]="item.valor" [style.background]="item.cor"></span> }
+        }
+      </div>
+    }
+    <div class="categorias">
+      @for (item of painel.distribuicao; track item.nome) {
+        <div class="categoria" [style.--cor]="item.cor">
+          <i class="bi {{ item.icone }}" aria-hidden="true"></i>
+          <span>{{ item.nome }}</span>
+          <b [class.negativo]="!oculto() && item.valor < 0">{{ item.valor | financialValue }}</b>
+          @if (!oculto() && painel.receita > 0) {
+            <small>{{ item.valor / painel.receita * 100 | number:'1.0-1' }}%</small>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</div>
+@if (!oculto() && (mes.receitaExcluidaMetas || mes.despesaTotalReembolsada)) {
+  <div class="ajustes">
+    @if (mes.receitaExcluidaMetas) {
+      <span>Receita bruta {{ mes.receitaTotalBruta | financialValue }} · fora das metas {{ mes.receitaExcluidaMetas | financialValue }}</span>
+    }
+    @if (mes.despesaTotalReembolsada) {
+      <span>Despesa bruta {{ mes.despesaTotalBruta | financialValue }} · reembolsada {{ mes.despesaTotalReembolsada | financialValue }}</span>
+    }
+  </div>
+}

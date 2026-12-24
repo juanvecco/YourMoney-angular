@@ -17,7 +17,7 @@ import { RegraNegocioService } from '../../services/regra-negocio.service';
 })
 export class MenuComponent {
   @ViewChild('menuTrigger') private menuTrigger?: ElementRef<HTMLButtonElement>;
-  readonly secoes = secoesInvestimento;
+  readonly secoes = secoesInvestimento.filter(secao => secao.habilitada);
   investimentosAbertos = false;
   menuOpen = false;
   private wasLoggedIn = false;

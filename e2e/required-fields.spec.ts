@@ -8,6 +8,9 @@ for (const form of [
   test(`explains and labels required fields when creating at ${form.route}`, async ({ page, mockApi, authenticateAs, userA }) => {
     await mockApi();
     await authenticateAs(userA);
+    if (form.route === '/despesas') {
+      await page.route('**/regras-negocio', route => route.fulfill({ json: [{ codigo: 'despesas.parcelamento', efetiva: true }] }));
+    }
     if (form.route === '/investimento') await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(form.route);
     await page.getByRole('button', { name: form.button }).first().click();
@@ -46,10 +49,12 @@ test('marks only the active goal definition and preserves optional objectives', 
     ['metas.mensais', 'investimentos.objetivos'].map(codigo => ({ codigo, efetiva: true }))
   }));
   await page.goto('/metas');
+  await page.getByRole('button', { name: 'Nova meta', exact: true }).click();
   const form = page.locator('form').filter({ has: page.getByLabel('Definir meta por') });
   await expect(form.getByText('Campos com * são obrigatórios.')).toBeVisible();
   await form.getByLabel('Definir meta por').selectOption('Valor');
   await expect(form.getByRole('spinbutton', { name: 'Valor da meta', exact: true })).toHaveAttribute('required', '');
+  await expect(form.getByLabel('Percentual da receita')).toHaveCount(0);
   await form.getByLabel('Definir meta por').selectOption('Percentual');
   await expect(form.getByLabel('Percentual da receita')).toHaveAttribute('required', '');
   await expect(form.getByRole('spinbutton', { name: 'Valor da meta', exact: true })).toHaveCount(0);
@@ -60,7 +65,7 @@ test('shows the required account name before entering any data', async ({ page, 
   await mockApi();
   await authenticateAs(userA);
   await page.goto('/configuracao');
-  await page.getByRole('button', { name: 'Contas', exact: true }).click();
+  await page.getByRole('button', { name: 'Abrir Contas', exact: true }).click();
   const form = page.locator('.account-form');
   await expect(form.getByText('Campos com * são obrigatórios.')).toBeVisible();
   await expect(form.getByLabel('Nome da conta')).toHaveAttribute('required', '');

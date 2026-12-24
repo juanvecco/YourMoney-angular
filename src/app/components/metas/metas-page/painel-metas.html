@@ -1,9 +1,6 @@
-<app-page-header eyebrow="Planejamento" heading="Metas"
-  description="Acompanhe seus objetivos e planeje quanto reservar a cada mês.">
-  <button type="button" pageHeaderActions class="ym-button primary" (click)="abrir()" [disabled]="oculto() || estado !== 'pronto'">
-    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova meta
-  </button>
-</app-page-header>
+<button type="button" class="ym-button primary" (click)="abrir()" [disabled]="oculto() || estado !== 'pronto'">
+  <i class="bi bi-plus-lg" aria-hidden="true"></i> Novo objetivo
+</button>
 @if (aviso) { <p role="status" class="ajuda">{{ aviso }}</p> }
 @if (oculto()) { <p>Para editar uma meta, escolha “Mostrar valores” no menu.</p> }
 @if (estado === 'carregando') {
@@ -78,9 +75,9 @@
 }
 <dialog #editor aria-labelledby="titulo-plano" (cancel)="salvando && $event.preventDefault()">
   <form (ngSubmit)="salvar()">
-    <h2 id="titulo-plano">{{ atual ? 'Ajustar plano' : 'Nova meta' }}</h2>
-    <p>{{ atual ? 'As mudanças também aparecem no objetivo em Investimentos.' : 'Sua meta também ficará disponível em Investimentos.' }}</p>
-    <label>Nome da meta
+    <h2 id="titulo-plano">{{ atual ? 'Ajustar plano' : 'Novo objetivo' }}</h2>
+    <p>{{ atual ? 'As mudanças também aparecem no objetivo em Investimentos.' : 'Seu objetivo também ficará disponível em Investimentos.' }}</p>
+    <label>Nome do objetivo
       <input autofocus name="nome" maxlength="100" [(ngModel)]="nome" placeholder="Ex. Viagem em família" [disabled]="salvando">
     </label>
     @if (!oculto()) {
@@ -100,7 +97,7 @@
       }
     }
     @if (erro) { <p role="alert">{{ erro }}</p> }
-    <button class="principal" type="submit" [disabled]="salvando || oculto()">{{ salvando ? 'Salvando…' : 'Salvar meta' }}</button>
+    <button class="principal" type="submit" [disabled]="salvando || oculto()">{{ salvando ? 'Salvando…' : 'Salvar objetivo' }}</button>
     <button type="button" [disabled]="salvando" (click)="editor.close()">Cancelar</button>
   </form>
 </dialog>

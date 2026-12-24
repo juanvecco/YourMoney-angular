@@ -2,6 +2,7 @@ export interface SecaoInvestimento {
   caminho: string;
   nome: string;
   icone: string;
+  habilitada?: boolean;
   regras?: string[];
   indisponivel?: string;
 }
@@ -9,8 +10,8 @@ export interface SecaoInvestimento {
 const regrasAportes = ['metas.mensais', 'investimentos.objetivos'];
 
 export const secoesInvestimento: SecaoInvestimento[] = [
-  { caminho: '', nome: 'Visão geral', icone: 'bi-grid' },
-  { caminho: 'carteira', nome: 'Minha carteira', icone: 'bi-wallet2' },
+  { caminho: '', nome: 'Visão geral', icone: 'bi-grid', habilitada: true },
+  { caminho: 'carteira', nome: 'Minha carteira', icone: 'bi-wallet2', habilitada: true },
   { caminho: 'movimentacoes', nome: 'Movimentações', icone: 'bi-arrow-left-right', regras: regrasAportes },
   { caminho: 'rentabilidade', nome: 'Rentabilidade', icone: 'bi-graph-up',
     indisponivel: 'O cálculo de rentabilidade ainda não está disponível. Você pode consultar a evolução do saldo na visão geral.' },

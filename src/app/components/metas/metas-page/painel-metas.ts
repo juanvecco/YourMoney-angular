@@ -1,4 +1,3 @@
-import { PageHeaderComponent } from '../../shared/page-header/page-header';
 import { Component, DestroyRef, ElementRef, EventEmitter, Output, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -51,7 +50,7 @@ export function montarPainel(grupos: GrupoObjetivoResumo[], hoje: Date) {
 @Component({
   standalone: true,
   selector: 'app-painel-metas',
-  imports: [PageHeaderComponent, FormsModule, RouterLink, FinancialValuePipe],
+  imports: [FormsModule, RouterLink, FinancialValuePipe],
   templateUrl: './painel-metas.html',
   styleUrl: './painel-metas.scss'
 })
@@ -116,7 +115,7 @@ export class PainelMetasComponent {
 
   salvar() {
     if (this.salvando || this.oculto()) return;
-    if (!this.nome.trim()) { this.erro = 'Dê um nome à sua meta.'; return; }
+    if (!this.nome.trim()) { this.erro = 'Dê um nome ao objetivo.'; return; }
     if (!this.alvo) { this.erro = 'Informe um valor positivo em reais, como 12.000,00.'; return; }
     const dados = { nome: this.nome.trim(), valorAlvo: this.alvo, dataAlvo: this.data || null };
     const g = this.atual;
@@ -129,7 +128,7 @@ export class PainelMetasComponent {
       next: () => {
         this.salvando = false;
         this.editor.nativeElement.close();
-        this.aviso = g ? 'Plano atualizado.' : 'Meta criada. Em Investimentos, escolha essa meta ao distribuir o valor.';
+        this.aviso = g ? 'Plano atualizado.' : 'Objetivo criado. Em Investimentos, escolha esse objetivo ao distribuir o valor.';
         this.carregar();
         this.alterado.emit();
       },

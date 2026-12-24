@@ -18,9 +18,22 @@ export class ConfirmarAporteDialogComponent {
   valor = 0; dataConfirmacao = new Date().toISOString().slice(0, 10); investimentoId = '';
   salvando = false; erro = '';
   constructor(private readonly service: AporteObjetivoService) {}
-  abrir(meta: MetaMensal): void { this.meta = meta; this.valor = meta.valorRestante || meta.valorCalculado; this.investimentoId = ''; this.erro = ''; this.dialog?.nativeElement.showModal(); }
+  abrir(meta: MetaMensal): void {
+    this.meta = meta;
+    this.valor = meta.valorRestante ?? meta.valorCalculado;
+    this.investimentoId = '';
+    this.erro = '';
+    const hoje = new Date();
+    this.dataConfirmacao = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    this.dialog?.nativeElement.showModal();
+  }
   fechar(): void { this.dialog?.nativeElement.close(); }
-  get destinos(): Investimento[] { return this.investimentos.filter(i => i.ativo && i.grupoObjetivoId === this.meta?.grupoObjetivoInvestimentoId); }
+  get destinos(): Investimento[] {
+    const id = this.meta?.grupoObjetivoInvestimentoId;
+    if (!id) return [];
+    return this.investimentos.filter(i => i.ativo &&
+      (i.grupoObjetivoId === id || i.alocacoesObjetivos?.some(a => a.grupoObjetivoId === id)));
+  }
   salvar(): void {
     if (!this.meta || this.salvando || this.valor <= 0) return;
     this.salvando = true;

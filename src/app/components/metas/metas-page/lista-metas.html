@@ -1,0 +1,64 @@
+<div class="grade titulos" aria-hidden="true">
+  <span>Meta</span><span class="numero">Planejado</span><span class="numero">Confirmado</span><span>Progresso</span>
+</div>
+@for (linha of linhas(); track linha.meta.id) {
+  @let meta = linha.meta;
+  @let expandida = aberta === meta.id && !oculto();
+  <article>
+    <button type="button" class="grade linha-meta" [attr.aria-expanded]="expandida" [disabled]="oculto()"
+      (click)="aberta = expandida ? '' : meta.id">
+      <span class="identificacao">
+        <i class="bi {{ linha.visual.icone }}" [style.--cor]="linha.visual.cor" aria-hidden="true"></i>
+        <span>
+          <b>{{ meta.nome }}</b>
+          @if (!oculto()) {
+            <small class="modo">{{ meta.tipoDefinicao === 'Valor' ? 'Valor fixo' : (meta.percentualReceita | number:'1.0-4') + '% da receita' }}</small>
+          }
+          <small class="mobile"><b>{{ linha.confirmado | financialValue }}</b> de {{ meta.valorCalculado | financialValue }}</small>
+        </span>
+      </span>
+      <span class="numero"><span class="visually-hidden">Planejado </span>{{ meta.valorCalculado | financialValue }}</span>
+      <b class="numero"><span class="visually-hidden">Confirmado </span>{{ linha.confirmado | financialValue }}</b>
+      @if (!oculto()) {
+        <span class="progresso" [class.concluida]="linha.atingida">
+          <span class="trilho"><span [style.width.%]="linha.largura"></span></span>
+          <b>{{ linha.percentual === null ? '—' : (linha.percentual | number:'1.0-1') + '%' }}</b>
+        </span>
+        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+      }
+    </button>
+    @if (expandida) {
+      <div class="detalhes">
+        <div>
+          @if (objetivos() && meta.objetivoNome) { <b>{{ meta.objetivoNome }}</b> }
+          @if (linha.atingida) {
+            <p class="sucesso">{{ linha.confirmado > meta.valorCalculado ? 'Acima do planejado' : 'Planejado atingido' }}</p>
+          } @else if (linha.falta > 0) {
+            <p>Falta confirmar <b>{{ linha.falta | financialValue }}</b></p>
+          }
+          @if (objetivos() && !meta.grupoObjetivoInvestimentoId) {
+            <p>Vincule um objetivo ao editar a meta para confirmar valores.</p>
+          }
+          @if (linha.confirmado > 0) { <p>Metas com valores confirmados não podem ser excluídas.</p> }
+        </div>
+        <div class="acoes">
+          @if (objetivos() && meta.grupoObjetivoInvestimentoId) {
+            <button type="button" class="ym-button primary" (click)="confirmar.emit(meta)">Confirmar valor guardado</button>
+          }
+          <button type="button" class="ym-button secondary" (click)="editar.emit(meta)">
+            <i class="bi bi-pencil" aria-hidden="true"></i>Editar meta
+          </button>
+          @if (!linha.confirmado) {
+            <button type="button" class="ym-button secondary excluir" (click)="excluir.emit(meta)">
+              <i class="bi bi-trash" aria-hidden="true"></i>Excluir meta
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </article>
+}
+<footer>
+  <span>Total planejado <b>{{ resumo().valorTotalReservado | financialValue }}</b></span>
+  <span>Total confirmado <b>{{ totalConfirmado() | financialValue }}</b></span>
+</footer>

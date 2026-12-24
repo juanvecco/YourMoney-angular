@@ -18,6 +18,15 @@ describe('InvestimentoService', () => {
 
   afterEach(() => httpMock.verify());
 
+  it('envia o acréscimo e o saldo consultado ao endpoint de aportes', () => {
+    service.aportar('investimento-1', 12.35, 100).subscribe(resultado => expect(resultado.valorAtual).toBe(112.35));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/Investimento/investimento-1/aportes`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ valor: 12.35, saldoEsperado: 100 });
+    req.flush({ id: 'investimento-1', valorAtual: 112.35 });
+  });
+
   it('posts only the typed create payload', () => {
     const request = {
       nome: 'Tesouro',

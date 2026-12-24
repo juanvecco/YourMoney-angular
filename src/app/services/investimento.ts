@@ -26,6 +26,14 @@ export class InvestimentoService {
 
   constructor(private http: HttpClient) {}
 
+  listar(): Observable<Investimento[]> {
+    return this.http.get<Investimento[]>(`${this.baseUrl}/Investimento`);
+  }
+
+  aportar(id: string, valor: number, saldoEsperado: number): Observable<Investimento> {
+    return this.http.post<Investimento>(`${this.baseUrl}/Investimento/${id}/aportes`, { valor, saldoEsperado });
+  }
+
   obterPorReferencia(mes: number, ano: number): Observable<Investimento[]> {
     return this.http.get<Investimento[]>(`${this.baseUrl}/Investimento/por-referencia`, {
       params: { mes: mes.toString(), ano: ano.toString() }

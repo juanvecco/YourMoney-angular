@@ -48,7 +48,11 @@ export const routes: Routes = [
         loadComponent: () => import('./components/disponivel/disponivel-page/disponivel-page').then(module => module.DisponivelPageComponent),
         canActivate: [AuthGuard]
     },
-    ...secoesInvestimento.map((secao): Route => ({
+    ...secoesInvestimento.map((secao): Route => !secao.habilitada ? {
+        path: 'investimento/' + secao.caminho,
+        redirectTo: 'investimento',
+        pathMatch: 'full'
+    } : {
         path: secao.caminho ? 'investimento/' + secao.caminho : 'investimento',
         pathMatch: 'full',
         data: { secao },
@@ -56,7 +60,7 @@ export const routes: Routes = [
             ? () => import('./components/investimento/secao-investimento').then(m => m.SecaoInvestimentoComponent)
             : () => import('./components/investimento/investimento-page/investimento-page').then(m => m.InvestimentoPageComponent),
         canActivate: [AuthGuard, ...(secao.regras ?? []).map(regraNegocioGuard)]
-    })),
+    }),
     {
         path: 'metas',
         loadComponent: () => import('./components/metas/metas-page/metas-page').then(module => module.MetasPageComponent),

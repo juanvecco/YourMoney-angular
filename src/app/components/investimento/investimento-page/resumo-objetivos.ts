@@ -1,6 +1,5 @@
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { GrupoObjetivoResumo } from '../../../models/investimento-grupo.model';
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
 import { FinancialVisibilityService } from '../../../services/financial-visibility.service';
@@ -8,7 +7,7 @@ import { FinancialVisibilityService } from '../../../services/financial-visibili
 @Component({
   selector: 'app-resumo-objetivos',
   standalone: true,
-  imports: [DecimalPipe, FinancialValuePipe, NgTemplateOutlet, RouterLink],
+  imports: [DecimalPipe, FinancialValuePipe, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ym-card" aria-labelledby="resumoObjetivosTitulo">
@@ -41,7 +40,7 @@ import { FinancialVisibilityService } from '../../../services/financial-visibili
                   · Sem valor-alvo
                 }
                 @if (item.agregado) {
-                  · Ver subobjetivos <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                  · Inclui subobjetivos
                 }
               </small>
               @if (!oculto() && item.percentual != null) {
@@ -51,9 +50,9 @@ import { FinancialVisibilityService } from '../../../services/financial-visibili
               }
             </ng-template>
             @if (item.agregado) {
-              <a class="ym-objective-card" [class.reserva]="item.reserva" routerLink="/investimento/objetivos">
+              <div class="ym-objective-card" [class.reserva]="item.reserva">
                 <ng-container [ngTemplateOutlet]="conteudo" />
-              </a>
+              </div>
             } @else {
               <button type="button" class="ym-objective-card" [class.reserva]="item.reserva"
                 [attr.aria-pressed]="selecionado" (click)="filtrar.emit(selecionado ? 'todos' : objetivo.id)">
@@ -86,7 +85,7 @@ import { FinancialVisibilityService } from '../../../services/financial-visibili
       overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
     }
     .reserva { --cor: var(--ym-success); }
-    .ym-objective-card:hover, .ym-objective-card[aria-pressed=true] {
+    button.ym-objective-card:hover, .ym-objective-card[aria-pressed=true] {
       background: color-mix(in srgb, var(--cor) 7%, var(--ym-surface));
     }
     .icone {

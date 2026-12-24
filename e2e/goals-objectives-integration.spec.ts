@@ -1,11 +1,17 @@
 import { expect, test, consolidatedOrganizationFixture, organizationInvestmentFixture } from './fixtures/api.fixture';
 
 test('links a monthly goal, confirms allocation and shows objective progress without double counting', async ({ page, mockApi, authenticateAs, userA }) => {
-  await mockApi(); await authenticateAs(userA);
+  await mockApi();
+  await authenticateAs(userA);
+  await page.route('**/regras-negocio', route => route.fulfill({ json:
+    ['metas.mensais', 'investimentos.objetivos'].map(codigo => ({ codigo, efetiva: true }))
+  }));
+  let objetivoCriado = false;
   const objetivo = { id: 'objetivo-aluguel', nome: 'Aluguel para nós mesmos', versao: 'AQ==', quantidadeInvestimentos: 1,
     valorAlvo: 150000, dataAlvo: null, ativo: true, arquivadoEm: null };
   const investimento = organizationInvestmentFixture({ id: 'tesouro', nome: 'Tesouro Selic 2028', valorAtual: 3629.2,
-    grupoObjetivoId: objetivo.id, grupoObjetivo: { id: objetivo.id, nome: objetivo.nome } });
+    grupoObjetivoId: null, grupoObjetivo: null,
+    alocacoesObjetivos: [{ grupoObjetivoId: objetivo.id, valorAlocado: 3629.2, destino: objetivo.nome }] });
   let meta: any = null;
 
   await page.route('**/api/InvestimentoGrupos/resumo**', route => route.fulfill({ json: [{ ...objetivo,
@@ -14,8 +20,11 @@ test('links a monthly goal, confirms allocation and shows objective progress wit
     investimentos: [{ id: 'tesouro', nome: 'Tesouro Selic 2028', valorAtual: 3629.2 }], aportes: [] }] }));
   await page.route('**/api/InvestimentoGrupos**', async route => {
     if (route.request().url().includes('/resumo')) return route.fallback();
-    if (route.request().method() === 'POST') return route.fulfill({ status: 201, json: objetivo });
-    return route.fulfill({ json: [objetivo] });
+    if (route.request().method() === 'POST') {
+      objetivoCriado = true;
+      return route.fulfill({ status: 201, json: objetivo });
+    }
+    return route.fulfill({ json: objetivoCriado ? [objetivo] : [] });
   });
   await page.route('**/api/Investimento/consolidado**', route => route.fulfill({ json: consolidatedOrganizationFixture([investimento]) }));
   await page.route('**/api/Metas/resumo**', route => route.fulfill({ json: {
@@ -40,22 +49,37 @@ test('links a monthly goal, confirms allocation and shows objective progress wit
   });
 
   await page.goto('/metas');
-  await page.getByLabel('Nome').fill('Aluguel para nós mesmos');
-  await page.getByLabel('Definir meta por').selectOption('Valor');
-  await page.getByLabel('Valor da meta').fill('1000');
-  await page.getByPlaceholder('Ex.: Aluguel para nós mesmos').fill(objetivo.nome);
-  await page.getByPlaceholder('Valor-alvo (opcional)').fill('150000');
-  await page.getByRole('button', { name: 'Criar e selecionar' }).click();
-  await expect(page.getByLabel('Objetivo financeiro (opcional)').locator('option:checked')).toHaveText(objetivo.nome);
-  await page.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByText(objetivo.nome).last()).toBeVisible();
+  await page.getByRole('button', { name: 'Nova meta', exact: true }).click();
+  const form = page.locator('form').filter({ has: page.getByLabel('Definir meta por') });
+  await form.locator('input[name=nome]').fill(objetivo.nome);
+  await form.getByLabel('Definir meta por').selectOption('Valor');
+  await form.getByLabel('Valor da meta').fill('1000');
+  await form.locator('summary').filter({ hasText: 'Criar objetivo sem sair da meta' }).click();
+  await form.locator('input[name=novoObjetivoNome]').fill(objetivo.nome);
+  await form.locator('input[name=novoObjetivoValor]').fill('150000');
+  await form.getByRole('button', { name: 'Criar e selecionar' }).click();
+  await expect(form.getByLabel('Objetivo financeiro (opcional)').locator('option:checked')).toHaveText(objetivo.nome);
+  await form.getByRole('button', { name: 'Salvar', exact: true }).click();
+  const linha = page.locator('.linha-meta').filter({ hasText: objetivo.nome });
+  await linha.click();
+  expect(meta).toMatchObject({ grupoObjetivoInvestimentoId: objetivo.id, tipoDefinicao: 'Valor', valorMeta: 1000 });
   await page.getByRole('button', { name: 'Confirmar valor guardado' }).click();
   await page.getByLabel('Onde o dinheiro ficou alocado').selectOption('tesouro');
+  const aporte = page.waitForRequest(request =>
+    request.method() === 'POST' && request.url().endsWith('/Metas/meta-aluguel/aportes'));
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  expect((await aporte).postDataJSON()).toMatchObject({ investimentoId: investimento['id'], valor: 1000 });
+  await expect(page.getByRole('region', { name: 'Progresso mensal' }).locator('strong')).toHaveText('R$ 1.000,00');
+  if (await linha.getAttribute('aria-expanded') === 'false') await linha.click();
   await expect(page.getByText('Planejado atingido')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Confirmar valor guardado' }).click();
+  await expect(page.getByLabel('Valor confirmado')).toHaveValue('0');
+  await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toBeDisabled();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+
   await page.goto('/investimento');
-  await expect(page.getByRole('heading', { name: objetivo.nome })).toBeVisible();
-  await expect(page.getByText('R$ 3.629,20').first()).toBeVisible();
-  await expect(page.getByText('Planejado atingido')).toBeVisible();
+  const resumoObjetivo = page.locator('app-resumo-objetivos').getByRole('button', { name: objetivo.nome });
+  await expect(resumoObjetivo).toContainText('R$ 3.629,20 de R$ 150.000,00');
+  await expect(page.locator('app-evolucao-carteira .total')).toHaveText('R$ 3.629,20');
 });

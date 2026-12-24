@@ -272,7 +272,7 @@ describe('InvestimentoPageComponent consolidated view', () => {
 
   beforeEach(() => {
     investimentoService = jasmine.createSpyObj<InvestimentoService>('InvestimentoService', [
-      'obterConsolidado', 'criarInvestimento', 'atualizarInvestimento', 'deletarInvestimento'
+      'obterConsolidado', 'criarInvestimento', 'atualizarInvestimento', 'deletarInvestimento', 'listar', 'aportar'
     ]);
     receitaService = jasmine.createSpyObj<ReceitaRecorrenteService>('ReceitaRecorrenteService', ['listarElegiveisParaInvestimento']);
     investimentoService.obterConsolidado.and.returnValue(of({ totalInvestido: 1500, itens: [investimento], reservas: [] }));
@@ -291,6 +291,43 @@ describe('InvestimentoPageComponent consolidated view', () => {
     expect(component.totalInvestimentos).toBe(1500);
     expect(component.investimentos).toEqual([investimento]);
     expect(component.estadoCarregamento).toBe('loadedWithData');
+  });
+
+  it('envia apenas um aporte enquanto aguarda a confirmação, sem criar ou editar o investimento', () => {
+    const resposta = new Subject<typeof investimento>();
+    investimentoService.listar.and.returnValue(of([investimento]));
+    investimentoService.aportar.and.returnValue(resposta);
+    component.alternarModoAporte(true);
+    component.aporteId = investimento.id;
+    for (const valor of [0, -1, 0.001, 1000000000]) {
+      component.aporteValor = valor;
+      expect(component.saldoAposAporte).toBeNull();
+      component.salvarInvestimento();
+    }
+    expect(investimentoService.aportar).not.toHaveBeenCalled();
+
+    component.aporteValor = 10.31;
+    expect(component.saldoAposAporte).toBe(1510.31);
+    component.salvarInvestimento();
+    component.salvarInvestimento();
+    expect(investimentoService.aportar).toHaveBeenCalledOnceWith(investimento.id, 10.31, 1500);
+    expect(investimentoService.criarInvestimento).not.toHaveBeenCalled();
+    expect(investimentoService.atualizarInvestimento).not.toHaveBeenCalled();
+    resposta.next({ ...investimento, valorAtual: 1510.31 });
+    resposta.complete();
+    expect(component.salvandoInvestimento).toBeFalse();
+    expect(investimentoService.obterConsolidado).toHaveBeenCalledTimes(2);
+  });
+
+  it('descarta a lista de aportes anterior quando o usuário muda de modo', () => {
+    const anterior = new Subject<typeof investimento[]>();
+    investimentoService.listar.and.returnValues(anterior, of([{ ...investimento, valorAtual: 2000 }]));
+    component.alternarModoAporte(true);
+    component.alternarModoAporte(false);
+    component.alternarModoAporte(true);
+    anterior.next([investimento]);
+    expect(component.investimentosParaAporte[0].valorAtual).toBe(2000);
+    expect(component.carregandoAportes).toBeFalse();
   });
 
   it('preserva o objetivo e a busca ao alternar o tipo e mantém os percentuais globais', () => {
@@ -535,8 +572,10 @@ describe('InvestimentoPageComponent Open Finance review', () => {
   });
 
   it('prefills available bank fields and leaves missing asset details for the user', async () => {
+    component.modoAporte = true;
     await component.abrirCadastroOpenFinance(transacao);
 
+    expect(component.modoAporte).toBeFalse();
     expect(component.novoInvestimento.nome).toBe('APLICACAO CDB');
     expect(component.novoInvestimento.descricao).toBe('APLICACAO CDB');
     expect(component.novoInvestimento.dataInvestimento).toBe('2026-10-28');
@@ -813,8 +852,10 @@ describe('InvestimentoPageComponent Open Finance review', () => {
       isStale: false, canReconcile: true, reconcileUnavailableReason: null,
       linkedInvestmentId: null, linkedInvestmentName: null, candidates: []
     };
+    component.modoAporte = true;
     await component.abrirCadastroAtivoOpenFinance(asset);
 
+    expect(component.modoAporte).toBeFalse();
     expect(component.novoInvestimento.nome).toBe('CDB Banco Exemplo');
     expect(component.novoInvestimento.quantidade).toBe(10);
     expect(component.novoInvestimento.precoMedio).toBe(10);

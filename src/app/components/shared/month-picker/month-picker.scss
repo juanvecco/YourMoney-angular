@@ -1,6 +1,6 @@
 :host { display: block; min-width: 0; max-width: 100%; }
 .ym-month-picker {
-  display: inline-grid; width: 19rem; max-width: 100%; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; overflow: hidden;
+  display: inline-grid; width: var(--ym-period-width, 19rem); max-width: 100%; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; overflow: hidden;
   color: var(--ym-text); background: var(--ym-surface); border: 1px solid var(--ym-border); border-radius: var(--ym-radius);
 }
 .ym-month-picker__button {
@@ -11,6 +11,7 @@
 .ym-month-picker__button:disabled { opacity: .45; }
 .ym-month-picker__current {
   display: flex; gap: .5rem; justify-content: center; align-items: center; font-weight: 600;
+  font-size: var(--ym-period-size, inherit);
   span::first-letter { text-transform: uppercase; }
   i { color: var(--ym-primary); }
 }

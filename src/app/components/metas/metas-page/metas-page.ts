@@ -30,13 +30,17 @@ import { ConfirmarAporteDialogComponent } from '../../investimento/confirmar-apo
 import { FinancialValuePipe } from '../../../pipes/financial-value.pipe';
 import { PainelMetasComponent } from './painel-metas';
 import { FinancialValueInputDirective } from '../../../directives/financial-value-input.directive';
+import { FinancialVisibilityService } from '../../../services/financial-visibility.service';
+import { ListaMetasComponent } from './lista-metas';
+import { ResumoMetasComponent } from './resumo-metas';
+import { iconesMeta, preferenciaMeta, salvarIconeMeta, visualMeta } from './planejamento-mensal';
 
 type MetasViewState = 'loading' | 'loaded' | 'empty' | 'error';
 
 @Component({
   selector: 'app-metas-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent, ConfirmarAporteDialogComponent, PainelMetasComponent],
+  imports: [CommonModule, FormsModule, FinancialValuePipe, FinancialValueInputDirective, MonthPickerComponent, PageHeaderComponent, ViewStateComponent, ConfirmarAporteDialogComponent, PainelMetasComponent, ResumoMetasComponent, ListaMetasComponent],
   templateUrl: './metas-page.html',
   styleUrls: ['./metas-page.scss']
 })
@@ -49,6 +53,16 @@ export class MetasPageComponent implements OnInit, OnDestroy {
   @ViewChild(ConfirmarAporteDialogComponent) aporteDialog?: ConfirmarAporteDialogComponent;
   @ViewChild(PainelMetasComponent) painel?: PainelMetasComponent;
 
+  @ViewChild('nomeMeta') set nomeMeta(input: ElementRef<HTMLInputElement> | undefined) {
+    if (input) input.nativeElement.focus();
+  }
+
+  readonly icones = iconesMeta;
+  iconeEscolhido = '';
+  formularioAberto = false;
+  mostrarPlanos = false;
+  objetivoBloqueado = false;
+  criandoObjetivo = false;
   resumo: MetasMensaisResumo | null = null;
   metas: MetaMensal[] = [];
   projecoesReserva: ProjecaoReservaEmergenciaItem[] = [];
@@ -86,20 +100,24 @@ export class MetasPageComponent implements OnInit, OnDestroy {
     private grupoService: InvestimentoGrupoService = undefined!,
     private investimentoService: InvestimentoService = undefined!,
     @Optional() private readonly regras: RegraNegocioService | null = null,
-    @Optional() private readonly receitaRecorrenteService: ReceitaRecorrenteService | null = null
+    @Optional() private readonly receitaRecorrenteService: ReceitaRecorrenteService | null = null,
+    @Optional() private readonly visibilidade: FinancialVisibilityService | null = null
   ) {
     this.mesAtual = this.financialContext.period().date;
   }
 
   ngOnInit(): void {
     this.carregarResumo();
-    this.carregarApoio();
     if (this.regras) {
       this.regras.carregar().pipe(takeUntil(this.destroy$)).subscribe({
-        next: () => this.carregarProjecaoReserva(),
+        next: () => {
+          this.carregarApoio();
+          this.carregarProjecaoReserva();
+        },
         error: () => { }
       });
     } else {
+      this.carregarApoio();
       this.carregarProjecaoReserva();
     }
   }
@@ -185,12 +203,28 @@ export class MetasPageComponent implements OnInit, OnDestroy {
     return this.projecoesReserva.reduce((total, item) => total + item.valorDozeMeses, 0);
   }
 
+  get oculto(): boolean {
+    return this.visibilidade?.valuesHidden() ?? false;
+  }
+
+  get visualFormulario() {
+    return visualMeta(this.formulario.nome, this.iconeEscolhido);
+  }
+
+  novaMeta(): void {
+    this.resetarFormulario();
+    this.formularioAberto = true;
+    if (this.temReceitaElegivelPositiva) this.formulario.tipoDefinicao = 'Valor';
+  }
+
   salvarMeta(): void {
-    if (this.salvando || !this.formularioValido()) return;
+    if (this.oculto || this.criandoObjetivo || this.salvando || !this.formularioValido()) return;
 
     this.salvando = true;
     this.mensagemErro = '';
 
+    const icone = this.iconeEscolhido;
+    const formulario = this.formulario;
     const request = this.editando
       ? this.criarRequestAtualizacao()
       : this.criarRequestCadastro();
@@ -199,13 +233,14 @@ export class MetasPageComponent implements OnInit, OnDestroy {
       : this.metaMensalService.criarMeta(request as CriarMetaMensalRequest);
 
     operacao$.pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
-        this.resetarFormulario();
+      next: meta => {
+        salvarIconeMeta(meta.id, icone);
+        if (formulario === this.formulario) this.resetarFormulario();
         this.salvando = false;
         this.carregarResumo();
       },
       error: (erro: HttpErrorResponse) => {
-        this.mensagemErro = this.obterMensagemErro(erro);
+        if (formulario === this.formulario) this.mensagemErro = this.obterMensagemErro(erro);
         this.salvando = false;
       }
     });
@@ -221,14 +256,18 @@ export class MetasPageComponent implements OnInit, OnDestroy {
   }
 
   editarMeta(meta: MetaMensal): void {
+    this.resetarFormulario();
+    this.formularioAberto = true;
     this.editando = true;
+    this.objetivoBloqueado = (meta.valorConfirmado ?? 0) > 0;
+    this.iconeEscolhido = preferenciaMeta(meta.id);
     this.formulario = {
       id: meta.id,
       nome: meta.nome,
       tipoDefinicao: meta.tipoDefinicao,
       percentualReceita: meta.tipoDefinicao === 'Percentual' ? meta.percentualReceita : null,
-      valorMeta: meta.tipoDefinicao === 'Valor' ? meta.valorMeta : null
-      ,grupoObjetivoInvestimentoId: meta.grupoObjetivoInvestimentoId ?? null
+      valorMeta: meta.tipoDefinicao === 'Valor' ? meta.valorMeta : null,
+      grupoObjetivoInvestimentoId: meta.grupoObjetivoInvestimentoId ?? null
     };
     this.definicaoOriginal = {
       tipoDefinicao: meta.tipoDefinicao,
@@ -248,7 +287,11 @@ export class MetasPageComponent implements OnInit, OnDestroy {
     this.metaMensalService.deletarMeta(meta.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => this.carregarResumo(),
+        next: () => {
+          salvarIconeMeta(meta.id, '');
+          if (meta.id === this.formulario.id) this.resetarFormulario();
+          this.carregarResumo();
+        },
         error: () => {
           this.mensagemErro = 'Não foi possível excluir a meta.';
         }
@@ -351,6 +394,11 @@ export class MetasPageComponent implements OnInit, OnDestroy {
   }
 
   private resetarFormulario(): void {
+    this.formularioAberto = false;
+    this.objetivoBloqueado = false;
+    this.novoObjetivo = { nome: '', valorAlvo: null, dataAlvo: '' };
+    this.iconeEscolhido = '';
+    this.mensagemErro = '';
     this.editando = false;
     this.definicaoOriginal = null;
     this.formulario = {
@@ -419,12 +467,24 @@ export class MetasPageComponent implements OnInit, OnDestroy {
 
   criarObjetivo(): void {
     const nome = this.novoObjetivo.nome.trim();
-    if (!nome || !this.grupoService) return;
+    if (!nome || !this.grupoService || this.objetivoBloqueado || this.criandoObjetivo || this.oculto) return;
+    const formulario = this.formulario;
+    this.criandoObjetivo = true;
+    this.mensagemErro = '';
     this.grupoService.criar({ nome, valorAlvo: this.novoObjetivo.valorAlvo,
       dataAlvo: this.novoObjetivo.dataAlvo || null }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: grupo => { this.painel?.carregar(); this.grupos = [...this.grupos, grupo].sort((a, b) => a.nome.localeCompare(b.nome));
-        this.formulario.grupoObjetivoInvestimentoId = grupo.id; this.novoObjetivo = { nome: '', valorAlvo: null, dataAlvo: '' }; },
-      error: erro => this.mensagemErro = this.obterMensagemErro(erro)
+      next: grupo => {
+        this.criandoObjetivo = false;
+        this.painel?.carregar();
+        this.grupos = [...this.grupos, grupo].sort((a, b) => a.nome.localeCompare(b.nome));
+        if (formulario !== this.formulario) return;
+        this.formulario.grupoObjetivoInvestimentoId = grupo.id;
+        this.novoObjetivo = { nome: '', valorAlvo: null, dataAlvo: '' };
+      },
+      error: erro => {
+        this.criandoObjetivo = false;
+        if (formulario === this.formulario) this.mensagemErro = this.obterMensagemErro(erro);
+      }
     });
   }
 

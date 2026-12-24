@@ -1,5 +1,10 @@
 :host { display: block; }
 
+.ym-mobile-nav.com-metas {
+  grid-template-columns: 1fr 1fr 1fr 1.4fr 1fr;
+  a { font-size: clamp(9px, 2.65vw, 11px); }
+}
+
 .investimentos__linha {
   display: grid;
   grid-template-columns: 1fr 44px;

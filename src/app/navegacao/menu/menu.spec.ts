@@ -112,7 +112,11 @@ describe('MenuComponent', () => {
   it('exposes the primary mobile destinations', () => {
     const mobileNav = fixture.nativeElement.querySelector('.ym-mobile-nav') as HTMLElement;
     const hrefs = Array.from(mobileNav.querySelectorAll('a')).map((link: unknown) => (link as HTMLAnchorElement).getAttribute('href'));
-    expect(hrefs).toEqual(['/dashboard', '/receitas', '/despesas', '/investimento']);
+    expect(hrefs).toEqual(['/dashboard', '/receitas', '/despesas', '/investimento', '/metas']);
+    spyOn(TestBed.inject(RegraNegocioService), 'estaAtiva').and.returnValue(false);
+    fixture.detectChanges();
+    expect(mobileNav.querySelector('a[href="/metas"]')).toBeNull();
+    expect(mobileNav.querySelectorAll('a')).toHaveSize(4);
   });
 
   it('closes with Escape and restores focus to the mobile trigger', fakeAsync(() => {

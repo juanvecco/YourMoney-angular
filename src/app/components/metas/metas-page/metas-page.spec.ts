@@ -2,6 +2,7 @@ import { of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
+import { planejamentoMensal, progressoMeta, visualMeta } from './planejamento-mensal';
 import { MetasPageComponent } from './metas-page';
 import { MetaMensalService } from '../../../services/meta-mensal';
 import { ReceitaRecorrenteService } from '../../../services/receita-recorrente';
@@ -314,10 +315,39 @@ describe('MetasPageComponent', () => {
     expect(shell?.firstElementChild?.classList.contains('ym-container')).toBeTrue();
     expect(text).toContain('Receita elegível para metas');
     expect(text).toContain('fora das metas');
-    expect(text).toContain('Bruta');
+    expect(text).toContain('Receita bruta');
     expect(text).toContain('reembolsada');
-    expect(text).toContain('Definir meta por');
-    expect(text).toContain('Definida por percentual');
+    expect(text).toContain('25% da receita');
+    expect(text).toContain('Confirmado no mês');
+    expect(text).not.toContain('Definir meta por');
+    fixture.componentInstance.novaMeta();
+    fixture.detectChanges();
+    expect(nativeElement.textContent).toContain('Definir meta por');
+  });
+
+  it('keeps excess in one goal separate from what is missing in another', () => {
+    const a = { ...resumo.metas[0], valorCalculado: 100, valorConfirmado: 150 };
+    const b = { ...a, id: 'outra', valorConfirmado: 50 };
+    const dados = planejamentoMensal({ ...resumo, valorTotalReservado: 200, metas: [a, b] });
+    expect(dados).toEqual(jasmine.objectContaining({
+      confirmado: 200, falta: 50, atingidas: 1, percentual: 75, excedente: 50
+    }));
+    expect(progressoMeta(a).largura).toBe(100);
+  });
+
+  it('handles zero income, negative balances and rounding to cents', () => {
+    const vazio = planejamentoMensal({ ...resumo, metas: [], valorTotalReservado: 0, receitaElegivelMetas: 0 });
+    expect(vazio.percentual).toBeNull();
+    expect(vazio.exibirBarra).toBeFalse();
+    expect(planejamentoMensal({ ...resumo, saldoFinal: -100 }).exibirBarra).toBeFalse();
+    expect(progressoMeta({ ...resumo.metas[0], valorCalculado: .3, valorConfirmado: .1 }).falta).toBe(.2);
+    expect(progressoMeta({ ...resumo.metas[0], valorCalculado: 0 }).atingida).toBeFalse();
+  });
+
+  it('infers goal icons, honoring only supported overrides', () => {
+    expect(visualMeta('Minha viagem').icone).toBe('bi-airplane');
+    expect(visualMeta('Minha viagem', 'bi-house-door').icone).toBe('bi-house-door');
+    expect(visualMeta('Indefinida', 'teste').icone).toBe('bi-bullseye');
   });
 
   it('logs out using the existing authenticated flow', () => {

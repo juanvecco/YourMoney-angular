@@ -1,236 +1,215 @@
 <div class="ym-shell">
   <div class="ym-container metas-shell">
-  @if (regraAtiva('investimentos.objetivos')) {
-    <app-painel-metas (alterado)="atualizarPlanos()"></app-painel-metas>
-    <div class="metas-header">
-      <div><h2 class="ym-section-title">Planejamento mensal</h2><p>Escolha quanto reservar da sua renda neste mês.</p></div>
-      <app-month-picker [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
-    </div>
-  } @else {
-    <app-page-header eyebrow="Planejamento mensal" heading="Metas"
-      description="Defina valores ou percentuais da receita e veja o impacto junto das despesas.">
+    <app-page-header eyebrow="Planejamento" heading="Metas"
+      description="Acompanhe quanto você já reservou para cada meta.">
       <app-month-picker pageHeaderActions [period]="mesAtual" (periodChange)="selecionarMes($event)"></app-month-picker>
     </app-page-header>
-  }
-  <app-view-state [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
-    [retryAvailable]="estadoCompartilhado === 'loadError'" (retry)="carregarResumo()"></app-view-state>
 
-  <section class="metas-summary" *ngIf="resumo && estado !== 'loading'">
-    <article class="ym-card ym-kpi">
-      <h3 class="ym-kpi-label">Receita elegível para metas</h3>
-      <p class="ym-kpi-value">{{ formatarMoeda(resumo.receitaTotal) | financialValue }}</p>
-      <p class="ym-kpi-meta" *ngIf="resumo.receitaExcluidaMetas > 0">
-        Bruta {{ formatarMoeda(resumo.receitaTotalBruta) | financialValue }} · fora das metas {{ formatarMoeda(resumo.receitaExcluidaMetas) | financialValue }}
-      </p>
-    </article>
-    <article class="ym-card ym-kpi">
-      <h3 class="ym-kpi-label">Reservado em metas</h3>
-      <p class="ym-kpi-value">{{ formatarMoeda(resumo.valorTotalReservado) | financialValue }}</p>
-      <p class="ym-kpi-meta">{{ formatarPercentual(resumo.percentualTotalComprometido) }} comprometido</p>
-    </article>
-    <article class="ym-card ym-kpi">
-      <h3 class="ym-kpi-label">Restante antes das despesas</h3>
-      <p class="ym-kpi-value">{{ formatarMoeda(resumo.valorRestanteAntesDespesas) | financialValue }}</p>
-      <p class="ym-kpi-meta">{{ formatarPercentual(resumo.percentualRestante) }} restante</p>
-    </article>
-    <article class="ym-card ym-kpi">
-      <h3 class="ym-kpi-label">Despesas do mês</h3>
-      <p class="ym-kpi-value">{{ formatarMoeda(resumo.despesaTotal) | financialValue }}</p>
-      <p class="ym-kpi-meta" *ngIf="resumo.despesaTotalReembolsada > 0">
-        Bruta {{ formatarMoeda(resumo.despesaTotalBruta) | financialValue }} · reembolsada {{ formatarMoeda(resumo.despesaTotalReembolsada) | financialValue }}
-      </p>
-    </article>
-    <article class="ym-card ym-kpi metas-balance" [class.negative]="resumo.status === 'faltando'">
-      <h3 class="ym-kpi-label">{{ obterStatusTexto(resumo.status) }}</h3>
-      <p class="ym-kpi-value">{{ formatarMoeda(resumo.saldoFinal) | financialValue }}</p>
-      <p class="ym-kpi-meta" *ngIf="resumo.valorFaltante > 0">Faltam {{ formatarMoeda(resumo.valorFaltante) | financialValue }}</p>
-    </article>
-  </section>
-
-  <section *ngIf="regraAtiva('receitas.reserva-emergencia')" class="metas-panel metas-reserve-panel"
-    aria-labelledby="tituloReservaEmergencia">
-    <div class="metas-panel-header">
-      <div>
-        <h2 id="tituloReservaEmergencia">Reserva de emergência</h2>
-        <p class="metas-reserve-description">Projeção baseada nas receitas recorrentes marcadas como base da reserva.</p>
-      </div>
-      <button class="metas-button" type="button" (click)="carregarProjecaoReserva()"
-        [disabled]="carregandoProjecaoReserva" title="Atualizar projeção da reserva">
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar projeção
-      </button>
-    </div>
-
-    <div *ngIf="carregandoProjecaoReserva" class="metas-reserve-state">Calculando projeções...</div>
-    <div *ngIf="!carregandoProjecaoReserva && erroProjecaoReserva" class="metas-reserve-state error" role="alert">
-      Não foi possível carregar a projeção da reserva.
-    </div>
-    <div *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length === 0"
-      class="metas-reserve-state">
-      Marque uma receita recorrente como base da reserva para visualizar a projeção.
-    </div>
-
-    <ng-container *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length > 0">
-      <div class="metas-reserve-totals" aria-label="Totais da reserva de emergência">
-        <div class="metas-reserve-total-item">
-          <span>Renda mensal considerada</span>
-          <strong>{{ totalReservaMensal | financialValue }}</strong>
-        </div>
-        <div class="metas-reserve-total-item">
-          <span>Total para 6 meses</span>
-          <strong>{{ totalReservaSeisMeses | financialValue }}</strong>
-        </div>
-        <div class="metas-reserve-total-item emphasis">
-          <span>Total para 12 meses</span>
-          <strong>{{ totalReservaDozeMeses | financialValue }}</strong>
-        </div>
-      </div>
-
-      <div class="metas-reserve-grid" role="table" aria-label="Projeções individuais da reserva de emergência">
-        <div class="metas-reserve-header" role="row">
-          <span role="columnheader">Receita</span>
-          <span role="columnheader">Mensal</span>
-          <span role="columnheader">6 meses</span>
-          <span role="columnheader">12 meses</span>
-        </div>
-        <div class="metas-reserve-row" role="row" *ngFor="let projecao of projecoesReserva">
-          <div class="metas-reserve-income" role="cell">
-            <strong>{{ projecao.descricao }}</strong>
-            <span>
-              {{ projecao.contaDescricao }}<ng-container *ngIf="projecao.ehSalario"> · Salário</ng-container>
-              <ng-container *ngIf="projecao.aindaNaoComecou"> · começa em {{ formatarMesInicio(projecao.dataInicio) }}</ng-container>
-            </span>
+    <div class="planejamento">
+      @if (resumo && estado !== 'loading') {
+        <app-resumo-metas [resumo]="resumo"></app-resumo-metas>
+        @if (temAlertas && !oculto) {
+          <section class="metas-alerts" role="status">
+            @for (alerta of resumo.alertas; track $index) { <p>{{ alerta }}</p> }
+          </section>
+        }
+        <section class="ym-card lista" aria-labelledby="tituloMetas">
+          <div class="cabecalho">
+            <h2 id="tituloMetas" class="ym-section-title">Metas do mês <span class="ym-chip">{{ metas.length }}</span></h2>
+            @if (!formularioAberto || oculto) {
+              <button type="button" class="ym-button primary" [disabled]="oculto || salvando" (click)="novaMeta()">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>Nova meta
+              </button>
+            }
           </div>
-          <span role="cell">{{ projecao.valorMensal | financialValue }}</span>
-          <strong role="cell">{{ projecao.valorSeisMeses | financialValue }}</strong>
-          <strong role="cell">{{ projecao.valorDozeMeses | financialValue }}</strong>
-        </div>
-      </div>
-    </ng-container>
-  </section>
+          @if (oculto) {
+            <p class="orientacao">Use “Mostrar valores” para gerenciar suas metas.</p>
+          } @else if (formularioAberto) {
+            <form (ngSubmit)="salvarMeta()" (keydown.escape)="!salvando && cancelarEdicao()">
+              <h3 class="ym-section-title">{{ editando ? 'Editar meta mensal' : 'Nova meta mensal' }}</h3>
+              <p class="ym-form-hint">Campos com * são obrigatórios.</p>
+              <label><span>Nome da meta <span class="ym-required" aria-hidden="true">*</span></span>
+                <input
+                  type="text"
+                  name="nome"
+                  maxlength="100"
+                  [(ngModel)]="formulario.nome"
+                  placeholder="Ex.: Reserva de emergência" #nomeMeta
+                  required />
+              </label>
 
-  <section class="metas-alerts" *ngIf="temAlertas">
-    <p *ngFor="let alerta of resumo?.alertas">{{ alerta }}</p>
-  </section>
+              <label><span>Ícone <i class="bi {{ visualFormulario.icone }}" [style.color]="visualFormulario.cor" aria-hidden="true"></i></span>
+                <select name="icone" [(ngModel)]="iconeEscolhido">
+                  <option value="">Automático pelo nome</option>
+                  @for (item of icones; track item.icone) { <option [value]="item.icone">{{ item.nome }}</option> }
+                </select>
+              </label>
 
-  <section class="metas-error" *ngIf="mensagemErro">
-    {{ mensagemErro }}
-  </section>
+              <label><span>Definir meta por <span class="ym-required" aria-hidden="true">*</span></span>
+                <select
+                  name="tipoDefinicao"
+                  [ngModel]="formulario.tipoDefinicao"
+                  (ngModelChange)="alterarTipoDefinicao($event)" required>
+                  <option value="Valor">Valor fixo</option>
+                  <option value="Percentual">Percentual</option>
+                </select>
+              </label>
 
-  <section class="metas-grid">
-    <article class="metas-panel">
-      <h2>{{ editando ? 'Editar meta mensal' : 'Nova meta mensal' }}</h2>
-      <form (ngSubmit)="salvarMeta()">
-        <p class="ym-form-hint">Campos com * são obrigatórios.</p>
-        <label><span>Nome <span class="ym-required" aria-hidden="true">*</span></span>
-          <input
-            type="text"
-            name="nome"
-            maxlength="100"
-            [(ngModel)]="formulario.nome"
-            placeholder="Investimento"
-            required />
-        </label>
+              <label *ngIf="formulario.tipoDefinicao === 'Percentual'"><span>Percentual da receita <span class="ym-required" aria-hidden="true">*</span></span>
+                <input
+                  type="number"
+                  name="percentualReceita" placeholder="Ex.: 10%" inputmode="decimal"
+                  min="0.0001"
+                  step="0.0001"
+                  [(ngModel)]="formulario.percentualReceita"
+                  required />
+              </label>
 
-        <label><span>Definir meta por <span class="ym-required" aria-hidden="true">*</span></span>
-          <select
-            name="tipoDefinicao"
-            [ngModel]="formulario.tipoDefinicao"
-            (ngModelChange)="alterarTipoDefinicao($event)" required>
-            <option value="Valor">Valor</option>
-            <option value="Percentual">Percentual</option>
-          </select>
-        </label>
+              <label *ngIf="formulario.tipoDefinicao === 'Valor'"><span>Valor da meta <span class="ym-required" aria-hidden="true">*</span></span>
+                <input
+                  type="number"
+                  financialValueInput
+                  name="valorMeta" placeholder="0,00" inputmode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  [(ngModel)]="formulario.valorMeta"
+                  required />
+              </label>
 
-        <label *ngIf="formulario.tipoDefinicao === 'Percentual'"><span>Percentual da receita <span class="ym-required" aria-hidden="true">*</span></span>
-          <input
-            type="number"
-            name="percentualReceita"
-            min="0.0001"
-            step="0.0001"
-            [(ngModel)]="formulario.percentualReceita"
-            required />
-        </label>
+              <label *ngIf="regraAtiva('investimentos.objetivos')">
+                Objetivo financeiro (opcional)
+                <select name="grupoObjetivo" [disabled]="objetivoBloqueado" [(ngModel)]="formulario.grupoObjetivoInvestimentoId">
+                  <option [ngValue]="null">Sem objetivo</option>
+                  <option *ngFor="let grupo of grupos" [ngValue]="grupo.id">{{ grupo.nome }}</option>
+                </select>
+              </label>
 
-        <label *ngIf="formulario.tipoDefinicao === 'Valor'"><span>Valor da meta <span class="ym-required" aria-hidden="true">*</span></span>
-          <input
-            type="number"
-            financialValueInput
-            name="valorMeta"
-            min="0.01"
-            step="0.01"
-            [(ngModel)]="formulario.valorMeta"
-            required />
-        </label>
+              @if (regraAtiva('investimentos.objetivos')) {
+                <p class="dica">{{ objetivoBloqueado ? 'O objetivo fica vinculado após a primeira confirmação.' : 'Selecione um objetivo para confirmar quanto guardou.' }}</p>
+                @if (!objetivoBloqueado) {
+                  <details>
+                    <summary>Criar objetivo sem sair da meta</summary>
+                    <div class="novo-objetivo">
+                      <label>Nome do novo objetivo (obrigatório para criar)
+                        <input name="novoObjetivoNome" maxlength="100" [(ngModel)]="novoObjetivo.nome" />
+                      </label>
+                      <label>Valor-alvo (opcional)
+                        <input name="novoObjetivoValor" type="number" financialValueInput min="0.01" step="0.01" [(ngModel)]="novoObjetivo.valorAlvo" />
+                      </label>
+                      <label>Data-alvo (opcional)
+                        <input name="novoObjetivoData" type="date" [(ngModel)]="novoObjetivo.dataAlvo" />
+                      </label>
+                      <button type="button" class="ym-button secondary" (click)="criarObjetivo()"
+                        [disabled]="!novoObjetivo.nome.trim() || criandoObjetivo || salvando">Criar e selecionar</button>
+                    </div>
+                  </details>
+                }
+              }
 
-        <label *ngIf="regraAtiva('investimentos.objetivos')">
-          Objetivo financeiro (opcional)
-          <select name="grupoObjetivo" [(ngModel)]="formulario.grupoObjetivoInvestimentoId">
-            <option [ngValue]="null">Sem objetivo</option>
-            <option *ngFor="let grupo of grupos" [ngValue]="grupo.id">{{ grupo.nome }}</option>
-          </select>
-        </label>
+              <p class="metas-field-hint warning"
+                 *ngIf="formulario.tipoDefinicao === 'Valor' && !temReceitaElegivelPositiva">
+                É necessário ter receita elegível positiva no mês para calcular o percentual.
+                Uma meta por valor já existente ainda pode ser apenas renomeada.
+              </p>
 
-        <fieldset *ngIf="regraAtiva('investimentos.objetivos')" class="metas-inline-objective">
-          <legend>Criar objetivo sem sair da meta</legend>
-          <label for="novoObjetivoNome">Nome do novo objetivo (obrigatório para criar)</label>
-            <input id="novoObjetivoNome" name="novoObjetivoNome" maxlength="100" placeholder="Ex.: Aluguel para nós mesmos" [(ngModel)]="novoObjetivo.nome" />
-          <input name="novoObjetivoValor" type="number" financialValueInput min="0.01" step="0.01" placeholder="Valor-alvo (opcional)" [(ngModel)]="novoObjetivo.valorAlvo" />
-          <input name="novoObjetivoData" type="date" aria-label="Data-alvo do novo objetivo (opcional)" [(ngModel)]="novoObjetivo.dataAlvo" />
-          <button type="button" class="metas-button" (click)="criarObjetivo()" [disabled]="!novoObjetivo.nome.trim()">Criar e selecionar</button>
-        </fieldset>
+              <div class="metas-actions">
+                <button type="submit" class="ym-button primary" [disabled]="!formularioValido() || salvando || criandoObjetivo">
+                  <i class="bi bi-check2" aria-hidden="true"></i>{{ salvando ? 'Salvando...' : 'Salvar' }}
+                </button>
+                <button type="button" class="ym-button secondary" [disabled]="salvando" (click)="cancelarEdicao()">Cancelar</button>
+              </div>
+            </form>
+          }
+          @if (mensagemErro && !oculto) { <p class="metas-error" role="alert">{{ mensagemErro }}</p> }
+          @if (metas.length) {
+            <app-lista-metas [resumo]="resumo" [objetivos]="regraAtiva('investimentos.objetivos')"
+              (editar)="editarMeta($event)" (excluir)="excluirMeta($event)" (confirmar)="confirmarAporte($event)"></app-lista-metas>
+          } @else if (!formularioAberto) {
+            <p class="orientacao">Nenhuma meta neste mês. Defina um valor fixo ou um percentual da sua receita.</p>
+          }
+        </section>
+      } @else {
+        <app-view-state [state]="estadoCompartilhado" [message]="mensagemEstado" skeleton="summary"
+          [retryAvailable]="estado === 'error'" (retry)="carregarResumo()"></app-view-state>
+      }
 
-        <p class="metas-field-hint warning"
-           *ngIf="formulario.tipoDefinicao === 'Valor' && !temReceitaElegivelPositiva">
-          É necessário ter receita elegível positiva no mês para calcular o percentual.
-          Uma meta por valor já existente ainda pode ser apenas renomeada.
-        </p>
+      @if (regraAtiva('investimentos.objetivos')) {
+        <details class="ym-card extra" #planos (toggle)="mostrarPlanos = planos.open">
+          <summary>Objetivos de longo prazo</summary>
+          @if (mostrarPlanos) {
+            <app-painel-metas (alterado)="atualizarPlanos()"></app-painel-metas>
+          }
+        </details>
+        @if (!oculto) {
+          <app-confirmar-aporte-dialog [investimentos]="investimentos"
+            (confirmado)="carregarResumo(); painel?.carregar()"></app-confirmar-aporte-dialog>
+        }
+      }
+      @if (regraAtiva('receitas.reserva-emergencia')) {
+        <details class="ym-card extra">
+          <summary>Projeção da reserva</summary>
+          <section class="metas-panel metas-reserve-panel"
+            aria-labelledby="tituloReservaEmergencia">
+            <div class="metas-panel-header">
+              <div>
+                <h2 id="tituloReservaEmergencia">Reserva de emergência</h2>
+                <p class="metas-reserve-description">Projeção baseada nas receitas recorrentes marcadas como base da reserva.</p>
+              </div>
+              <button class="ym-button secondary" type="button" (click)="carregarProjecaoReserva()"
+                [disabled]="carregandoProjecaoReserva" title="Atualizar projeção da reserva">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Atualizar projeção
+              </button>
+            </div>
 
-        <div class="metas-actions">
-          <button type="submit" class="metas-button primary" [disabled]="!formularioValido() || salvando">
-            <i class="bi bi-check2"></i>{{ salvando ? 'Salvando...' : 'Salvar' }}
-          </button>
-          <button type="button" class="metas-button" *ngIf="editando" (click)="cancelarEdicao()">Cancelar</button>
-        </div>
-      </form>
-    </article>
+            <div *ngIf="carregandoProjecaoReserva" class="metas-reserve-state">Calculando projeções...</div>
+            <div *ngIf="!carregandoProjecaoReserva && erroProjecaoReserva" class="metas-reserve-state error" role="alert">
+              Não foi possível carregar a projeção da reserva.
+            </div>
+            <div *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length === 0"
+              class="metas-reserve-state">
+              Marque uma receita recorrente como base da reserva para visualizar a projeção.
+            </div>
 
-    <article class="metas-panel">
-      <div class="metas-panel-header">
-        <h2>Metas do mês</h2>
-        <button type="button" class="metas-button" (click)="carregarResumo()">
-          <i class="bi bi-arrow-clockwise"></i>Atualizar
-        </button>
-      </div>
+            <ng-container *ngIf="!carregandoProjecaoReserva && !erroProjecaoReserva && projecoesReserva.length > 0">
+              <div class="metas-reserve-totals" aria-label="Totais da reserva de emergência">
+                <div class="metas-reserve-total-item">
+                  <span>Renda mensal considerada</span>
+                  <strong>{{ totalReservaMensal | financialValue }}</strong>
+                </div>
+                <div class="metas-reserve-total-item">
+                  <span>Total para 6 meses</span>
+                  <strong>{{ totalReservaSeisMeses | financialValue }}</strong>
+                </div>
+                <div class="metas-reserve-total-item emphasis">
+                  <span>Total para 12 meses</span>
+                  <strong>{{ totalReservaDozeMeses | financialValue }}</strong>
+                </div>
+              </div>
 
-      <app-view-state *ngIf="estado === 'loading'" state="loading" skeleton="list"
-        message="Carregando metas cadastradas..."></app-view-state>
-
-      <div class="metas-list" *ngIf="estado === 'loaded' && metas.length > 0">
-        <article class="metas-row" *ngFor="let meta of metas">
-          <div>
-            <h3>{{ meta.nome }}</h3>
-            <span class="metas-mode">{{ meta.tipoDefinicao === 'Valor' ? 'Definida por valor' : 'Definida por percentual' }}</span>
-            <p>{{ formatarPercentual(meta.percentualReceita) }} da receita</p>
-            <p *ngIf="regraAtiva('investimentos.objetivos') && meta.objetivoNome"><i class="bi bi-bullseye"></i> {{ meta.objetivoNome }}</p>
-            <p *ngIf="regraAtiva('investimentos.objetivos') && meta.grupoObjetivoInvestimentoId">
-              Confirmado {{ formatarMoeda(meta.valorConfirmado) | financialValue }} · restante {{ formatarMoeda(meta.valorRestante) | financialValue }}
-              <span class="metas-mode">{{ meta.statusPlanejamento === 'PlanejadoAtingido' ? 'Planejado atingido' : meta.statusPlanejamento === 'AcimaPlanejado' ? 'Acima do planejado' : 'Abaixo do planejado' }}</span>
-            </p>
-          </div>
-          <strong>{{ formatarMoeda(meta.valorCalculado) | financialValue }}</strong>
-          <div class="metas-row-actions">
-            <button *ngIf="regraAtiva('investimentos.objetivos') && meta.grupoObjetivoInvestimentoId" type="button" class="metas-button primary" (click)="confirmarAporte(meta)">Confirmar valor guardado</button>
-            <button type="button" class="metas-icon-button" (click)="editarMeta(meta)" aria-label="Editar meta">
-              <i class="bi bi-pencil"></i>
-            </button>
-            <button type="button" class="metas-icon-button danger" (click)="excluirMeta(meta)" aria-label="Excluir meta">
-              <i class="bi bi-trash"></i>
-            </button>
-          </div>
-        </article>
-      </div>
-    </article>
-  </section>
-  <app-confirmar-aporte-dialog *ngIf="regraAtiva('investimentos.objetivos')" [investimentos]="investimentos" (confirmado)="carregarResumo(); painel?.carregar()"></app-confirmar-aporte-dialog>
+              <div class="metas-reserve-grid" role="table" aria-label="Projeções individuais da reserva de emergência">
+                <div class="metas-reserve-header" role="row">
+                  <span role="columnheader">Receita</span>
+                  <span role="columnheader">Mensal</span>
+                  <span role="columnheader">6 meses</span>
+                  <span role="columnheader">12 meses</span>
+                </div>
+                <div class="metas-reserve-row" role="row" *ngFor="let projecao of projecoesReserva">
+                  <div class="metas-reserve-income" role="cell">
+                    <strong>{{ projecao.descricao }}</strong>
+                    <span>
+                      {{ projecao.contaDescricao }}<ng-container *ngIf="projecao.ehSalario"> · Salário</ng-container>
+                      <ng-container *ngIf="projecao.aindaNaoComecou"> · começa em {{ formatarMesInicio(projecao.dataInicio) }}</ng-container>
+                    </span>
+                  </div>
+                  <span role="cell">{{ projecao.valorMensal | financialValue }}</span>
+                  <strong role="cell">{{ projecao.valorSeisMeses | financialValue }}</strong>
+                  <strong role="cell">{{ projecao.valorDozeMeses | financialValue }}</strong>
+                </div>
+              </div>
+            </ng-container>
+          </section>
+        </details>
+      }
+    </div>
   </div>
 </div>

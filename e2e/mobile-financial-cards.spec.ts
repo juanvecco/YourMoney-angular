@@ -71,10 +71,5 @@ test('mobile cards stay compact and open transaction details on a slow connectio
   const compact = page.locator('app-resumo-objetivos .ym-objective-summary__grid');
   await expect(compact.locator('.ym-objective-card')).toHaveCount(2);
   expect(await compact.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-  await page.goto('/investimento/objetivos');
-  const objectives = page.locator('.ym-objective-summary__grid');
-  await expect(objectives.locator('.ym-objective-card')).toHaveCount(2);
-  const horizontalScroll = await objectives.evaluate(element => element.scrollWidth > element.clientWidth);
-  expect(horizontalScroll).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
